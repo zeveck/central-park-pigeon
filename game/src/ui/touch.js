@@ -87,7 +87,7 @@ export class TouchControls {
     let drag = null;
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch' || e.target.closest('#touch .tb, #touch .stick, #pause, gh-feedback, #compass, #hud .suggest')) return;
-      if (e.clientX < innerWidth / 2) return;
+      if (e.clientX < (document.documentElement.clientWidth || innerWidth) / 2) return;   // #56: the page's size, fresh after a turn
       if (blocked()) return;   // Fixes-1 (#8): a swipe on the Board, Map or Settings scrolls them, it doesn't turn the camera
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });

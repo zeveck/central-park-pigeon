@@ -361,10 +361,11 @@ export class Flock {
     for (let i = 0; i < act.length; i++) {
       const b = this.birds[act[i]];
       if (b.arriving) continue;
-      // a ring ahead of Gus and to his sides (never between him and the camera behind him), 14-20 m out, 7-11 m up
-      const a = leader.yaw + (i / Math.max(1, act.length) - 0.5) * Math.PI * 1.4;
-      const r = 14 + (i % 4) * 2;
-      b.pos.set(p.x + Math.sin(a) * r, p.y + 7 + (i % 3) * 2, p.z + Math.cos(a) * r);
+      // behind and above the follow camera (out of view, so nobody pops in), 16-22 m back, 12-16 m up: they swoop in
+      // over the camera to circle him
+      const a = leader.yaw + Math.PI + (i / Math.max(1, act.length) - 0.5) * Math.PI * 0.9;
+      const r = 16 + (i % 4) * 2;
+      b.pos.set(p.x + Math.sin(a) * r, p.y + 12 + (i % 3) * 2, p.z + Math.cos(a) * r);
       b.vel.set(p.x - b.pos.x, p.y + 2 - b.pos.y, p.z - b.pos.z).setLength(6);
     }
   }

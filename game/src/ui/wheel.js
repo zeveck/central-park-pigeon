@@ -12,7 +12,7 @@ import { CREW, TALENTS } from '../data/crews.js';
  *  at the old fixed 175 px radius overlapped each other's names), and the whole ring fits the window's height, shrinking
  *  the portraits (never the names) on a phone. */
 function layout(n) {
-  const avail = Math.min(innerHeight - 16, innerWidth - 16);
+  const avail = Math.min((document.documentElement.clientHeight || innerHeight) - 16, (document.documentElement.clientWidth || innerWidth) - 16);
   for (let P = 72; ; P -= 4) {
     const chord = P + 26;
     const rad = Math.max(130, n > 1 ? chord / (2 * Math.sin(Math.PI / n)) : 130);
