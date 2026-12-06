@@ -7,6 +7,8 @@
 // While it snows (#57's snowU.uSnow) every body freezes at its edges: a rim of
 // frosted ice, snow-dusted and cracked, grows in from the shore; open water stays
 // in the middle for the ducks. Looks only: the water is still water.
+// #62: the water is cut where the full-detail ground stands above it (aDry), so a bank drawn coarsely far off never
+// lets the margin ring's square cells show past the shore.
 
 import * as THREE from 'three';
 import { distToPolyline, offsetClosed, pointInPoly, polyBounds } from '../core/geo.js';
@@ -26,11 +28,11 @@ export function createWaterMaterial() {
   addShaderPatch(mat, {
     key: 'water',
     uniforms: { uTime: U.uTime, uSnow: snowU.uSnow, ...waterUniforms },
-    vertexHeader: 'attribute float aShore; attribute vec2 aIce; varying float vShore; varying vec2 vIce; varying vec3 vWWPos;',
-    vertex: 'vShore = aShore; vIce = aIce; vWWPos = transformed;',
+    vertexHeader: 'attribute float aShore; attribute vec2 aIce; attribute vec2 aDry; varying float vShore; varying vec2 vIce; varying vec3 vWWPos; varying vec2 vDry;',
+    vertex: 'vShore = aShore; vIce = aIce; vWWPos = transformed; vDry = aDry;',
     fragmentHeader: /* glsl */ `
       uniform float uTime, uSnow; uniform vec3 uSkyTint, uWaterDeep, uWaterShallow;
-      varying float vShore; varying vec2 vIce; varying vec3 vWWPos;
+      varying float vShore; varying vec2 vIce; varying vec3 vWWPos; varying vec2 vDry;
       float wIce = 0.0;   // the frozen rim (set after the map, read by the normal and light chunks)
       float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wNoise(vec2 p) {
@@ -38,6 +40,10 @@ export function createWaterMaterial() {
         return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), f.x), f.y);
       }`,
     fragmentAfterMap: /* glsl */ `
+      // #62: the margin ring's 2 m cells showed as stairs past the shore. Cut it on smooth lines instead: at the drawn
+      // water's real reach (the outline pushed out by the margin, as collision has it: vDry.y < 0), and where the real
+      // ground stands above the water (vDry.x: the terrain drawn far off is coarser and rounds the banks down)
+      if (vDry.x > 0.12 || vDry.y < 0.0) discard;
       vec2 wp = vWWPos.xz;
       float t = uTime;
       float depthK = smoothstep(0.0, 9.0, vShore);
@@ -149,6 +155,14 @@ function waterGeometry(poly, level, margin, step = 2, heightAt = null) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setAttribute('aShore', new THREE.Float32BufferAttribute(shore, 1));
   g.setAttribute('aIce', new THREE.Float32BufferAttribute(iceRim(pos, shore, level, heightAt), 2));
+  // #62: per vertex, how far the real (full-detail) ground stands above the water, and how far inside the drawn reach
+  // (outline + margin) it is; the shader cuts the water where either says so
+  const dry = new Float32Array(shore.length * 2);
+  for (let i = 0; i < shore.length; i++) {
+    dry[i * 2] = heightAt ? heightAt(pos[i * 3], pos[i * 3 + 2]) - level : -1;
+    dry[i * 2 + 1] = shore[i] + margin;
+  }
+  g.setAttribute('aDry', new THREE.Float32BufferAttribute(dry, 2));
   g.setIndex(idx);
   g.computeBoundingSphere();
   g.computeBoundingBox();
