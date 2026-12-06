@@ -83,9 +83,13 @@ export class Batcher {
    * uvOffset {u, v}: v starts at `v0` metres at the bottom (for facades above a storefront).
    */
   box(mat, pos, size, { yaw = 0, skip = ['bottom'], v0 = 0, pitch = 0, roll = 0 } = {}) {
+    // #54: a windowed wall's top is a tar roof (it showed windows on top where nothing was drawn over it)
+    const roofTop = WINDOWED.test(mat) && !skip.includes('top') && this.M.tar;
+    if (roofTop) skip = [...skip, 'top'];
     const g = boxGeometry(size.w, size.h, size.d, { skip, v0 });
     _e.set(pitch, yaw, roll, 'YXZ');
     _m.compose(_v.set(pos.x, pos.y, pos.z), _q.setFromEuler(_e), _s.set(1, 1, 1));
+    if (roofTop) this.add('tar', boxGeometry(size.w, size.h, size.d, { skip: ['bottom', 'front', 'back', 'left', 'right'] }), _m);
     return this.add(mat, g, _m);
   }
 
@@ -136,6 +140,8 @@ export class Batcher {
     return group;
   }
 }
+
+const WINDOWED = /^(facade|storefront)/;   // #54: the materials drawn with windows
 
 function withIndex(g) {
   const n = g.attributes.position.count;
