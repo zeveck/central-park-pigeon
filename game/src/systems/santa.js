@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { GUS_STAND, GUS_FLY } from '../entities/gus-rig.js';
 import { SnowCover, Snowfall, setSnowTexture, snowU } from '../gfx/snow.js';
+import { compileQuiet } from '../gfx/warm.js';
 
 /** Statues that wear one in December. perch: the collision perch on its top (where Gus takes it). The hat's spot
  *  is the perch plus `off` (m, data space), `s` its size (the brim's radius), `yaw` where the drooping tip points. */
@@ -114,14 +115,16 @@ function poseGusHat(gus, hat) {
   const parent = flying ? gus.flyMesh : gus.standMesh;
   if (hat.parent !== parent) parent.add(hat);
   const H = GUS_HAT;
+  let tilt = H.tilt;
   if (flying) {
     // the flight model is upright in its own space; its pitch comes from flyPose. Tip it back the same way.
     _m.makeTranslation(C.fly.x, C.fly.y - H.sink, C.fly.z - H.back);
+    tilt -= GUS_FLY.flightPitch;   // undo the cruise pitch, as a carried item does: the hat stays on top, not over his beak
   } else {
     const hb = gus.skin.stand.bones.head, h0 = GUS_STAND.skin.head;
     _m.copy(hb.matrixWorld).multiply(_m2.makeTranslation(C.stand.x - h0[0], C.stand.y - h0[1] - H.sink, C.stand.z - h0[2] - H.back));
   }
-  _q.setFromEuler(_e.set(H.tilt, H.yaw, 0, 'YXZ'));
+  _q.setFromEuler(_e.set(tilt, H.yaw, 0, 'YXZ'));
   _m.multiply(_m2.compose(_v.set(0, 0, 0), _q, _s.set(H.s, H.s, H.s)));
   hat.matrix.copy(_m);
   hat.matrixWorldNeedsUpdate = true;
@@ -202,9 +205,8 @@ export class Santa {
     G.clues.anims.push({ t: 0, secs: 0.45, step: (k) => {
       s.hat.position.set(from.x + (g.x - from.x) * k, y0 + (g.y + 0.3 - y0) * k + Math.sin(Math.PI * k) * 0.5, from.z + (g.z - from.z) * k);
       s.hat.scale.setScalar(sc + (GUS_HAT.s - sc) * k);
-    }, done: () => { s.hat.visible = false; this.wear('santa'); } });
+    }, done: () => { s.hat.visible = false; this.wear('santa'); G.autosave('hat', true); } });
     G.toast(`The Santa hat is yours! It snows while you wear it. Take it off at any Nest's wardrobe.`, { kind: 'stamp' });
-    G.autosave('hat', true);
   }
 
   /** 'santa' or null. The wardrobe and a take call this. */
@@ -214,7 +216,7 @@ export class Santa {
     const changed = (st.hat || null) !== (id || null);
     st.hat = id || null;
     this.gusHat.visible = !!st.hat;
-    if (st.hat) { this.cover.enable(); this.fall.points.visible = true; }
+    if (st.hat && !this.cover.on) this.#firstSnow();
     if (quiet || !changed) return;
     G.gus.twirl();
     G.particles.burst('sparkle', G.gus.position.x, G.gus.position.y + 0.25, G.gus.position.z, 14, { spread: 0.35 });
@@ -232,17 +234,41 @@ export class Santa {
       s.hat.position.set(...hatSpot(s.def, s.perch));
       s.hat.scale.setScalar(s.def.s);
     }
+    if (st.hat && !st.hats.includes(st.hat)) st.hat = null;   // a corrupt save: no hat it doesn't have
     this.wear(st.hat, { quiet: true });
     this.amount = this.wearing ? 1 : 0;
     this.#apply();
     // once a session, in December, until he has one (session-only: nothing is written to the save)
-    if (this.december && !this.owned && !this.told) {
-      this.told = true;
-      this.G.later(6, () => { if (!this.owned && !this.scripted) this.G.toast('It\'s December: some of the park\'s statues are wearing Santa hats.', { kind: 'stamp' }); });
-    }
+    if (this.december && !this.owned && !this.told) this.G.later(8, () => this.#tell());
+  }
+
+  /** "It's December…": once a session, when nothing else is going on (not in a scene, the Prologue or a dialogue). */
+  #tell() {
+    const G = this.G;
+    if (this.told || this.owned || this.scripted) return;
+    if (G.screen !== 'play' || G.cutscene.locked || G.dialogue.open || G.schemes.isOpen?.('prologue')) { G.later(20, () => this.#tell()); return; }
+    this.told = true;
+    G.toast('It\'s December: some of the park\'s statues are wearing Santa hats.', { kind: 'stamp' });
+  }
+
+  /** The first snow of a session: every world material gets the snow patch and is compiled, behind a short fade
+   *  ("It's starting to snow…"), so the one-off compile is a moment, not a frozen game. The snow waits for it. */
+  async #firstSnow() {
+    const G = this.G;
+    this.compiling = true;
+    const fade = document.getElementById('fade'), msg = fade?.querySelector('.msg');
+    const was = fade?.className;
+    if (fade && !was) { if (msg) msg.innerHTML = 'It\'s starting to snow…'; fade.className = 'on'; }
+    await new Promise((r) => setTimeout(r, 400));   // the fade covers the screen first
+    this.cover.enable();
+    G.streamer && (G.streamer.onAdd = (obj) => this.cover.patch(obj));
+    try { await compileQuiet(G.renderer, G.far.scene, G.farCam); await compileQuiet(G.renderer, G.scene, G.renderCam); } catch (e) { console.warn('snow compile', e); }
+    if (fade && !was && fade.className === 'on') fade.className = '';
+    this.compiling = false;
   }
 
   update(dt) {
+    if (this.compiling) return;
     const want = this.wearing ? 1 : 0;
     if (this.amount !== want) {
       this.amount = want > this.amount ? Math.min(1, this.amount + dt / FADE) : Math.max(0, this.amount - dt / FADE);

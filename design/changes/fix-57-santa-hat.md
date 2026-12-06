@@ -11,7 +11,7 @@ The person's own issue (https://github.com/zeveck/central-park-pigeon/issues/57)
 - **December (the player's clock):** six statues wear a red Santa hat: the Sled Dog, the girl on the mushroom, the
   Bethesda angel, the first statue on each side of the Mall, and the figure on the Grand Army Plaza fountain. Hats are
   set on the statue's head (measured per statue), big enough to read from the air.
-- **Taking one:** perch on a hatted statue (or stand by it on its plinth top) and the Peck prompt is "Take the Santa
+- **Taking one:** perch on top of a hatted statue and the Peck prompt is "Take the Santa
   hat". Gus pecks, the hat hops onto his head with a sleigh-bell jingle and a sparkle, and a toast says "The Santa hat
   is yours! Wear it or not from any Nest's wardrobe." That statue is bare from then on; the others keep theirs (their
   prompt is gone once Gus owns one). One hat is all he needs.
@@ -32,8 +32,10 @@ The person's own issue (https://github.com/zeveck/central-park-pigeon/issues/57)
   collision and never blocks a perch. Scheme steps, items and replays are untouched.
 - Replays and goal scripts (debug.js) never see hats: the hat prompts only show in ordinary play, so a recorded Peck
   on a statue top can't be taken by "Take the Santa hat".
-- Performance: the snow cover is a shader patch added to the world's materials only the first time it snows (a
-  one-time compile behind the twirl); flakes are one Points draw (Low: fewer). Off, nothing runs.
+- Performance: the snow cover is a shader patch added to the world's materials only the first time it snows in a
+  session (a one-time compile behind a short "It's starting to snow…" fade); streamed landmarks are patched as they
+  arrive. Flakes are one Points draw (Low: fewer). Before the first snow nothing runs.
+- The finale's climb has its own Gus and city: no hat or snow there.
 
 ## Save
 
@@ -42,7 +44,7 @@ the defaults. A save with the hat on loads straight into snow.
 
 ## Testing hooks
 
-`?month=12` (or `?month=6`) overrides the month for the hats; `G.debug.santa()` reports hats and snow state.
+`?month=12` (or `?month=6`) overrides the month for the hats; `__G.santa.debug()` reports hats and snow state.
 
 ## Art and sound (≈ $1-2 of the approved budget)
 

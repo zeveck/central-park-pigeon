@@ -441,7 +441,7 @@ export function scarfScreen(G) {
     id: 'scarf', el,
     open() {
       const st = G.state;
-      const own = (st.hats || []).includes('santa'), show = own || G.santa?.december;
+      const own = (st.hats || []).includes('santa'), show = own || (G.santa?.december && !G.santa.scripted);   // a replay's menu presses never meet the row
       h2.textContent = own ? 'Scarf & hat' : 'Scarf';
       hats.style.display = show ? 'grid' : 'none';
       hats.innerHTML = !show ? '' : `<button type="button" class="btn small${own ? '' : ' dis'}${st.hat === 'santa' ? ' primary' : ''}" data-act="hat" data-id="santa"><img src="assets/textures/hat-santa.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Santa hat</span><small style="display:block;opacity:.75">${own ? (st.hat === 'santa' ? 'Wearing (it snows)' : 'Owned') : 'Some statues wear one this December'}</small></span></button>`

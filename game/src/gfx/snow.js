@@ -81,6 +81,8 @@ export class SnowCover {
   }
   /** First snow: patch everything now. */
   enable() { if (this.on) return; this.on = true; this.rescan(); }
+  /** A mesh tree about to be added (a streamed landmark): patched now, so it's never drawn bare. */
+  patch(obj) { if (!this.on) return; obj.traverse((o) => { if (!o.isMesh || this.seen.has(o)) return; this.seen.add(o); for (const m of Array.isArray(o.material) ? o.material : [o.material]) addSnowCover(m); }); }
   rescan() {
     let n = 0;
     for (const r of this.roots) r.traverse((o) => {

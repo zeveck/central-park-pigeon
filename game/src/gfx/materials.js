@@ -80,8 +80,8 @@ function patchWindows(mat, { grid = 4, lit = 0.42, seed = 0 }) {
  * `coded` material by the Batcher (one draw per cell for all of them; the noise tile keeps them from looking flat).
  */
 export const LOW_FLATTEN = {
-  stone: 0xb3aa9c, stoneDark: 0x958f86, schist: 0x77716a, pavers: 0x928d86, gravel: 0xcdb994, hedge: 0x4f7a3a, brickPlain: 0xb7705a, ice: 0xdfeef4,
-};
+  stone: 0xb3aa9c, stoneDark: 0x958f86, schist: 0x77716a, pavers: 0x928d86, gravel: 0xcdb994, hedge: 0x4f7a3a, brickPlain: 0xb7705a,
+};   // #57: not ice: the rink keeps its own material, which the snow leaves alone
 
 export function createMaterials(tex) {
   const noise = makeNoiseTexture(128);

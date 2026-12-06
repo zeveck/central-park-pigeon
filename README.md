@@ -126,6 +126,10 @@ falls and the whole park turns white, with trodden paths through it. Put the
 hat on or take it off at any Nest's wardrobe. It stays his after December, so
 the snow can come back whenever you like.
 
+| ![Gus in his Santa hat in the snow](media/screenshots/santa-hat.jpg) | ![Bethesda Terrace under snow](media/screenshots/snow.jpg) |
+|---|---|
+| Gus in the Santa hat. | The park under snow while he wears it. |
+
 Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L) sends it
 with a screenshot. With a controller, pick what happened from a short list
 (a controller can't type); the last step on GitHub needs a mouse or touch.

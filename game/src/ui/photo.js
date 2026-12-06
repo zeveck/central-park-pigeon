@@ -337,14 +337,14 @@ export function installPhoto(G) {
       const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
       const full = Math.min(Math.max(pr0, window.devicePixelRatio || 1), MAX_W / Math.max(cssW, cssH));
       const swap = Math.abs(full - pr0) > 0.01;
-      if (swap) { r.setPixelRatio(full); G.particles?.setPixelScale?.(cssH * full); }
+      if (swap) { r.setPixelRatio(full); G.particles?.setPixelScale?.(cssH * full); G.santa?.fall?.setPixelScale(cssH * full); }   // #57: the snowflakes too
       G.render();
       const sw = canvas.width, sh = canvas.height;
       const k = Math.min(1, MAX_W / Math.max(sw, sh));
       let out = document.createElement('canvas');
       out.width = Math.round(sw * k); out.height = Math.round(sh * k);
       out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
-      if (swap) { r.setPixelRatio(pr0); G.particles?.setPixelScale?.(cssH * pr0); G.render(); }
+      if (swap) { r.setPixelRatio(pr0); G.particles?.setPixelScale?.(cssH * pr0); G.santa?.fall?.setPixelScale(cssH * pr0); G.render(); }
       scratch.push(out);
       // Say Cheese step 3: the first photo is of Flicker (set now, before any await, so a replay sees it on this update)
       if (flicker() && G.schemes.isOpen('say-cheese') && G.schemes.stepIndex('say-cheese') === 2) {

@@ -149,6 +149,7 @@ function farWater(bodies) {
   });
   const m = new THREE.Mesh(mergeSimple(geos), new THREE.MeshStandardMaterial({ ...RULE, color: 0x4c8496, roughness: 0.45 }));
   m.name = 'far-water';
+  m.material.userData.noSnow = true;   // #57: the lakes stay water under the snow (gfx/snow.js)
   return m;
 }
 

@@ -966,6 +966,7 @@ export class Streamer {
           s.lods = [];
           if (Number.isFinite(this.lodDist)) obj.traverse((o) => { if (o.isMesh && o.geometry.index && o.geometry.index.count > 3000) s.lods.push([o, o.geometry, landmarkLod(o.geometry)]); });
           s.far = false;
+          this.onAdd?.(obj);   // #57: the snow patches it before it's first drawn (systems/santa.js)
           this.parent.add(obj);
           s.obj = obj;
           s.loading = null;
