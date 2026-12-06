@@ -1390,7 +1390,7 @@ async function boot() {
     const changed = G.state.scarf !== id;
     G.state.scarf = id;
     if (knit) scarf.setTexture(knit, [1, 1, 1]);
-    else store.load(`textures/scarf-${id}.jpg`, { maxSize: 512 }).then((t) => { scarf.setTexture(t, id === 'slice-orange' ? KNIT_TILE_TINT : [1, 1, 1]); });
+    else store.load(`textures/scarf-${id}.jpg`, { maxSize: 512 }).then((t) => { if (G.state.scarf === id) scarf.setTexture(t, id === 'slice-orange' ? KNIT_TILE_TINT : [1, 1, 1]); });   // #58: not over a scarf picked since
     if (quiet) return;
     gus.twirl();   // the wardrobe swap: a little twirl
     particles.burst('sparkle', gus.position.x, gus.position.y + 0.25, gus.position.z, 14, { spread: 0.35 });

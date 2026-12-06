@@ -19,6 +19,7 @@
 //   cells    W*H slot letters, row by row from the cast-on (bottom) row, each row left to right as seen from the front
 
 import * as THREE from 'three';
+import { hasSave } from '../save.js';
 
 const PLAYER_COOKIE = 'cpp_player', SCARF_COOKIE = 'kk_gus_scarf';
 const PARENT = 'synapticnoise.com';
@@ -90,20 +91,22 @@ export function knitCanvas(sc, size = TILE) {
 export class Crossover {
   constructor(G) { this.G = G; this.texture = null; this.textureKey = ''; this.thumb = ''; }
   get st() { return this.G.state; }
-  get scripted() { const G = this.G; return !!(G.replayer?.active || G.pilot?.active); }
+  get scripted() { const G = this.G; return !!(G.replayer?.active || G.pilot?.active || G.testRun); }   // replays, goal scripts, fixtures
   /** The hand-knit scarf this save has (or null). */
   get scarf() { const k = this.st?.kk?.scarf; return k ? parseKnitScarf(k) : null; }
 
   build() {
     const G = this.G;
     G.crossover = this;
+    try { if (hasSave()) this.markPlayer(); } catch { /* storage off */ }   // a player with a save: Knit Knack can tell, even before they press Continue
     const look = () => { if (!document.hidden && G.screen === 'play') this.check(); };
     addEventListener('focus', look);
     document.addEventListener('visibilitychange', look);
   }
 
-  /** Say this browser plays Central Park Pigeon (Knit Knack offers its Scarf for Gus). */
-  markPlayer() { try { if (readCookie(PLAYER_COOKIE) !== '1') document.cookie = `${PLAYER_COOKIE}=1${cookieAttrs()}`; } catch { /* cookies off */ } }
+  /** Say this browser plays Central Park Pigeon (Knit Knack offers its Scarf for Gus). Rewritten every time: Safari
+   *  keeps a script-written cookie only 7 days, so each visit renews it. */
+  markPlayer() { try { document.cookie = `${PLAYER_COOKIE}=1${cookieAttrs()}`; } catch { /* cookies off */ } }
 
   restore() {
     this.markPlayer();
@@ -118,17 +121,20 @@ export class Crossover {
     try { raw = readCookie(SCARF_COOKIE); } catch { raw = null; }
     const sc = parseKnitScarf(raw);
     if (!sc) return;
-    st.kk ||= {};
+    if (!st.kk || typeof st.kk !== 'object') st.kk = {};
     if (st.kk.scarf === sc.key) return;   // already seen: whatever he's wearing now was his choice
-    // a new or changed scarf from Knit Knack goes on, once; switching away sticks until Knit Knack's scarf changes again
+    // a new or changed scarf from Knit Knack goes on now, with the record that it was seen (so a quit can't split
+    // them); switching away sticks until Knit Knack's scarf changes again. Only the toast waits for a quiet moment.
     const first = !st.kk.scarf;
     st.kk.scarf = sc.key;
-    G.later(quiet ? 3 : 0.5, () => {
-      if (this.st !== st || st.kk?.scarf !== sc.key) return;   // another save was loaded meanwhile
-      G.setScarf('knit-knack', { quiet: G.screen !== 'play' });
-      G.toast(first ? 'A hand-knit scarf from Knit Knack! Gus puts it on. (Your others are in any Nest\'s wardrobe.)' : 'A new hand-knit scarf from Knit Knack! Gus puts it on.', { kind: 'stamp' });
-    });
+    G.setScarf('knit-knack', { quiet: true });
     G.autosave?.('scarf');
+    const say = () => {
+      if (this.st !== st || st.scarf !== 'knit-knack') return;
+      if (G.screen !== 'play' || G.menus?.open || G.cutscene?.locked || G.dialogue?.open) { G.later(2, say); return; }
+      G.toast(first ? 'Gus is wearing the scarf you knit him in Knit Knack! (His others are in any Nest\'s wardrobe.)' : 'Gus is wearing your new scarf from Knit Knack!', { kind: 'stamp' });
+    };
+    G.later(quiet ? 3 : 0.5, say);
   }
 
   /** The THREE texture of this save's hand-knit scarf (cached per pattern). */

@@ -27,16 +27,24 @@ games can be tested side by side locally.
 
 Anything else is ignored (game/src/systems/crossover.js parseKnitScarf).
 
+- Safari (and every iOS browser) keeps a cookie written by script for at most 7 days (Chrome: 400). So each game
+  rewrites its cookie on every visit: Central Park Pigeon writes `cpp_player` at boot when it has a save and on every
+  New Game or load; Knit Knack should rewrite `kk_gus_scarf` (the latest Scarf for Gus) every time it opens.
+- Side by side on one machine: both games must be opened on the same host name (`localhost` and `127.0.0.1` are
+  different cookie hosts); the port doesn't matter.
+- The scarf cookie rides along with every request to synapticnoise.com sites (up to ~3 KB); keep charts small.
+
 ## In Central Park Pigeon
 
 - The chart is knitted into a seamless texture in code (shaded V stitches in each yarn, whole repeats, the shop
   scarves' gauge), so it looks like the other scarves; the wardrobe shows it as "Hand-knit in Knit Knack".
 - The scarf is copied into the save when seen, so it stays if the cookie is cleared. A new or changed scarf from
-  Knit Knack goes on Gus the next time he plays (or when the tab comes back into focus), with a toast. Switching
-  away sticks until Knit Knack's scarf changes again.
+  Knit Knack goes on Gus the next time he plays (or when the tab comes back into focus), at once and saved with the
+  record that it was seen; a toast follows at a quiet moment. Switching away sticks until Knit Knack's scarf changes
+  again.
 - It isn't one of the 11 scarves Completionist counts. His portrait shows the plain orange scarf while he wears it
   (portraits are painted per scarf).
-- Replays and goal scripts never pick it up.
+- Replays, goal scripts and fixture-loaded test sessions (G.testRun) never read the cookie.
 
 ## In Knit Knack (not done yet: another repo, needs the person's go-ahead)
 

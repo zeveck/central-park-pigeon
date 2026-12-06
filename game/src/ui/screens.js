@@ -451,7 +451,7 @@ export function scarfScreen(G) {
         return `<button type="button" class="btn small${own ? '' : ' dis'}${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><img src="assets/textures/scarf-${sc.id}.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${own ? (st.scarf === sc.id ? 'Wearing' : 'Owned') : sc.how}</small></span></button>`;
       }).join('')
         // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one
-        + (G.crossover?.scarf ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
+        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
     },
     back() { G.menus.pop(); },
   };

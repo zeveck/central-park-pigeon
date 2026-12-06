@@ -178,6 +178,7 @@ export function installDebug(G) {
       if (!r.ok) throw new Error('no fixture ' + name);
       const fx = await r.json();
       G.reseed();
+      G.testRun = true;   // #58: a test session from here on: the Knit Knack scarf cookie is never read (systems/crossover.js)
       if (fx.newGame) { G.newGame(); }
       else {
         G.loadState(fx.state);
