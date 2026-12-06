@@ -198,10 +198,11 @@ export class Santa {
     };
     G.store?.load('textures/tex-snow.jpg', { maxSize: 1024 }).then(setSnowTexture).catch(() => {});
     addEventListener('resize', () => this.#pixelScale());
+    addEventListener('cpp-resize', () => this.#pixelScale());   // #56: the game's own size check
     this.#pixelScale();
   }
 
-  #pixelScale() { const r = this.G.renderer; if (r && this.fall) this.fall.setPixelScale(innerHeight * r.getPixelRatio()); }
+  #pixelScale() { const r = this.G.renderer; if (r && this.fall) this.fall.setPixelScale((this.G.view?.h || innerHeight) * r.getPixelRatio()); }
 
   #offered(id) {
     if (!this.december || this.owned || this.scripted) return false;

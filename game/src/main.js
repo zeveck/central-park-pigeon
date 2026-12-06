@@ -720,7 +720,14 @@ async function boot() {
   // ---------------------------------------------------------------- renderer
   const renderer = new THREE.WebGLRenderer({ antialias: preset.id !== 'low', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, preset.pixelRatio));
-  renderer.setSize(innerWidth, innerHeight);
+  // #56: the page's own size (an iPad turned reports the old innerWidth/innerHeight for a while, and sometimes no
+  // resize follows); the canvas is sized by CSS (100% of the page), the drawing buffer follows G.view
+  const viewSize = () => {
+    const d = document.documentElement;
+    return { w: Math.round(d.clientWidth || innerWidth), h: Math.round(d.clientHeight || innerHeight) };
+  };
+  G.view = viewSize();
+  renderer.setSize(G.view.w, G.view.h, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   installShadowOnly(renderer);   // perf pass: shadow-only casters (gfx/shadow-only.js)
@@ -732,9 +739,23 @@ async function boot() {
   // Fixes-1 (bughunter #1): a phone turned while loading kept the canvas at its old size, because the listener
   // came at the end of boot. Listen from here on; the cameras and particles join in once they exist (resizeHook).
   let resizeHook = null;
-  const onResize = () => { renderer.setSize(innerWidth, innerHeight); resizeHook?.(); G.needRender = true; };
-  addEventListener('resize', onResize);
-  addEventListener('orientationchange', onResize);
+  const onResize = () => {
+    const v = viewSize();
+    if (!v.w || !v.h) return;
+    G.view = v;
+    renderer.setSize(v.w, v.h, false);
+    resizeHook?.();
+    G.needRender = true;
+    dispatchEvent(new Event('cpp-resize'));
+  };
+  // #56: check again as the turn settles, and every half second anyway (a missed or early event no longer leaves the
+  // picture small in a corner); the check is two reads when nothing changed
+  const checkSize = () => { const v = viewSize(); if (v.w !== G.view.w || v.h !== G.view.h) onResize(); };
+  const settle = () => { checkSize(); for (const ms of [100, 300, 700, 1500]) setTimeout(checkSize, ms); };
+  addEventListener('resize', settle);
+  addEventListener('orientationchange', settle);
+  window.visualViewport?.addEventListener('resize', settle);
+  setInterval(checkSize, 500);
 
   // polish (P6): no raw file names under the bar ("Loading far-skyline-night.png"); the label set in index.html stays
   const progress = new Progress((f) => setLoading(f * 0.6, null));
@@ -886,7 +907,7 @@ async function boot() {
   input.onPadLost = () => { if (G.screen === 'play') G.pause('Controller disconnected'); };
   G.input = input;
   const particles = new Particles();
-  particles.setPixelScale(innerHeight * renderer.getPixelRatio());
+  particles.setPixelScale(G.view.h * renderer.getPixelRatio());
   G.particles = particles;
   for (const s of city.stacks) particles.addEmitter({ x: s.x, y: s.y + 0.1, z: s.z, rate: 7, spread: 0.4 });
   for (const g of grates) particles.addEmitter({ x: g.x, y: g.y + 0.05, z: g.z, rate: 2.5, spread: 1.2 });
@@ -931,7 +952,7 @@ async function boot() {
   if (preset.id !== 'high') simplifierReady.then(() => flock.mesh.geometry.setIndex(simplifiedGeometry(flock.mesh.geometry, 0.6, 0.05, 4).index));   // perf pass: 60% birds on Medium and Low
   G.leader = () => ({ position: gus.position, velocity: gus.velocity, yaw: gus.yaw, grounded: gus.grounded || gus.mode === 'hop' });   // Batch-2 (#5): a hop keeps the flock in ground formation
 
-  const aspect = innerWidth / innerHeight;
+  const aspect = G.view.w / G.view.h;
   const dataCam = new THREE.PerspectiveCamera(60, aspect, 0.05, preset.far);
   const renderCam = new THREE.PerspectiveCamera(60, aspect, 0.05, preset.far);
   const farCam = new THREE.PerspectiveCamera(60, aspect, FAR.near, FAR.far);
@@ -1728,7 +1749,7 @@ async function boot() {
   function project(x, y, z) {
     _v.set(-x, y, z).project(renderCam);
     const vis = _v.z < 1 && _v.z > -1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2;
-    return { x: (_v.x * 0.5 + 0.5) * innerWidth, y: (-_v.y * 0.5 + 0.5) * innerHeight, visible: vis, dist: Math.hypot(x - dataCam.position.x, y - dataCam.position.y, z - dataCam.position.z) };
+    return { x: (_v.x * 0.5 + 0.5) * G.view.w, y: (-_v.y * 0.5 + 0.5) * G.view.h, visible: vis, dist: Math.hypot(x - dataCam.position.x, y - dataCam.position.y, z - dataCam.position.z) };
   }
   G.project = project;
 
@@ -1987,9 +2008,9 @@ async function boot() {
   requestAnimationFrame(frame);
 
   resizeHook = () => {
-    const a = innerWidth / innerHeight;
+    const a = G.view.w / G.view.h;
     for (const c of [dataCam, renderCam, farCam]) { c.aspect = a; c.updateProjectionMatrix(); }
-    particles.setPixelScale(innerHeight * renderer.getPixelRatio());
+    particles.setPixelScale(G.view.h * renderer.getPixelRatio());
   };
   onResize();   // catch a turn that happened after the cameras were made
   document.addEventListener('visibilitychange', () => {
