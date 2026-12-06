@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHARACTERS, CREW, phaseList } from '../data/crews.js';
 import { LOOKS, SPECIES, SONGBIRD_TINTS, MODEL_FIT } from '../data/looks.js';
-import { TALK } from '../data/dialogue.js';
+import { TALK, SNOW_TALK } from '../data/dialogue.js';
 import { ruleMaterial } from '../gfx/load-model.js';
 import { patchMorphArray } from '../gfx/morphs.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
@@ -204,7 +204,12 @@ export class Characters {
     const def = CHARACTERS[id];
     const T = TALK[id];
     let lines;
-    if (T && !Array.isArray(T)) {
+    // snowing (#57's hat on): their snow line, once per snowfall; not a boss who hasn't joined yet (their first lines say what they want)
+    const sn = SNOW_TALK[id], santa = G.santa, spell = santa?.wearing && santa.amount > 0.6 && !santa.scripted ? santa.spell : 0;   // (never in replays)
+    const snowy = !!(sn && spell && this.snowSaid?.[id] !== spell && (Array.isArray(T) || !T || G.state.crews.includes(def.crew)));
+    if (snowy) {
+      lines = sn.map((text) => ({ who: id, text }));
+    } else if (T && !Array.isArray(T)) {
       const joined = G.state.crews.includes(def.crew);
       const pool = joined ? T.after : T.before;
       const i = (this.talkIdx[id] = ((this.talkIdx[id] ?? -1) + 1)) % pool.length;
@@ -218,7 +223,7 @@ export class Characters {
     G.bus.emit('talk', ev);
     if (ev.quiet) return;   // fix-19: a listener answered with a bubble of its own (Pickles giving way on a retry)
     // a scheme may have its own lines for this talk (the engine's step does): show the generic ones only if nothing else spoke
-    G.later(0, () => { if (!G.dialogue.open) G.say(lines); });
+    G.later(0, () => { if (!G.dialogue.open) { G.say(lines); if (snowy) (this.snowSaid ||= {})[id] = spell; } });   // a snow line counts once it's actually said
   }
 
   /** Move a character to a spot with an entrance (Calls). kind: drop | popup | swoop | drain | grate | slink | road | flutter | waddle | bound | dive */

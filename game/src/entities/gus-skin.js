@@ -308,6 +308,7 @@ export class GusSkin {
     f.local.set(f.to.x, 0, f.to.z);
     f.u = 0;
     this.#toWorld(f, root);
+    this.onPlant?.(f, root);   // footprints in the snow (gfx/footprints.js, via systems/santa.js)
   }
 
   /** Leg bone (child of root, pivot at the hip): rotate most of the way, translate the rest, so the ankle lands on target. */

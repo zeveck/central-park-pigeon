@@ -816,7 +816,7 @@ async function boot() {
   addTreeCollision(trees, collision);
   terrain.finish(trees);
   terrain.lodDistance = { high: 130, medium: 85, low: 15 }[preset.id];   // perf pass: was 130 / 100 / 60
-  const water = buildWater(terrain.shapes, createWaterMaterial());
+  const water = buildWater(terrain.shapes, createWaterMaterial(), terrain.heightAt);   // (heightAt: where the banks are, for the snow's ice rim)
   const treeSys = new TreeSystem({ trees, textures, caps: { ...preset.trees, casters: preset.casters.trees }, fullModel: preset.fullTreeModel, lodModel: preset.lodTreeModel || 'glb', glb: Object.fromEntries(treeGlbs.filter(([, b]) => b)), lowDetail: preset.blobDetail === 0 });
   G.trees = treeSys;
   G.props = props;

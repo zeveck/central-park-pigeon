@@ -18,6 +18,8 @@ import * as THREE from 'three';
 import { GUS_STAND, GUS_FLY } from '../entities/gus-rig.js';
 import { SnowCover, Snowfall, setSnowTexture, snowU } from '../gfx/snow.js';
 import { compileQuiet } from '../gfx/warm.js';
+import { Footprints } from '../gfx/footprints.js';   // footprints in the snow
+import { LANDMARKS } from '../world/layout.js';
 
 /** Statues that wear one in December. perch: the collision perch on its top (where Gus takes it). The hat's spot
  *  is the perch plus `off` (m, data space), `s` its size (the brim's radius), `yaw` where the drooping tip points. */
@@ -135,6 +137,7 @@ export class Santa {
   constructor(G) {
     this.G = G;
     this.amount = 0;        // 0..1 the snow now
+    this.spell = 0;         // counts snowfalls (each one, the cast's snow lines come round again: entities/characters.js)
     this.statueHats = new Map();
     this.cover = null;
     this.fall = null;
@@ -179,7 +182,20 @@ export class Santa {
     const W = G.world;
     this.cover = new SnowCover([...(G.snowRoots || []), G.far?.scene].filter(Boolean));
     this.fall = new Snowfall(G.preset?.id === 'low' ? 1400 : G.preset?.id === 'medium' ? 2800 : 4200);
-    W.add(this.fall.points);
+    this.group.add(this.fall.points);   // (in the mod's group, so the boot warm-up draws it)
+    // footprints: each foot Gus plants on the snow leaves a print (looks only). In the mod's group, so the boot warm-up draws it.
+    this.prints = new Footprints();
+    this.group.add(this.prints.mesh);
+    const gus = G.gus, n = new THREE.Vector3(), rink = LANDMARKS.find((l) => l.id === 'wollman-rink');
+    gus.skin.onPlant = (f, root) => {
+      if (this.amount < 0.6 || f.k < 0 || gus.mode !== 'walk' || gus.floating || G.finale?.running) return;   // (f.k < 0: a shuffle on the spot)
+      if (rink && Math.abs(f.wx - rink.x) < rink.w / 2 && Math.abs(f.wz - rink.z) < rink.d / 2) return;   // the rink's ice holds no snow
+      const T = G.terrain, y = root.position.y, gy = T?.heightAt(f.wx, f.wz);
+      if (T && Math.abs(gy - y) < 0.06) {   // on the ground: along its slope, unless it's too steep to hold snow
+        T.normalAt(f.wx, f.wz, n);
+        if (n.y > 0.75) this.prints.add(f.wx, gy, f.wz, f.wyaw, n);
+      } else this.prints.add(f.wx, y, f.wz, f.wyaw, null);
+    };
     G.store?.load('textures/tex-snow.jpg', { maxSize: 1024 }).then(setSnowTexture).catch(() => {});
     addEventListener('resize', () => this.#pixelScale());
     this.#pixelScale();
@@ -236,7 +252,10 @@ export class Santa {
     }
     if (st.hat && !st.hats.includes(st.hat)) st.hat = null;   // a corrupt save: no hat it doesn't have
     this.wear(st.hat, { quiet: true });
+    if (this.wearing && !this.amount) this.spell++;
+    if (this.G.chars) this.G.chars.snowSaid = {};   // after a load everything starts identical (like talkIdx, schemes/spikes-feuds.js)
     this.amount = this.wearing ? 1 : 0;
+    this.prints?.clear();
     this.#apply();
     // once a session, in December, until he has one (session-only: nothing is written to the save)
     if (this.december && !this.owned && !this.told) this.G.later(8, () => this.#tell());
@@ -271,10 +290,12 @@ export class Santa {
     if (this.compiling) return;
     const want = this.wearing ? 1 : 0;
     if (this.amount !== want) {
+      if (!this.amount && want) this.spell++;
       this.amount = want > this.amount ? Math.min(1, this.amount + dt / FADE) : Math.max(0, this.amount - dt / FADE);
       this.#apply();
     }
     this.cover?.update(dt);
+    this.prints?.update(dt, this.amount);
   }
 
   /** Once per drawn frame (render()): the flakes round the camera, Gus's hat on his head. */

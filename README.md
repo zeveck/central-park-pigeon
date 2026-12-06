@@ -124,11 +124,15 @@ angel, two statues on the Mall and the figure on the Grand Army Plaza
 fountain. Fly up to one and peck it to take its hat. While Gus wears it, snow
 falls and the whole park turns white, with trodden paths through it. Put the
 hat on or take it off at any Nest's wardrobe. It stays his after December, so
-the snow can come back whenever you like.
+the snow can come back whenever you like. In the snow the ponds freeze round their edges, Gus
+leaves little footprints behind him, and plenty of the cast have something to
+say about the weather.
 
 | ![Gus in his Santa hat in the snow](media/screenshots/santa-hat.jpg) | ![Bethesda Terrace under snow](media/screenshots/snow.jpg) |
 |---|---|
 | Gus in the Santa hat. | The park under snow while he wears it. |
+| ![Conservatory Water frozen at its edges](media/screenshots/snow-ice.jpg) | ![Gus's footprints in the snow](media/screenshots/snow-footprints.jpg) |
+| The ponds freeze at the edges. | Gus leaves footprints. |
 
 Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L) sends it
 with a screenshot. With a controller, pick what happened from a short list
@@ -273,6 +277,14 @@ That added the December Santa hats on six statues, Gus's own hat (with his
 portrait in it, for every scarf), a hat row in the Nest wardrobe, and snow
 while he wears it: falling flakes, a white park with trodden paths, a winter
 sky and a snowy hush.
+
+Then, with `--change`:
+
+> while it snows, the ducks' pond freezes at the edges and Gus leaves footprints in the snow and lots of characters mention the snow in their available text (but write the little lines well and don't overdo it)
+
+That froze every pond's edges (the ducks keep open water in the middle), pressed
+a print wherever Gus's feet land in the snow, and gave 41 of the cast one snow
+line each, said the first time you talk to them in each snowfall.
 
 gamegen planned the game in a design document, had review agents vet it over
 three rounds (86 findings, every must-fix fixed), and shared the design as a

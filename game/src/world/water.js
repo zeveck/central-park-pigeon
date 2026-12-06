@@ -4,12 +4,16 @@
 // so the shore hides the edge. A vertex attribute carries the distance to the
 // shore: the shader shades shallow to deep, draws a lapping foam line and
 // floating autumn leaves, ripples the normal and mixes in the sky by fresnel.
+// While it snows (#57's snowU.uSnow) every body freezes at its edges: a rim of
+// frosted ice, snow-dusted and cracked, grows in from the shore; open water stays
+// in the middle for the ducks. Looks only: the water is still water.
 
 import * as THREE from 'three';
 import { distToPolyline, offsetClosed, pointInPoly, polyBounds } from '../core/geo.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { U } from '../gfx/materials.js';
 import { WATERFALLS } from './layout.js';
+import { snowU } from '../gfx/snow.js';
 
 export const waterUniforms = {
   uSkyTint: { value: new THREE.Color(0x9fd0f0) },
@@ -21,12 +25,13 @@ export function createWaterMaterial() {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0 });
   addShaderPatch(mat, {
     key: 'water',
-    uniforms: { uTime: U.uTime, ...waterUniforms },
-    vertexHeader: 'attribute float aShore; varying float vShore; varying vec3 vWWPos;',
-    vertex: 'vShore = aShore; vWWPos = transformed;',
+    uniforms: { uTime: U.uTime, uSnow: snowU.uSnow, ...waterUniforms },
+    vertexHeader: 'attribute float aShore; attribute vec2 aIce; varying float vShore; varying vec2 vIce; varying vec3 vWWPos;',
+    vertex: 'vShore = aShore; vIce = aIce; vWWPos = transformed;',
     fragmentHeader: /* glsl */ `
-      uniform float uTime; uniform vec3 uSkyTint, uWaterDeep, uWaterShallow;
-      varying float vShore; varying vec3 vWWPos;
+      uniform float uTime, uSnow; uniform vec3 uSkyTint, uWaterDeep, uWaterShallow;
+      varying float vShore; varying vec2 vIce; varying vec3 vWWPos;
+      float wIce = 0.0;   // the frozen rim (set after the map, read by the normal and light chunks)
       float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wNoise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -50,6 +55,24 @@ export function createWaterMaterial() {
       vec2 lf = fract(wp * 1.6 + vec2(t * 0.05, t * 0.02)) - 0.5;
       float leaf = step(0.985, lh) * (1.0 - smoothstep(0.08, 0.16, length(lf * vec2(1.0, 1.7))));
       wcol = mix(wcol, mix(vec3(0.91, 0.64, 0.24), vec3(0.77, 0.29, 0.18), fract(lh * 37.0)), leaf);
+      // the frozen rim while it snows: grows in from the shore over the snow's fade-in, its edge wobbling
+      if (uSnow > 0.001) {
+        float iceK = smoothstep(0.1, 0.9, uSnow);
+        float wob = wNoise(wp * 0.35) * 1.1 + wNoise(wp * 1.3) * 0.35;
+        // vIce.x: metres from the visible bank; vIce.y: the body's widest such distance (a stream gets a thin rim)
+        float w = iceK * min(1.8 + 1.1 * wob, 0.28 * vIce.y);
+        wIce = (1.0 - smoothstep(w - 0.12, w + 0.04, vIce.x)) * step(0.02, iceK);
+        float inK = clamp(vIce.x / max(w, 0.3), 0.0, 1.0);   // 0 at the bank, 1 at the ice's edge
+        float dust = smoothstep(0.5, 0.85, wNoise(wp * 0.8) * 0.65 + wNoise(wp * 3.1) * 0.35 + (1.0 - inK) * 0.3);   // snow drifted onto it, thickest by the shore
+        vec3 ice = mix(vec3(0.74, 0.87, 0.93), vec3(0.52, 0.71, 0.81), inK);   // thick and pale at the shore, clearer out toward the water
+        float crack = 1.0 - smoothstep(0.0, 0.03, abs(wNoise(wp * 0.9 + 7.3) - 0.5));
+        crack = max(crack, (1.0 - smoothstep(0.0, 0.025, abs(wNoise(wp * 2.4 - 3.1) - 0.5))) * 0.6);
+        ice = mix(ice, vec3(0.9, 0.96, 1.0), crack * 0.7);   // white cracks
+        ice = mix(ice, vec3(0.94, 0.96, 0.99), dust);
+        float rim = smoothstep(w - 0.3, w - 0.04, vIce.x);   // a bright broken edge where it meets the water
+        ice = mix(ice, vec3(0.92, 0.97, 1.0), rim * 0.75);
+        wcol = mix(wcol, ice, wIce);
+      }
       diffuseColor.rgb = wcol;`,
     fragmentReplace: [
       ['#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
@@ -60,7 +83,8 @@ export function createWaterMaterial() {
           float nx = wNoise((q + vec2(e, 0.0)) * 0.9 + vec2(uTime * 0.35, uTime * 0.21)) + 0.5 * wNoise((q + vec2(e, 0.0)) * 2.3 - vec2(uTime * 0.5, uTime * 0.12));
           float nz = wNoise((q + vec2(0.0, e)) * 0.9 + vec2(uTime * 0.35, uTime * 0.21)) + 0.5 * wNoise((q + vec2(0.0, e)) * 2.3 - vec2(uTime * 0.5, uTime * 0.12));
           vec3 pert = vec3(n0 - nx, 0.0, n0 - nz) * 0.55;
-          normal = normalize(normal + (viewMatrix * vec4(pert, 0.0)).xyz);
+          normal = normalize(normal + (viewMatrix * vec4(pert * (1.0 - wIce * 0.92), 0.0)).xyz);   // the ice lies still
+          roughnessFactor = mix(roughnessFactor, 0.22, wIce);
         }`],
       ['#include <lights_fragment_begin>', /* glsl */ `
         {
@@ -78,12 +102,12 @@ export function createWaterMaterial() {
 export const waterMargin = (wb) => (wb.stone ? 0.6 : 2.5);
 
 /** Build every water body mesh; returns { group, bodies: [{id, name, level, poly}] }. */
-export function buildWater(shapes, material) {
+export function buildWater(shapes, material, heightAt = null) {
   const group = new THREE.Group();
   group.name = 'water';
   const bodies = [];
   for (const wb of shapes.water) {
-    const geo = waterGeometry(wb.poly, wb.level, waterMargin(wb));
+    const geo = waterGeometry(wb.poly, wb.level, waterMargin(wb), 2, heightAt);
     const m = new THREE.Mesh(geo, material);
     m.name = 'water:' + wb.id;
     m.receiveShadow = true;
@@ -95,7 +119,7 @@ export function buildWater(shapes, material) {
   return { group, bodies };
 }
 
-function waterGeometry(poly, level, margin, step = 2) {
+function waterGeometry(poly, level, margin, step = 2, heightAt = null) {
   const outer = offsetClosed(poly, margin);
   const b = polyBounds(outer);
   const x0 = Math.floor(b.x0 / step) * step, z0 = Math.floor(b.z0 / step) * step;
@@ -124,10 +148,34 @@ function waterGeometry(poly, level, margin, step = 2) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setAttribute('aShore', new THREE.Float32BufferAttribute(shore, 1));
+  g.setAttribute('aIce', new THREE.Float32BufferAttribute(iceRim(pos, shore, level, heightAt), 2));
   g.setIndex(idx);
   g.computeBoundingSphere();
   g.computeBoundingBox();
   return g;
+}
+
+/** The snow's ice rim (#57 change): per vertex, metres from the visible bank (the nearest point where the ground is
+ *  above the water, sampled every 0.5 m along the outline and its margin ring), and the body's widest such distance. */
+function iceRim(pos, shore, level, heightAt) {
+  const n = shore.length, out = new Float32Array(n * 2);
+  if (!heightAt) { let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, shore[i]); for (let i = 0; i < n; i++) { out[i * 2] = Math.max(0, shore[i]); out[i * 2 + 1] = mx; } return out; }
+  // dry points: vertices (and between them) where the ground rises above the water
+  const dry = [];
+  for (let i = 0; i < n; i++) if (heightAt(pos[i * 3], pos[i * 3 + 2]) > level + 0.02) dry.push(pos[i * 3], pos[i * 3 + 2]);
+  const CAP = 12;
+  let mx = 0;
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], z = pos[i * 3 + 2];
+    let d = CAP;
+    if (heightAt(x, z) > level + 0.02) d = 0;
+    else if (shore[i] < CAP) for (let k = 0; k < dry.length; k += 2) { const dx = dry[k] - x, dz = dry[k + 1] - z; if (Math.abs(dx) < d && Math.abs(dz) < d) d = Math.min(d, Math.hypot(dx, dz)); }
+    if (!dry.length) d = Math.max(0, Math.min(CAP, shore[i]));   // a stone basin: its wall is the outline
+    out[i * 2] = d === CAP ? d : Math.max(0, d - 0.9);   // the bank itself is ~a half grid step short of the first dry vertex
+    mx = Math.max(mx, d);
+  }
+  for (let i = 0; i < n; i++) out[i * 2 + 1] = mx;
+  return out;
 }
 
 function waterfall(f) {
