@@ -134,6 +134,12 @@ say about the weather.
 | ![Conservatory Water frozen at its edges](media/screenshots/snow-ice.jpg) | ![Gus's footprints in the snow](media/screenshots/snow-footprints.jpg) |
 | The ponds freeze at the edges. | Gus leaves footprints. |
 
+**A scarf from Knit Knack.** Play [Knit Knack](https://knitknack.synapticnoise.com)
+in the same browser and its pattern book offers a free pattern, A Scarf for
+Gus. Knit it in any yarns you like, and the next time you play, Gus is wearing
+it, stitch for stitch. It stays in his Nest wardrobe as "Hand-knit in Knit
+Knack"; knit him a new one and he puts that on instead.
+
 Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L) sends it
 with a screenshot. With a controller, pick what happened from a short list
 (a controller can't type); the last step on GitHub needs a mouse or touch.
