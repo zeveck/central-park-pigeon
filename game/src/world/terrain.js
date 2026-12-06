@@ -14,7 +14,7 @@ import { WORLD, PARK, HILLS, FLATS, TRANSVERSES, TRANSVERSE_RAMP, AVENUE, CITY, 
 import { findCrossings } from './landmarks.js';   // batch-3 (#17): the bridge approaches
 import { shapes } from './shapes.js';
 import { fbm } from '../core/rng.js';
-import { pointInPoly, smoothstep, lerp, clamp } from '../core/geo.js';
+import { pointInPoly, distToPolyline, smoothstep, lerp, clamp } from '../core/geo.js';
 import { snowU } from '../gfx/snow.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { sideStreets } from './city.js';
@@ -276,6 +276,20 @@ function computeHeights(S, masks) {
       h[k] = lerp(shore, Math.max(h[k], shore), t);
       if (waterOut[k] <= STEP * 1.01 && !wb.stone) h[k] = Math.min(h[k], wb.level + 0.25);
     }
+  }
+  // #62: the ring of samples either side of a (natural) shore takes its height from the true distance to the outline,
+  // so the ground meets the water on the outline itself; set from which side of the 2 m grid a sample fell, the
+  // waterline followed the grid's squares and showed as stairs beside the smooth foam line
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i;
+    const id = waterId[k] || (waterOut[k] <= STEP * 1.01 ? nearest[k] : 0);
+    if (!id) continue;
+    const wb = levelOf(id);
+    if (wb.stone || (waterId[k] && waterIn[k] > STEP * 1.01)) continue;
+    const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
+    const d = distToPolyline(x, z, wb.poly, true), sd = pointInPoly(x, z, wb.poly) ? -d : d;   // + outside, - inside
+    const want = wb.level + clamp(sd * 0.35, -0.35, 0.25);
+    h[k] = sd > 0 ? Math.min(h[k], want) : Math.max(h[k], want);
   }
 
   // 5. park edge: meet the street at the low wall
