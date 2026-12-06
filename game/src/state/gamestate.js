@@ -34,6 +34,7 @@ export function freshState() {
     hats: [],               // #57: hats Gus has ('santa': taken from a statue in December)
     hat: null,              // #57: the hat he wears (null | 'santa'); it snows while he wears the Santa hat
     hatFrom: null,          // #57: the statue his hat came from (it stays bare)
+    kk: null,               // #58: { scarf: the Knit Knack chart last seen (systems/crossover.js) }
     flockFrom: {},          // gang id → birds (strays: 'stray:<id>' → 1)
     carried: null,          // { id, kind, born (game time a slice left the oven), uid, origin }
     items: [],              // { uid, id, x, y, z, born?, origin? }  dropped and world items

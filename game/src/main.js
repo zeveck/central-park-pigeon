@@ -650,6 +650,7 @@ import { PHASE_LABEL, CHARACTERS } from './data/crews.js';
 import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
 import { Santa } from './systems/santa.js';   // #57
+import { Crossover } from './systems/crossover.js';   // #58
 import { installPhoto } from './ui/photo.js';   // photo mode (#9)
 import { installSayCheese } from './schemes/say-cheese.js';   // photo mode (#9): the quest
 import { installBagelShop } from './schemes/bagel-shop.js';   // #44: Super Jumbo Bagels, The Jumbo Order
@@ -985,6 +986,7 @@ async function boot() {
   G.scarves = new Scarves(G);
   G.mods = [G.clues, G.takers, G.vehicles, G.fights, G.spikeRounds, G.slices, G.market, G.race, G.collect, G.scarves];
   G.workshop = new Workshop(G); G.mods.push(G.workshop);   // 3b: the shared Workshop scaffold
+  G.mods.push(new Crossover(G));   // #58: the Knit Knack scarf (systems/crossover.js; sets G.crossover in build)
   G.mods.push(new Santa(G));   // #57: the December Santa hats and the snow (systems/santa.js; sets G.santa in build)
   // UI
   G.hud = new Hud(G);
@@ -1383,10 +1385,12 @@ async function boot() {
     return G.state?.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;   // #57: and the Santa hat when he wears it
   };
   G.setScarf = (id, { quiet = false } = {}) => {
-    if (!G.state.scarves.includes(id)) return;
+    const knit = id === 'knit-knack' ? G.crossover?.textureFor() : null;   // #58: the hand-knit scarf from Knit Knack
+    if (!G.state.scarves.includes(id) && !knit) { if (id === 'knit-knack') id = 'slice-orange'; else return; }   // (a save whose Knit Knack scarf is gone)
     const changed = G.state.scarf !== id;
     G.state.scarf = id;
-    store.load(`textures/scarf-${id}.jpg`, { maxSize: 512 }).then((t) => { scarf.setTexture(t, id === 'slice-orange' ? KNIT_TILE_TINT : [1, 1, 1]); });
+    if (knit) scarf.setTexture(knit, [1, 1, 1]);
+    else store.load(`textures/scarf-${id}.jpg`, { maxSize: 512 }).then((t) => { scarf.setTexture(t, id === 'slice-orange' ? KNIT_TILE_TINT : [1, 1, 1]); });
     if (quiet) return;
     gus.twirl();   // the wardrobe swap: a little twirl
     particles.burst('sparkle', gus.position.x, gus.position.y + 0.25, gus.position.z, 14, { spread: 0.35 });
