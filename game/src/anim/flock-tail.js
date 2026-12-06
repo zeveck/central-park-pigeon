@@ -43,9 +43,13 @@ export function straightenFlockTail(geometry, T = FLOCK_TAIL) {
   }
   a.needsUpdate = true;
   // fresh normals where the tail moved; the model's own everywhere else (the body looks exactly as before)
-  const nrm = geometry.attributes.normal, keep = nrm ? Float32Array.from(nrm.array) : null;
+  // fix: read the kept normals through getX/Y/Z (the model's are stored as normalised integers, and copying the raw array
+  // put back values like 127 for 1, so most of the body lit in blotches), and make every normal unit length
+  const nrm = geometry.attributes.normal, keep = nrm ? new Float32Array(n * 3) : null;
+  if (keep) for (let i = 0; i < n; i++) { keep[i * 3] = nrm.getX(i); keep[i * 3 + 1] = nrm.getY(i); keep[i * 3 + 2] = nrm.getZ(i); }
   geometry.computeVertexNormals();
   if (keep) { const out = geometry.attributes.normal; for (let i = 0; i < n; i++) if (!moved[i]) out.setXYZ(i, keep[i * 3], keep[i * 3 + 1], keep[i * 3 + 2]); out.needsUpdate = true; }
+  geometry.normalizeNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return { fan: nFan, flap: nFlap, cx: +cx.toFixed(4) };
