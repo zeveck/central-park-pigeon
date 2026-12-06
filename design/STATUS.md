@@ -95,6 +95,15 @@
     - (while building) `Gus should auto-equip any new scarf on the next play of CPP, but if he switches away it doesn't auto-switch back unless the KK scarf is changed/replaced`
 37. `After that, /gamegen --change while it snows, the ducks' pond freezes at the edges and Gus leaves footprints in the snow and lots of characters mention the snow in their available text (but write the little lines well and don't overdo it)`
 38. (question) `After that, how hard would #59 be?`
+39. `--fix #52 #53 #54 #55 #56 --publish --no-confirm` (2026-12-06; branch fix/batch14, worktree .gamegen/wt-fix14):
+    - #52: Whole-game test stalls at Two Old Drainpipes: a comment swallows the Strix step (https://github.com/zeveck/central-park-pigeon/issues/52)
+    - #53: Flock (https://github.com/zeveck/central-park-pigeon/issues/53)
+    - #54: Textures (https://github.com/zeveck/central-park-pigeon/issues/54)
+    - #55: Minimal HUD (https://github.com/zeveck/central-park-pigeon/issues/55)
+    - #56: Weird rotate on iPad (https://github.com/zeveck/central-park-pigeon/issues/56)
+    - (after a container crash mid-batch) `#55 called for a way to toggle the hide, not just a smaller hud on phones. If a smaller hud seems the better answer that's fine though.`
+    - `Yea, it can't collapse away flap/interact or the same isn't as playable, but most else probably can toggle?`
+    - `Make sure you do a pass to make sure it makes sense and plays well.`
 ## Settings
 
 - 3D: yes
@@ -226,3 +235,4 @@ Current design (round 3): 17 crews, ~700 animals, 17 bosses + 50 regulars, 5 thr
 - 2026-12-06: CHANGE (request 37) snow extras DONE on fix/batch13: ponds freeze at the edges while it snows (water.js), Gus's footprints (gfx/footprints.js via gus-skin onPlant), 41 snow lines once per snowfall (SNOW_TALK). design/changes/change-snow-ice-prints-lines.md.
 - 2026-12-06: #58 DONE both halves: Knit Knack's side built and tested from this session (approved in chat), commit 2b840e7 there (Fixes knit-knack #8, the tracking issue filed for it). Tested both games side by side on 127.0.0.1: New Game here → the Gus pattern there → knit with a freestyle colour → Gus wears it here; Start over there clears the cookie. Knit Knack: 47/47 solutions + migration, pattern checks, fresh review (all fixed). Both repos need publishing for it to work live.
 - 2026-12-06: Published (deploy of 0d3c6b2): Santa hat, snow extras, Knit Knack crossover. Live check: the crossover end to end on the real sites (cookie across the two subdomains, Gus wears the knit scarf, Start over clears it); #57 and #58 closed by the push.
+- 2026-12-06: FIX BATCH 14 (#52 #53 #54 #55 #56) on fix/batch14. Container crashed once mid-batch (a whole-game resume replay running; work intact). After that: one issue at a time, one browser, targeted checks. #52 e972e2b (goal list now has wait/ask/flag after call strix; no replay). #53 68c52a4 Settings "Flock flies with you" (flight test: off keeps the flock 3-4 m from the take-off spot, rejoins ~3 s after landing 120 m away). #56 15d365d canvas sized by CSS, buffer from the page size, rechecks + 500 ms poll (iPad-sized touch page turned 2x, stale size with no event, quick turn: all fill). #55 04852b2 eye button by Pause + Settings "Tuck the HUD away" (phone 844x390 and 1280x720: tucked keeps portrait, feathers, carry, Pause, eye, prompt, touch buttons; flight hints follow Control hints; remembered across reload). #54 5b66d97 windowed walls' tops are tar (before/after overheads: twin towers' middle block and tower tops, spiral museum annex). No replays: none of these touches play rules.

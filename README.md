@@ -89,7 +89,9 @@ On a phone, hold it sideways and use the on-screen controls: the stick to
 move (push it to the edge to sprint), drag on the right half to look, and the
 Flap, Dive, Peck and Coo buttons (double-tap Flap to boost, hold Peck to
 drop). Tap Gus's picture for the ally wheel; the Board and Map are the
-top-right buttons. The game is made for desktop first, and phones work as a
+top-right buttons. The eye button beside Pause tucks most of the HUD away
+(the goal, compass, counters and meters) and brings it back; the play buttons
+always stay. The game is made for desktop first, and phones work as a
 bonus. You can add it to your home screen from the browser's menu to play
 full screen.
 
@@ -291,6 +293,20 @@ Then, with `--change`:
 That froze every pond's edges (the ducks keep open water in the middle), pressed
 a print wherever Gus's feet land in the snow, and gave 41 of the cast one snow
 line each, said the first time you talk to them in each snowfall.
+
+Then came `--fix #52 #53 #54 #55 #56 --publish --no-confirm`, with these notes
+on #55 along the way:
+
+> #55 called for a way to toggle the hide, not just a smaller hud on phones. If a smaller hud seems the better answer that's fine though.
+>
+> Yea, it can't collapse away flap/interact or the same isn't as playable, but most else probably can toggle?
+>
+> Make sure you do a pass to make sure it makes sense and plays well.
+
+That added the eye button that tucks the HUD away, a Settings switch so the
+flock can wait on the ground while Gus flies (it comes to him when he lands),
+tar roofs where some buildings showed windows on top, a picture that fills the
+screen again after turning a tablet, and a fix to the whole-game test script.
 
 gamegen planned the game in a design document, had review agents vet it over
 three rounds (86 findings, every must-fix fixed), and shared the design as a
