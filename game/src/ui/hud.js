@@ -20,6 +20,14 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export class Hud {
+  /** #55: the HUD tucked away (Settings "HUD" or the eye button): only what play needs stays (ui.css body.hudmin). */
+  setMinimal(on) {
+    document.body.classList.toggle('hudmin', !!on);
+    const b = this.el.querySelector('[data-act="hudmin"]');
+    const label = on ? 'Show the HUD' : 'Tuck the HUD away';
+    if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.innerHTML = icon(on ? 'eye' : 'eyeoff'); }
+  }
+
   constructor(G) {
     this.G = G;
     const el = this.el = document.createElement('div');
@@ -43,6 +51,7 @@ export class Hud {
           <button type="button" class="hb" data-act="map" aria-label="Map">${icon('map')}</button>
           <button type="button" class="hb" data-act="board" aria-label="Scheme Board">${icon('board')}</button>
           <button type="button" class="hb" data-act="mute" aria-label="Sound">${icon('speaker')}</button>
+          <button type="button" class="hb min" data-act="hudmin" aria-label="Tuck the HUD away">${icon('eyeoff')}</button>
           <button type="button" class="hb" data-act="pause" aria-label="Pause">${icon('pause')}</button>
         </div>
         <div class="stats">
@@ -70,6 +79,7 @@ export class Hud {
       else if (a === 'board') G.openMenu('board');
       else if (a === 'pause') G.pause();
       else if (a === 'mute') G.toggleMute();
+      else if (a === 'hudmin') { G.settings.hudMin = !G.settings.hudMin; G.applySettings(); }   // #55
     });
     this.$.portrait.addEventListener('click', () => G.wheel?.toggleTap());
     this.$.goal.querySelector('.x').addEventListener('click', () => { this.goalHidden = this.goalKey; this.$.goal.classList.add('off'); });

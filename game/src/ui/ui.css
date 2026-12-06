@@ -571,3 +571,10 @@ body.photo > *:not(#game):not(#photo):not(.overlay):not(#fpsbox) { visibility: h
   #pause h2 { margin-bottom: 8px; }
 }
 #album .thumb.bad { display: grid; place-items: center; padding: 8px; background: #e9dfcf; color: #6a3a2a; font: 600 13px/1.25 'Fredoka', sans-serif; text-align: center; }
+
+/* #55: the HUD tucked away. Stays: Gus's portrait (the Ally wheel, the stamina ring), feathers, the carried item,
+   Pause and the eye button, the prompt by Gus, toasts, Where to?, the touch buttons. Goes: the goal card, compass, chips,
+   meters, the other buttons and suggestions. The flight hints follow Settings > Control hints, as before. */
+body.hudmin #hud .goal, body.hudmin #hud .suggest, body.hudmin #compass, body.hudmin #hud .stats, body.hudmin #hud .meters,
+body.hudmin #hud .btns .hb:not([data-act="pause"]):not([data-act="hudmin"]) { display: none !important; }
+#hud .hb.min .ic { width: 22px; height: 22px; }

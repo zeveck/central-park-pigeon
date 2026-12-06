@@ -1493,6 +1493,7 @@ async function boot() {
     input.setInvertY(s.invertY);
     rig.autoFollow = s.autoFollow;
     if (G.flock) G.flock.waitBelow = s.flockFlies === false;   // #53
+    G.hud?.setMinimal(s.hudMin);   // #55
     G.showFps?.();   // Land/perf
     saveSettings(s);
   };

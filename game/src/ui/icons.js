@@ -3,6 +3,8 @@
 // with currentColor unless an icon carries its own colours.
 
 const P = {
+  eye: '<path fill-rule="evenodd" d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5zm0 11.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4z"/><circle cx="12" cy="12" r="2.2"/>',   // #55: show the HUD
+  eyeoff: '<path fill-rule="evenodd" opacity="0.85" d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5zm0 11.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4z"/><path d="M3.6 2.2 21.8 20.4l-1.6 1.6L2 3.8z"/>',   // #55: tuck the HUD away
   feather: '<path d="M19.5 3.5c-5 .5-9.5 4-11.6 9.2L6.2 17l-2.6 3.3 1.2 1 2.4-3.1 4.3-1.2c5-1.6 8.3-6 8.5-11.6l-.5-1.9zM9.5 15.2l1.4-3.4 4.1-4.1-3.3 5.6z"/>',
   featherOn: '<path fill="#f6efe2" stroke="#5a4a3a" stroke-width="1" d="M19.5 3.5c-5 .5-9.5 4-11.6 9.2L6.2 17l-2.6 3.3 1.2 1 2.4-3.1 4.3-1.2c5-1.6 8.3-6 8.5-11.6l-.5-1.9z"/><path fill="none" stroke="#7a8597" stroke-width="1.3" d="M5 20 16 7"/>',
   // batch-2 (#15): a torn bread crust with its crumbs (the old blob read as meat); own colours, like slice and box
