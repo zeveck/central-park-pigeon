@@ -118,6 +118,14 @@ zoom around Gus, strike a pose, pick a look (Film, Black & White, a postcard
 frame), call your crew into the shot, and snap. Photos go to an album in your
 browser, where you can download or share them.
 
+**The Santa hat (a December special).** In December, six of the park's
+statues wear Santa hats: the Sled Dog, the girl on the mushroom, the Bethesda
+angel, two statues on the Mall and the figure on the Grand Army Plaza
+fountain. Fly up to one and peck it to take its hat. While Gus wears it, snow
+falls and the whole park turns white, with trodden paths through it. Put the
+hat on or take it off at any Nest's wardrobe. It stays his after December, so
+the snow can come back whenever you like.
+
 Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L) sends it
 with a screenshot. With a controller, pick what happened from a short list
 (a controller can't type); the last step on GitHub needs a mouse or touch.
@@ -250,6 +258,17 @@ scarf), bagels you can drop as bribes so a wary animal tells you where its
 boss is and what the boss wants, 15 more park people so the crowds aren't
 clones, a compass that points at the dropped or lost item a step needs, and a
 pass over every line in the game so what's said matches what's seen and heard.
+
+Since then, the owner filed issue #57 and asked for it with `--fix #57`:
+
+> Let's make it so that some of the statues in the park are wearing a Santa hat in December and if you pick it up then Gus can wear a Santa hat. We need some kind of way to toggle it off or remove it or it's just a December special.
+>
+> Ideally, when you wear the Santa hat it should be snowing in the park and the park should be covered in snow. Yes this has approved budget because it'll require some new graphics.
+
+That added the December Santa hats on six statues, Gus's own hat (with his
+portrait in it, for every scarf), a hat row in the Nest wardrobe, and snow
+while he wears it: falling flakes, a white park with trodden paths, a winter
+sky and a snowy hush.
 
 gamegen planned the game in a design document, had review agents vet it over
 three rounds (86 findings, every must-fix fixed), and shared the design as a

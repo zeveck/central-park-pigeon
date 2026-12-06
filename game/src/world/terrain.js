@@ -15,6 +15,7 @@ import { findCrossings } from './landmarks.js';   // batch-3 (#17): the bridge a
 import { shapes } from './shapes.js';
 import { fbm } from '../core/rng.js';
 import { pointInPoly, smoothstep, lerp, clamp } from '../core/geo.js';
+import { snowU } from '../gfx/snow.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { sideStreets } from './city.js';
 import { RULE, TEX } from '../gfx/materials.js';
@@ -427,7 +428,9 @@ export function createTerrainMaterial(tex, maskTexA, maskTexB) {
     tMaskA: { value: maskTexA }, tMaskB: { value: maskTexB },
     uWorld: { value: new THREE.Vector4(WORLD.xMin, WORLD.zMin, 1 / W, 1 / H_WORLD) },
     uTiles: { value: new THREE.Vector4(TEX.grass.tile, TEX.path.tile, TEX.pavers.tile, TEX.leaves.tile) },
+    ...snowU,   // #57: the snow (gfx/snow.js); the terrain does its own, so the paths stay trodden and readable
   };
+  mat.userData.noSnow = true;
   addShaderPatch(mat, {
     key: 'terrain',
     uniforms,
@@ -437,6 +440,7 @@ export function createTerrainMaterial(tex, maskTexA, maskTexB) {
     fragmentHeader: /* glsl */ `
       uniform sampler2D tGrass, tPath, tPavers, tSchist, tLeaves, tMaskA, tMaskB;
       uniform vec4 uWorld, uTiles;
+      uniform float uSnow; uniform sampler2D tSnow;
       varying vec3 vTWPos; varying vec3 vTWNorm;`,
     fragmentAfterMap: /* glsl */ `
       vec2 wp = vTWPos.xz;
@@ -470,6 +474,18 @@ export function createTerrainMaterial(tex, maskTexA, maskTexB) {
       col = mix(col, pav, mA.g);
       float slope = 1.0 - vTWNorm.y;
       col = mix(col, rock, smoothstep(0.28, 0.48, slope) * (1.0 - mA.b) * (1.0 - mA.g));
+      // #57: snow while Gus wears the Santa hat: lawns and rocks' tops white, paths, drives and plazas trodden to a
+      // wet grey slush with snow banked along their edges, steep faces bare
+      if (uSnow > 0.001) {
+        vec3 snC = texture2D(tSnow, wp / 3.0).rgb * vec3(0.96, 0.97, 1.0);
+        float snMac = texture2D(tSnow, wp / 31.0 + 0.37).r;
+        float walk = clamp(mA.r + mA.g + mA.b, 0.0, 1.0);
+        float bank = smoothstep(0.9, 0.45, walk);                  // 1 off the path, easing in over its soft edge
+        vec3 slush = mix(col * vec3(0.62, 0.64, 0.68), snC * 0.82, 0.18 + 0.3 * snMac);
+        vec3 snowy = mix(slush, snC, bank);
+        float up = smoothstep(0.5 + 0.15 * snMac, 0.85, vTWNorm.y);
+        col = mix(col, snowy, up * smoothstep(0.0, 0.85, uSnow * (0.75 + 0.5 * snMac)));
+      }
       diffuseColor.rgb *= col;`,
   });
   return mat;

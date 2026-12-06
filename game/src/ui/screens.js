@@ -404,7 +404,7 @@ export function nestScreen(G) {
       list.innerHTML = `<button type="button" class="btn${full || poor ? ' dis' : ''}" data-act="feather">${icon('featherOn')}<span>Feather Up</span><span class="right">${full ? 'feathers full' : '15 crumbs'}</span></button>`
         + btn('save', 'Save', 'save')
         + `<button type="button" class="btn${G.napBlocked() ? ' dis' : ''}" data-act="nap">${icon('zzz')}<span>Nap until…</span></button>`
-        + btn('scarf', 'Scarf', 'scarf') + btn('close', 'Back to the park', 'play');
+        + btn('scarf', (st.hats || []).length ? 'Scarf & hat' : 'Scarf', 'scarf') + btn('close', 'Back to the park', 'play');   // #57: the Santa hat
       G.menus.refreshHints();
     },
     back() { G.menus.closeAll(); G.resume(); },
@@ -434,12 +434,18 @@ export const SCARVES = [
   { id: 'everything-bagel', name: 'Everything bagel', how: "Mama Mask's thank-you" },   // #44: The Jumbo Order
 ];
 export function scarfScreen(G) {
-  const el = overlay('scarf', `<h2>Scarf</h2><p class="muted">Ledger's Scarf Stash. Pick one and Gus swaps it with a twirl.</p><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
-  const list = el.querySelector('.list');
+  // #57: the Santa hat row (shown once Gus has it, or in December, when the statues wear them)
+  const el = overlay('scarf', `<h2>Scarf</h2><p class="muted">Ledger's Scarf Stash. Pick one and Gus swaps it with a twirl.</p><div class="hats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px"></div><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
+  const list = el.querySelector('.list'), hats = el.querySelector('.hats'), h2 = el.querySelector('h2');
   const s = {
     id: 'scarf', el,
     open() {
       const st = G.state;
+      const own = (st.hats || []).includes('santa'), show = own || G.santa?.december;
+      h2.textContent = own ? 'Scarf & hat' : 'Scarf';
+      hats.style.display = show ? 'grid' : 'none';
+      hats.innerHTML = !show ? '' : `<button type="button" class="btn small${own ? '' : ' dis'}${st.hat === 'santa' ? ' primary' : ''}" data-act="hat" data-id="santa"><img src="assets/textures/hat-santa.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Santa hat</span><small style="display:block;opacity:.75">${own ? (st.hat === 'santa' ? 'Wearing (it snows)' : 'Owned') : 'Some statues wear one this December'}</small></span></button>`
+        + (own ? `<button type="button" class="btn small${st.hat ? '' : ' primary'}" data-act="hat" data-id=""><span><span style="display:block">No hat</span><small style="display:block;opacity:.75">${st.hat ? 'Take it off (the snow melts)' : 'Wearing'}</small></span></button>` : '');
       list.innerHTML = SCARVES.map((sc) => {
         const own = st.scarves.includes(sc.id);
         return `<button type="button" class="btn small${own ? '' : ' dis'}${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><img src="assets/textures/scarf-${sc.id}.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${own ? (st.scarf === sc.id ? 'Wearing' : 'Owned') : sc.how}</small></span></button>`;
@@ -447,7 +453,7 @@ export function scarfScreen(G) {
     },
     back() { G.menus.pop(); },
   };
-  wire(el, { pick: (b) => { G.setScarf(b.dataset.id); s.open(); }, back: () => G.menus.pop() });
+  wire(el, { pick: (b) => { G.setScarf(b.dataset.id); s.open(); }, hat: (b) => { G.santa?.wear(b.dataset.id || null); G.autosave('hat'); s.open(); }, back: () => G.menus.pop() });
   return s;
 }
 

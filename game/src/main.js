@@ -649,6 +649,7 @@ import { SCHEME, NAP_CLEARS } from './data/schemes.js';
 import { PHASE_LABEL, CHARACTERS } from './data/crews.js';
 import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
+import { Santa } from './systems/santa.js';   // #57
 import { installPhoto } from './ui/photo.js';   // photo mode (#9)
 import { installSayCheese } from './schemes/say-cheese.js';   // photo mode (#9): the quest
 import { installBagelShop } from './schemes/bagel-shop.js';   // #44: Super Jumbo Bagels, The Jumbo Order
@@ -842,6 +843,7 @@ async function boot() {
   scene.add(world);
   const staticGroup = batch.build();
   world.add(terrain.mesh, water.group, staticGroup, dynamic, props, treeSys.group);
+  G.snowRoots = [terrain.mesh, staticGroup, dynamic, props, treeSys.group];   // #57: what the snow settles on (gfx/snow.js; not the water)
   G.scene = scene; G.world = world;
 
   const far = buildFarLayer({ terrain, trees, masses: city.masses, waterBodies: water.bodies, textures, detail: preset.farDetail });
@@ -983,6 +985,7 @@ async function boot() {
   G.scarves = new Scarves(G);
   G.mods = [G.clues, G.takers, G.vehicles, G.fights, G.spikeRounds, G.slices, G.market, G.race, G.collect, G.scarves];
   G.workshop = new Workshop(G); G.mods.push(G.workshop);   // 3b: the shared Workshop scaffold
+  G.mods.push(new Santa(G));   // #57: the December Santa hats and the snow (systems/santa.js; sets G.santa in build)
   // UI
   G.hud = new Hud(G);
   G.dialogue = new Dialogue(G);
@@ -1375,7 +1378,10 @@ async function boot() {
   G.nestName = (id = G.state.lastNest) => NESTS.find((n) => n.id === id)?.name || 'Nest';
   G.openNest = (id) => { G.state.lastNest = id; G.autosave('nest', true); G.openMenu('nest'); };
   /** Fun pass: Gus's portrait (HUD, dialogue) wears the scarf he's wearing (assets/portraits/gus-<scarf>.webp; gus.webp is the orange). */
-  G.gusPortrait = () => (G.state?.scarf && G.state.scarf !== 'slice-orange' && SCARF_PORTRAITS.has(G.state.scarf) ? 'gus-' + G.state.scarf : 'gus');
+  G.gusPortrait = () => {
+    const p = G.state?.scarf && G.state.scarf !== 'slice-orange' && SCARF_PORTRAITS.has(G.state.scarf) ? 'gus-' + G.state.scarf : 'gus';
+    return G.state?.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;   // #57: and the Santa hat when he wears it
+  };
   G.setScarf = (id, { quiet = false } = {}) => {
     if (!G.state.scarves.includes(id)) return;
     const changed = G.state.scarf !== id;
@@ -1501,6 +1507,7 @@ async function boot() {
     else if (near(-17.6, 106, 35) && st.phase === 'afternoon' && G.audio.music.want !== 'carousel') beds.push({ name: 'carousel-organ', vol: 0.5 });   // #43: not under the carousel music (collect.js)
     else if (near(-60, 873, 30)) beds.push({ name: 'waterfall', vol: 0.6 });
     else if (terrain.shapes.water.some((w) => !w.stream && Math.hypot(p.x - (w.b.x0 + w.b.x1) / 2, p.z - (w.b.z0 + w.b.z1) / 2) < Math.max(w.b.x1 - w.b.x0, w.b.z1 - w.b.z0) / 2 + 15)) beds.push({ name: 'water-lapping', vol: 0.45 });
+    if (G.santa) for (const b of beds) G.santa.ambience(b);   // #57: a snowy hush while it snows
     return beds;
   }
 
@@ -1811,6 +1818,7 @@ async function boot() {
       return G.lastStats;
     }
     G.humans.pose(); G.crowds.draw();   // Land/perf: their visual-only work, once per drawn frame
+    G.santa?.pose();   // #57: the snowflakes round the camera, the Santa hat on Gus's head
     skipHiddenMatrices = true;
     try {
       renderer.render(far.scene, farCam);

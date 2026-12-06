@@ -88,6 +88,8 @@
     - #49: Tails (https://github.com/zeveck/central-park-pigeon/issues/49)
     - #50: Bridge problems (https://github.com/zeveck/central-park-pigeon/issues/50)
     - #51: Weird green semi-circles (https://github.com/zeveck/central-park-pigeon/issues/51)
+35. `--fix #57` (2026-12-06; branch fix/batch12; the person's own issue, art budget approved in it; plan design/changes/fix-57-santa-hat.md):
+    - #57: Santa hat (https://github.com/zeveck/central-park-pigeon/issues/57)
 ## Settings
 
 - 3D: yes

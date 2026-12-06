@@ -397,3 +397,17 @@ Takes in `.gamegen/candidates/consistency/`. Every voice uses its character's ex
 Code-built, no generation: the peas tub, the wire shopping cart, the gold cufflink, the sneaker key charm, the sunken rowboat, the sea lions, the key bracket at the Boathouse lot gate, the north gatehouse drinking fountain, Prickett's phone, Socket's welding torch, Strix's spectacles after den-strix, the car unlock chirp (synth); the shipped ranger-whistle.mp3 and duck-dive-bloop.mp3 are now played.
 
 **Running total: ≈ $122.24** (previous $121.84 + $0.40).
+
+## #57 Santa hat (2026-12-06, budget approved in the issue)
+
+| Asset | File | Tool | Notes | Tries | Est. cost |
+|---|---|---|---|---|---|
+| Gus in the Santa hat (11 portraits) | portraits/gus-santa.webp, gus-<scarf>-santa.webp (512²) | nanogen edits of each portrait (1 imagegen2 comparison take) | the same hat on all 11, first as the reference | 1 each (+1) | ≈ $0.62 |
+| Hat wardrobe icon | textures/hat-santa.jpg (256²) | nanogen, hat portrait reference | | 1 | ≈ $0.05 |
+| Hat felt / fur | textures/tex-santa-felt.jpg, tex-santa-fur.jpg (256², seamless) | nanogen | the code-built hat's textures | 2 / 1 | ≈ $0.15 |
+| Snow ground | textures/tex-snow.jpg (1024², seamless) | nanogen | contrast raised 2.2× | 2 | ≈ $0.10 |
+| Sleigh jingle | audio/sfx/sleigh-jingle.mp3 (1.5 s) | audiogen sfx | played at vol 1.8 | 3 | ≈ $0.36 |
+| Snowy hush | audio/amb/snow-hush.mp3 (30 s loop) | audiogen sfx --loop | bed ×1.25 vol | 2 | ≈ $0.24 |
+| **Total** | | | | | **≈ $1.55** |
+
+**Running total: ≈ $123.79** (previous $122.24 + $1.55).

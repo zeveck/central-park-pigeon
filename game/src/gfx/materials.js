@@ -104,6 +104,7 @@ export function createMaterials(tex) {
   M.pavers = std({ map: tiled(tex.pavers, TEX.pavers.tile) });
   M.gravel = std({ map: tiled(tex.path, TEX.path.tile) });
   M.ice = std({ map: tiled(tex.ice, TEX.ice.tile), roughness: 0.35 });
+  M.ice.userData.noSnow = true;   // #57: the rink stays ice under the snow (gfx/snow.js)
   M.hedge = std({ map: tiled(tex.leaves, 1.2), color: 0x4f7a3a });
   M.rail = std({ map: tiled(tex.rail, TEX.rail.tile), alphaTest: 0.5, side: THREE.DoubleSide, color: 0x9a9a92 });
   M.railCream = std({ map: tiled(tex.rail, 1.2), alphaTest: 0.5, side: THREE.DoubleSide, color: 0xfff6e2 });

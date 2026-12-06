@@ -50,6 +50,7 @@ export class TimeOfDay {
     this.scene = scene;
     this.farScene = farScene;
     this.phase = 'morning';
+    this.winter = 0;   // #57: 0..1, the snowy look while Gus wears the Santa hat (looks only)
   }
 
   set(phase) {
@@ -83,7 +84,31 @@ export class TimeOfDay {
     U.uWindowGlow.value = P.windows;
     U.uLampGlow.value = P.lamps;
     for (const s of [this.scene, this.farScene]) if (s.fog) s.fog.color.set(P.fog);
+    if (this.winter > 0) this.#winter(P, this.winter);
     return P;
+  }
+
+  /** #57: a soft overcast winter over the phase's look: a paler, greyer sky and fog, light bounced up off the snow,
+   *  a dimmer sun. Night stays night (its colours move less). */
+  #winter(P, w) {
+    const n = P.night, k = w * (1 - 0.55 * n);
+    const W = n > 0.6
+      ? { top: 0x1a2038, horizon: 0x4a4a6a, fog: 0x3c4060, ground: 0x5a5e78, clouds: [0.5, 0.5, 0.6], water: 0x3c4458 }
+      : { top: 0xa3b2c2, horizon: 0xe2e6ec, fog: 0xdde2e9, ground: 0xe2e8ee, clouds: [0.86, 0.9, 1.0], water: 0xc6d0da };
+    const c = new THREE.Color();
+    const to = (col, hex, f = k) => col.lerp(c.set(hex), f);
+    to(skyUniforms.uTop.value, W.top);
+    to(skyUniforms.uHorizon.value, W.horizon);
+    skyUniforms.uSunGlow.value *= 1 - 0.7 * k;
+    skyUniforms.uCloudTint.value.lerp(c.setRGB(...W.clouds), k).multiply(c.setRGB(1 - 0.12 * k, 1 - 0.06 * k, 1));   // the painted clouds are peach: cool them
+    skyUniforms.uCloudAlpha.value = Math.min(1, skyUniforms.uCloudAlpha.value + 0.25 * k);
+    to(this.lights.hemi.groundColor, W.ground);
+    this.lights.hemi.intensity *= 1 + 0.15 * k;
+    this.lights.sun.intensity *= 1 - 0.3 * k;
+    to(this.lights.sun.color, 0xf2f0ec, 0.5 * k);
+    to(waterUniforms.uSkyTint.value, W.water);
+    to(farUniforms.uRingTint.value, 0xf4f6fa, 0.35 * k);
+    for (const s of [this.scene, this.farScene]) if (s.fog) to(s.fog.color, W.fog);
   }
 
   next() { return this.set(PHASE_ORDER[(PHASE_ORDER.indexOf(this.phase) + 1) % PHASE_ORDER.length]); }
