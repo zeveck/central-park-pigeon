@@ -81,7 +81,7 @@ svg.pad { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: mi
 /* ------------------------------------------------------------ HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: var(--hud-ink); font-family: 'Fredoka', sans-serif; display: none; }
 #hud.on { display: block; }
-#hud .tl { position: absolute; left: calc(14px + var(--safe-l)); top: calc(12px + var(--safe-t)); display: grid; grid-template-columns: auto auto; gap: 4px 10px; align-items: center; }
+#hud .tl { position: absolute; left: calc(14px + var(--safe-l)); top: calc(12px + var(--safe-t)); display: grid; grid-template-columns: 70px auto;   /* the portrait's width: a wide goal card no longer pushes the feathers and item away from Gus */ gap: 4px 10px; align-items: center; }
 #hud .portrait { position: relative; width: 70px; height: 70px; grid-row: span 2; pointer-events: auto; cursor: pointer; }
 #hud .portrait img { position: absolute; left: 7px; top: 7px; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid #fffaf0; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); background: #d8cfc0; }
 #hud .portrait svg { position: absolute; inset: 0; width: 70px; height: 70px; }
