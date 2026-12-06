@@ -213,7 +213,7 @@ export function settingsScreen(G) {
     ['sfx', 'Effects volume', 0, 1, 0.1, (v) => `${Math.round(v * 100)}%`],
     ['sensitivity', 'Camera sensitivity', 0.3, 2.5, 0.1, (v) => `${v.toFixed(1)}×`],
   ];
-  const toggles = [['muted', 'Mute'], ['invertY', 'Invert camera Y'], ['autoFollow', 'Flight camera auto-follow'], ['vibration', 'Vibration'], ['showFps', 'Show FPS']];   // Land/perf: the frame-rate readout
+  const toggles = [['muted', 'Mute'], ['invertY', 'Invert camera Y'], ['autoFollow', 'Flight camera auto-follow'], ['flockFlies', 'Flock flies with you'], ['vibration', 'Vibration'], ['showFps', 'Show FPS']];   // Land/perf: the frame-rate readout
   const render = () => {
     const S = G.settings;
     box.innerHTML = sliders.map(([k, label, lo, hi, , fmt]) => `<label>${label}</label><div class="slider"><div class="track focusable" tabindex="0" data-slider="${k}"><div class="fill" style="width:${((S[k] - lo) / (hi - lo)) * 100}%"></div></div><span class="val">${fmt(S[k])}</span></div>`).join('')

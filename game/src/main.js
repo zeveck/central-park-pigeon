@@ -1471,6 +1471,7 @@ async function boot() {
     input.setSensitivity(s.sensitivity);
     input.setInvertY(s.invertY);
     rig.autoFollow = s.autoFollow;
+    if (G.flock) G.flock.waitBelow = s.flockFlies === false;   // #53
     G.showFps?.();   // Land/perf
     saveSettings(s);
   };

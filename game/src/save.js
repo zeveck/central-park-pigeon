@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = {
   guidance: 'subtle',   // guidance: 'subtle' | 'normal' | 'off' (ui/guide.js)
   // Flight hint / scarf: the flight control hints ('auto': each of Flap, Land, Boost drops out once learnt; 'always'; 'off')
   // and how often each has been used (main.js flightHints; kept here so it stays learnt across reloads and new games)
+  flockFlies: true,   // #53: the flock flies with Gus (off: it waits where he took off and comes to him when he lands)
   controlHints: 'auto', hintsLearnt: { flap: 0, land: 0, boost: 0 },
 };
 

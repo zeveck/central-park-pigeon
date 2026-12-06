@@ -18,6 +18,10 @@
 // flyer (one instance on the flock's geometry and material: no new shader) does the flight and vanishes into the
 // flock beside a drawn bird. onArrive fires on arrival (collect.js shows the toast then). Visual only: nothing in the
 // game reads a flock bird's position.
+//
+// #53: waitBelow (Settings, "Flock flies with you" off): while Gus is in the air the flock circles the spot he took
+// off from instead of flying around him; when he lands it comes to him (from the sky around him, if he landed far
+// away). Swarms still go where they're sent. Visual only, like the rest of the flock.
 
 import * as THREE from 'three';
 import { addWingPhaseAttribute } from '../anim/wingbeat.js';
@@ -104,6 +108,10 @@ export class Flock {
     // batch-3 (#10): arrivals in flight and the temporary flyer for a bird past the drawn cap
     this.arrivals = [];
     this.widenT = 0;
+    this.waitBelow = false;   // #53
+    this.rejoinT = 0;
+    this.anchor = null;       // #53: where the flock waits (Gus's last spot on the ground)
+    this._anchorLeader = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), yaw: 0, grounded: true };
     this.flyer = new THREE.InstancedMesh(geo, material, 1);
     this.flyer.name = 'flock-flyer';
     this.flyer.frustumCulled = false;
@@ -229,6 +237,8 @@ export class Flock {
   /** Put every bird at its slot around the leader right now (after a teleport). */
   place(leader) {
     this.#finishArrivals();   // batch-3 (#10)
+    this.anchor = leader.grounded ? leader.position.clone() : null;   // #53: a placed flock starts with Gus
+    this.waiting = false;
     for (const b of this.birds) {
       this.#slotWorld(b, leader, b.pos);
       b.vel.set(Math.sin(leader.yaw), 0, Math.cos(leader.yaw)).multiplyScalar(Math.max(4, leader.velocity.length()));
@@ -256,6 +266,7 @@ export class Flock {
 
   /** leader: {position, velocity, yaw, grounded}; avoid: optional point to keep clear of (the camera). */
   update(dt, leader, avoid = null) {
+    leader = this.#waitLeader(leader);   // #53
     if (this.burstT > 0) this.burstT -= dt;
     if (this.arrivals.length) this.widenT = Math.min(1.2, this.widenT + dt * 2); else if (this.widenT > 0) this.widenT = Math.max(0, this.widenT - dt * 0.8);
     if (this.swarm) { this.swarm.t -= dt; if (this.swarm.t <= 0) this.swarm = null; }
@@ -263,7 +274,8 @@ export class Flock {
     const birds = act.map((i) => this.birds[i]);
     const leaderSpeed = leader.velocity.length();
     const minSpeed = 2.5;
-    const maxSpeed = Math.max(this.swarm || this.burstT > 0 ? 8 : 5, leaderSpeed * 1.6);
+    if (this.rejoinT > 0) this.rejoinT -= dt;   // #53
+    const maxSpeed = Math.max(this.swarm || this.burstT > 0 || this.rejoinT > 0 ? 8 : 5, leaderSpeed * 1.6);
     for (let i = 0; i < birds.length; i++) {
       const b = birds[i];
       this.#slotWorld(b, leader, _target);
@@ -323,6 +335,38 @@ export class Flock {
     this.#flyerStep(dt, leader);
     this.time += dt;
     if (this.wingbeat) this.wingbeat.advance(dt, this.swarm ? 7 : leader.grounded ? 4.5 : 5);
+  }
+
+  /** #53: with waitBelow, a flying Gus is stood in for by the spot he left the ground; on landing far from it, the
+   *  birds are put in the sky around him (out of the way of the camera) and fly down to circle him. */
+  #waitLeader(leader) {
+    if (!this.waitBelow) { this.anchor = null; this.waiting = false; return leader; }
+    if (leader.grounded) {
+      if (this.waiting && Math.hypot(leader.position.x - this.anchor.x, leader.position.z - this.anchor.z) > 30) this.#rejoin(leader);
+      this.waiting = false;
+      (this.anchor ||= new THREE.Vector3()).copy(leader.position);   // the last spot on the ground
+      return leader;
+    }
+    if (!this.anchor) return leader;   // placed in the air (no ground spot since): it flies with him until he lands
+    this.waiting = true;
+    const L = this._anchorLeader;
+    L.position.copy(this.anchor); L.velocity.set(0, 0, 0); L.yaw = leader.yaw;
+    return L;
+  }
+
+  #rejoin(leader) {
+    const p = leader.position;
+    this.rejoinT = 3;
+    const act = this.active || [];
+    for (let i = 0; i < act.length; i++) {
+      const b = this.birds[act[i]];
+      if (b.arriving) continue;
+      // a ring ahead of Gus and to his sides (never between him and the camera behind him), 14-20 m out, 7-11 m up
+      const a = leader.yaw + (i / Math.max(1, act.length) - 0.5) * Math.PI * 1.4;
+      const r = 14 + (i % 4) * 2;
+      b.pos.set(p.x + Math.sin(a) * r, p.y + 7 + (i % 3) * 2, p.z + Math.cos(a) * r);
+      b.vel.set(p.x - b.pos.x, p.y + 2 - b.pos.y, p.z - b.pos.z).setLength(6);
+    }
   }
 
   /** batch-3 (#10): one update of an arrival; writes pos/vel and (for a flock bird) its instance matrix. True while
