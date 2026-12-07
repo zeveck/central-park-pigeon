@@ -651,6 +651,7 @@ import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
 import { Santa } from './systems/santa.js';   // #57
 import { Crossover } from './systems/crossover.js';   // #58
+import { StatueLand } from './systems/statue-land.js';   // statue landing: the ring on the statue top a tapped Land swoops to
 import { installPhoto } from './ui/photo.js';   // photo mode (#9)
 import { installSayCheese } from './schemes/say-cheese.js';   // photo mode (#9): the quest
 import { installBagelShop } from './schemes/bagel-shop.js';   // #44: Super Jumbo Bagels, The Jumbo Order
@@ -1008,6 +1009,7 @@ async function boot() {
   G.mods = [G.clues, G.takers, G.vehicles, G.fights, G.spikeRounds, G.slices, G.market, G.race, G.collect, G.scarves];
   G.workshop = new Workshop(G); G.mods.push(G.workshop);   // 3b: the shared Workshop scaffold
   G.mods.push(new Crossover(G));   // #58: the Knit Knack scarf (systems/crossover.js; sets G.crossover in build)
+  G.mods.push(new StatueLand(G));   // statue landing (entities/gus.js STATUE): the ring
   G.mods.push(new Santa(G));   // #57: the December Santa hats and the snow (systems/santa.js; sets G.santa in build)
   // UI
   G.hud = new Hud(G);
@@ -1107,6 +1109,7 @@ async function boot() {
     gus.legacyTakeoff = !!G.legacyTakeoff;
     // (any ground Flap press: a perch can turn to walk inside the same update, so a perch press must not leave a stale yes)
     if ((gus.mode === 'walk' || gus.mode === 'perch') && input.pressed('flap')) gus.hopOk = control && hopAllowed();
+    gus.statueAssist = control && !(G.replayer?.active || G.pilot?.active || G.testRun);   // statue landing (entities/gus.js STATUE): ordinary play only
     gus.noFloat = G.fights.f?.name === 'rhoda';   // Batch-3 (review): in the Rhoda fight a touch on the Meer always splash-bounces
     { const cd = dataCam.position.distanceTo(gus.position); gus.scarf.lod = G.altView || cd > 40 ? 2 : cd > 12 ? 1 : 0; }   // Flight hint / scarf: scarf LOD (visual only)
     const driving = G.vehicles.driving;
@@ -1197,6 +1200,7 @@ async function boot() {
       else if (e.type === 'bump') { audio.synth('tick'); G.rumble(0.2, 0.1, 80); }
       else if (e.type === 'ceiling') { particles.burst('feathers', e.x, e.y + 0.2, e.z, 4); if (!G.saidCeiling) { G.saidCeiling = true; G.toast('Oof. Too heavy to go higher.'); } }   // fun pass (P10)
       else if (e.type === 'hop') audio.play('flap', { at: e, vol: 0.4 });   // Batch-2 (#5)
+      else if (e.type === 'swoop') { audio.play('flap', { at: e, vol: 0.5 }); if (gus.input === input) learnHint('land'); }   // statue landing: a tapped Land onto a statue counts for the Land hint
       else if (e.type === 'land' && e.hop) audio.play('landing', { at: e, vol: 0.3 });   // Batch-2 (#5): a hop's touchdown is no landing for the schemes
       else if (e.type === 'land' || e.type === 'perch') {
         if (hintLandArmed || (gus.input === input && input.held('dive'))) learnHint('land');   // Flight hint / scarf: a landing made with Land (tap or hold)
@@ -1779,6 +1783,7 @@ async function boot() {
     // Fixes-2: no second "□ the sign" bubble while the context prompt already says "□ Peck the sign"
     const tutor = tu && !G.dialogue.open && !G.wheel.open && !(tu.action === 'peck' && G.interact.prompt && !G.cutscene.locked) ? `${glyph(tu.action, dev, fam)}<span>${tu.text}</span>` : '';
     const flight = flightHints(dev, fam, tutor, dt);   // Flight hint / scarf: the fixed strip at the bottom (replaces the floating "C Land")
+    if (!prompt && gus.statueTarget && gus.mode === 'fly' && !G.cutscene.locked && !G.dialogue.open) prompt = `${glyph('dive', dev, fam)}<span>Land on the statue</span>`;   // statue landing (systems/statue-land.js)
     if (flight && gus.floating) prompt = '';   // Batch-3 (#1): afloat, the strip carries the Peck too (the two overlapped on a phone)
     return {
       stamina: gus.stamina, boosting: gus.boostT > 0, portrait: G.gusPortrait(),   // polish: the HUD circle is always Gus (it previewed the wheel's selected ally, which read as the player changing; the wheel itself shows the pick)

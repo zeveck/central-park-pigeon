@@ -120,10 +120,11 @@ zoom around Gus, strike a pose, pick a look (Film, Black & White, a postcard
 frame), call your crew into the shot, and snap. Photos go to an album in your
 browser, where you can download or share them.
 
-**The Santa hat (a December special).** In December, six of the park's
+**The Santa hat (a December special).** In December, five of the park's
 statues wear Santa hats: the Sled Dog, the girl on the mushroom, the Bethesda
-angel, two statues on the Mall and the figure on the Grand Army Plaza
-fountain. Fly up to one and peck it to take its hat. While Gus wears it, snow
+angel and two statues on the Mall. Fly toward one and a gold ring glows on
+its top: tap Land and Gus swoops onto it (this works on every statue in the
+park, all year), then peck to take its hat. While Gus wears it, snow
 falls and the whole park turns white, with trodden paths through it. Put the
 hat on or take it off at any Nest's wardrobe. It stays his after December, so
 the snow can come back whenever you like. In the snow the ponds freeze round their edges, Gus
@@ -281,7 +282,7 @@ Since then, the owner filed issue #57 and asked for it with `--fix #57`:
 >
 > Ideally, when you wear the Santa hat it should be snowing in the park and the park should be covered in snow. Yes this has approved budget because it'll require some new graphics.
 
-That added the December Santa hats on six statues, Gus's own hat (with his
+That added the December Santa hats on the statues, Gus's own hat (with his
 portrait in it, for every scarf), a hat row in the Nest wardrobe, and snow
 while he wears it: falling flakes, a white park with trodden paths, a winter
 sky and a snowy hush.

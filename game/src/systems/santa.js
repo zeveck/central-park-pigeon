@@ -1,8 +1,9 @@
 // #57 Santa hat, a December special (the person's own issue; design/changes/fix-57-santa-hat.md).
 //
-//   December  six statues wear a Santa hat (the player's clock; ?month=12 or ?month=6 overrides it for tests):
-//             the Sled Dog, the girl on the mushroom, the Bethesda angel, the first statue each side of the Mall and
-//             the figure on the Grand Army Plaza fountain.
+//   December  five statues wear a Santa hat (the player's clock; ?month=12 or ?month=6 overrides it for tests):
+//             the Sled Dog, the girl on the mushroom, the Bethesda angel and the first statue each side of the Mall.
+//             (The Grand Army Plaza fountain's figure wore one too, until the person saw its gold loops poke through
+//             it: no size or height covered them, so it is bare. A save whose hat came from it keeps the hat.)
 //   take      on a hatted statue's top the Peck is "Take the Santa hat": it hops onto Gus's head (st.hats, st.hat,
 //             st.hatFrom: that statue is bare from then on). One hat is all he needs; once he has it the others
 //             aren't offered. Never in a replay or a goal-script run (a recorded Peck on a statue top stays a Peck).
@@ -29,7 +30,6 @@ export const HAT_STATUES = [
   { id: 'angel', perch: 'bethesda-angel', name: 'the Bethesda angel', at: [6.48, 7.22, 285.18], s: 0.22, yaw: 0, tilt: -0.2 },
   { id: 'mall-w', perch: 'mall-statue-0', name: 'a statue on the Mall', off: [0, -0.1, 0], s: 0.21, yaw: 0.6, tilt: -0.2 },
   { id: 'mall-e', perch: 'mall-statue-1', name: 'a statue on the Mall', off: [0, -0.1, 0], s: 0.21, yaw: -0.6, tilt: -0.2 },
-  { id: 'pomona', perch: 'plaza-fountain-top', name: 'the Grand Army Plaza fountain', off: [0, -0.2, 0], s: 0.3, yaw: 2.2, tilt: -0.2 },
 ];
 
 /** Where a statue's hat sits: `at` (measured on its model, data space) or its perch plus `off`. */
@@ -104,12 +104,12 @@ function crowns(gus) {
   };
   gus.hatCrowns = {
     stand: top(gus.standMesh.geometry, GUS_STAND.skin.head[2] - 0.04, GUS_STAND.skin.head[1]),
-    fly: top(gus.flyMesh.geometry, GUS_FLY.bodyCenter.z + 0.05, GUS_FLY.bodyCenter.y + 0.04),
+    fly: top(gus.flyMesh.geometry, -1, GUS_FLY.bodyCenter.y + 0.04),   // the top of his head (y 0.32, z ~0.02): the beak is ahead of it, lower
   };
   return gus.hatCrowns;
 }
 
-export const GUS_HAT = { s: 0.04, sink: 0.014, back: -0.012, tilt: -0.28, yaw: 0.35 };   // brim radius (m), set down into the crown, tipped back
+export const GUS_HAT = { s: 0.045, sink: 0.03, back: -0.02, tilt: -0.28, yaw: 0.35, side: 0, flySink: 0.022, flyBack: 0, flyTilt: 0.4 };   // brim radius (m), set down into the crown, tipped back
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 
 function poseGusHat(gus, hat) {
@@ -120,13 +120,13 @@ function poseGusHat(gus, hat) {
   let tilt = H.tilt;
   if (flying) {
     // the flight model is upright in its own space; its pitch comes from flyPose. Tip it back the same way.
-    _m.makeTranslation(C.fly.x, C.fly.y - H.sink, C.fly.z - H.back);
-    tilt -= GUS_FLY.flightPitch;   // undo the cruise pitch, as a carried item does: the hat stays on top, not over his beak
+    _m.makeTranslation(C.fly.x + H.side, C.fly.y - H.flySink, C.fly.z - H.flyBack);
+    tilt -= GUS_FLY.flightPitch * H.flyTilt;   // his head leans forward with the cruise pitch: the hat leans with it, a little less
   } else {
     const hb = gus.skin.stand.bones.head, h0 = GUS_STAND.skin.head;
-    _m.copy(hb.matrixWorld).multiply(_m2.makeTranslation(C.stand.x - h0[0], C.stand.y - h0[1] - H.sink, C.stand.z - h0[2] - H.back));
+    _m.copy(hb.matrixWorld).multiply(_m2.makeTranslation(C.stand.x + H.side - h0[0], C.stand.y - h0[1] - H.sink, C.stand.z - h0[2] - H.back));
   }
-  _q.setFromEuler(_e.set(tilt, H.yaw, 0, 'YXZ'));
+  _q.setFromEuler(_e.set(tilt, H.yaw, 0, 'XYZ'));   // spin it on its own axis (where the tip droops), then tip it back: in 'YXZ' the spin turned the tilt sideways and the hat sat off-centre
   _m.multiply(_m2.compose(_v.set(0, 0, 0), _q, _s.set(H.s, H.s, H.s)));
   hat.matrix.copy(_m);
   hat.matrixWorldNeedsUpdate = true;

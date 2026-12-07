@@ -43,6 +43,12 @@ const BODY_R = { ground: 0.12, air: 0.18 };
 // while low (within `alt` m of what's below, not over water) lands too: the
 // descent carries on after the key is up (gentler, slower forward speed) until he lands, and a perch within `perchR`
 // catches him. Flap, boost, a splash, a cutscene (locked input) or `max` seconds cancel it.
+// Statue landing (the person's change, with #57's hats): a statue top within `reach` m (horizontal), `below`..`above`
+// m under him and ahead (within `cone` rad of his heading, unless nearer than `near`) is his statueTarget; the
+// systems/statue-land.js ring marks it. A tapped Land then swoops him onto it (`dur` s by distance; Flap, Land,
+// boost or a cutscene cancel). Only in ordinary play: main.js sets gus.statueAssist off for replays and goal scripts,
+// so a recorded Land tap stays the plain Land it was.
+export const STATUE = { reach: 4, above: 5, below: 0.2, cone: 1.05, near: 1.2, durMin: 0.7, durMax: 1.3 };
 const LAND = { tap: 0.3, calm: 0.25, alt: 10, max: 4, speed: 5, sink: 6.5, perchR: 1.0, brake: 0.6, brakeRate: 9 };   // #50: brake/brakeRate: a tapped Land over a bridge deck
 // Batch-2 (#5): a quick tap of Flap on ordinary ground is a hop. The choice is made when the take-off squash ends
 // (TAKEOFF_SQUASH): Flap still held, or pressed again during the squash → the full take-off exactly as before (no added
@@ -139,6 +145,9 @@ export class Gus {
     this.slideV = 0; this.slideDist = 0;   // belly-sliding on the ice
     this.diveHeldT = 0;             // Land/perf: how long Land / Dive has been held (for the tap-to-land)
     this.landLatch = 0;             // Land/perf: > 0 while a tapped Land is carrying him down (s left)
+    this.swoop = null;              // statue landing: the swoop onto a statue top, while it runs
+    this.statueTarget = null;       // statue landing: the statue top a tapped Land would take him to (the ring shows it)
+    this.statueAssist = false;      // main.js: on in ordinary play only
     this.landBrake = false;         // #50: a tapped Land that started over a bridge deck brakes onto it
     this.braking = false;           // #50: ...and is braking now (from over the deck until he lands)
     this.glideT = 0;                // Land/perf: seconds flying without Flap or Land (the HUD's Land prompt reads it)
@@ -189,6 +198,7 @@ export class Gus {
     this.inCanopy = false;
     this.events = [];
     this.diveHeldT = 0; this.landLatch = 0; this.glideT = 0; this.lowAlt = Infinity; this.sinceFlap = 0;
+    this.swoop = null; this.statueTarget = null;
     this.hopArmed = false; this.flapAgain = false; this.hopFrom = null; this.landEase = null;
     this.floating = false; this.fromWater = false; this.waterGrace = 0;   // Batch-3: placed on the water, the first step floats him
     this.speed = speed ?? (mode === 'fly' ? FLY.cruise : 0);
@@ -411,7 +421,7 @@ export class Gus {
     this.speed = speed;
     this.perch = null;
     this.boostT = 0;
-    this.diveHeldT = 0; this.landLatch = 0; this.glideT = 0; this.sinceFlap = 0;
+    this.diveHeldT = 0; this.landLatch = 0; this.glideT = 0; this.sinceFlap = 0; this.swoop = null;
     this.useModel('fly');
   }
 
@@ -425,9 +435,12 @@ export class Gus {
     const flapping = inp.held('flap') && canClimb;
     // Land/perf: a short tap of Land while low lands too (see LAND). Holding it is the dive exactly as before.
     this.sinceFlap = inp.held('flap') ? 0 : this.sinceFlap + dt;
+    // statue landing: the statue top a tapped Land would swoop him onto (none in replays, scenes or a swoop)
+    this.statueTarget = this.statueAssist && !inp.scripted && !this.swoop ? this.#statueAhead() : null;
     if (diveIn) this.diveHeldT += dt;
     else {
-      if (this.diveHeldT > 0 && this.diveHeldT <= LAND.tap + 1e-6 && this.sinceFlap - this.diveHeldT >= LAND.calm - 1e-6 && !inp.scripted) {
+      if (this.diveHeldT > 0 && this.diveHeldT <= LAND.tap + 1e-6 && this.statueTarget && this.sinceFlap - this.diveHeldT >= LAND.calm - 1e-6 && !inp.scripted) this.#startSwoop(this.statueTarget);
+      else if (this.diveHeldT > 0 && this.diveHeldT <= LAND.tap + 1e-6 && this.sinceFlap - this.diveHeldT >= LAND.calm - 1e-6 && !inp.scripted) {
         const pp = this.root.position, below = this.#surface(pp.x, pp.z, pp.y + 0.05);
         // #50: a tapped Land over a bridge brakes him onto it: the landing glide (LAND.speed) carried him across a 4 m
         // path bridge, onto its far parapet or down into the road cut, unless he came in along the deck. Over the deck,
@@ -446,6 +459,7 @@ export class Gus {
       this.landLatch -= dt;
       if (inp.scripted || inp.held('flap') || inp.pressed('sprint') || inp.pressed('boost') || this.boostT > 0) this.landLatch = 0;
     }
+    if (this.swoop && this.#swoopStep(dt)) return;
     const landing = this.landLatch > 0 && !diveIn;
     if (!landing) this.landBrake = false;
     const diving = diveIn || landing;
@@ -622,7 +636,7 @@ export class Gus {
     this.modeT = 0;
     this.perch = perch ? { ...perch, r: perch.perch?.r ?? 0.15, edge: perch.perch?.t === 'edge', id: perch.perch?.id, kind: perch.perch?.kind } : null;
     this.boostT = 0;
-    this.landLatch = 0; this.diveHeldT = 0;
+    this.landLatch = 0; this.diveHeldT = 0; this.swoop = null; this.statueTarget = null;
     this.events.push({ type: mode === 'perch' ? 'perch' : 'land', x: this.root.position.x, y: this.root.position.y, z: this.root.position.z, hop });
     this.vy = 0;
     this.speed = 0;
@@ -674,6 +688,77 @@ export class Gus {
     this.useModel('stand');   // clears this.touchdown
     this.landSquash = this.mode === 'walk' || this.mode === 'perch' ? (hop ? 0.7 : 1) : 0;
     this.skin.replant = true;
+  }
+
+  /** Statue landing: the nearest statue top in reach and ahead (see STATUE), as nearestPerch returns a perch. */
+  #statueAhead() {
+    const C = this.world.collision;
+    if (!C) return null;
+    if (this._statuesN !== C.perchList.length) { this._statues = C.perchList.filter((q) => q.kind === 'statue'); this._statuesN = C.perchList.length; }
+    const p = this.root.position, hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), cone = Math.cos(STATUE.cone);
+    let best = null, bd = Infinity;
+    for (const q of this._statues) {
+      const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), h = p.y - q.y;
+      if (d > STATUE.reach || h > STATUE.above || h < -STATUE.below) continue;
+      if (d > STATUE.near && (dx * hx + dz * hz) / d < cone) continue;
+      const score = d + Math.max(0, h) * 0.3;
+      if (score < bd) { bd = score; best = { x: q.x, y: q.y, z: q.z, yaw: null, perch: q }; }
+    }
+    // a clear way there (a lamppost, trunk, wall or parapet between them: no swoop through it). The path is checked
+    // a body's height above the straight line, short of the statue's own top (its collision is at or below the perch)
+    if (best && d2(p, best) > 0.4) {
+      _a.set(p.x, p.y + 0.15, p.z);
+      const L = Math.hypot(best.x - p.x, best.y - p.y, best.z - p.z), k = Math.max(0, (L - 0.35) / L);
+      _b.set(p.x + (best.x - p.x) * k, p.y + (best.y - p.y) * k + 0.15, p.z + (best.z - p.z) * k);
+      if (C.raySolid(_a, _b, 10) < 1) return null;
+    }
+    return best;
+  }
+
+  #startSwoop(q) {
+    const p = this.root.position;
+    const dist = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
+    this.swoop = { q, t: 0, x0: p.x, y0: p.y, z0: p.z, yaw: Math.hypot(q.x - p.x, q.z - p.z) > 0.2 ? Math.atan2(q.x - p.x, q.z - p.z) : this.yaw,
+      dur: THREE.MathUtils.clamp(0.55 + dist / 7, STATUE.durMin, STATUE.durMax), lift: Math.max(0, q.y + 0.5 - p.y) };
+    this.landLatch = 0; this.boostT = 0;
+    this.statueTarget = null;
+    this.events.push({ type: 'swoop', x: q.x, y: q.y, z: q.z });
+  }
+
+  /** One update of the swoop onto a statue top; true while it runs (the flight update stops there), false if cancelled. */
+  #swoopStep(dt) {
+    const s = this.swoop, inp = this.input, p = this.root.position;
+    if (inp.scripted || !this.statueAssist || inp.pressed('flap') || inp.pressed('dive') || inp.pressed('sprint') || inp.pressed('boost')) {
+      this.swoop = null;
+      if (inp.pressed('dive')) this.diveHeldT = LAND.tap + 1;   // the Land press that cancelled it is no tap when it comes up (no new swoop)
+      this.vy = Math.max(this.vy, -FLY.diveSink);   // the eased path's speeds: back to ordinary flight's
+      this.speed = Math.min(this.speed, FLY.cruise);
+      return false;
+    }
+    s.t += dt;
+    const u = Math.min(1, s.t / s.dur), e = u * u * (3 - 2 * u);
+    const ox = p.x, oy = p.y, oz = p.z;
+    p.x = s.x0 + (s.q.x - s.x0) * e;
+    p.z = s.z0 + (s.q.z - s.z0) * e;
+    p.y = s.y0 + (s.q.y - s.y0) * (1 - (1 - u) * (1 - u)) + s.lift * Math.sin(Math.PI * u);   // down early, then settle
+    this.speed = Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 1e-4);
+    this.vy = (p.y - oy) / Math.max(dt, 1e-4);
+    const turn = wrapAngle(s.yaw - this.yaw);
+    this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 7 * dt);
+    this.bank = approach(this.bank, 0, 6, dt);
+    this.lowAlt = p.y - s.q.y;
+    this.flare = true;   // wings spread and back-beating, legs reaching (as a landing's last metres)
+    const a = this.flyAnim;
+    a.freq = approach(a.freq, 6.5, 6, dt); a.amp = approach(a.amp, 0.85, 12, dt); a.offset = approach(a.offset, -0.2, 12, dt);
+    this.wings.advance(dt, a.freq);
+    this.wings.setStroke(a.amp, a.offset);
+    if (u >= 1) {
+      const q = s.q;
+      this.swoop = null;
+      p.set(q.x, q.y, q.z);
+      this.#land('perch', q);
+    }
+    return true;
   }
 
   #nearestPerch(radius, below = 0.15, above = 0.6) {
@@ -794,4 +879,6 @@ export class Gus {
 
 const _prev = new THREE.Vector3();
 const _mid = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();   // statue landing: the line-of-sight check
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const _hit = { x: 0, z: 0, tag: null };

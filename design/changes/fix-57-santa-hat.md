@@ -8,8 +8,9 @@ The person's own issue (https://github.com/zeveck/central-park-pigeon/issues/57)
 
 ## What it is
 
-- **December (the player's clock):** six statues wear a red Santa hat: the Sled Dog, the girl on the mushroom, the
-  Bethesda angel, the first statue on each side of the Mall, and the figure on the Grand Army Plaza fountain. Hats are
+- **December (the player's clock):** five statues wear a red Santa hat: the Sled Dog, the girl on the mushroom, the
+  Bethesda angel, and the first statue on each side of the Mall. (The Grand Army Plaza fountain's figure had one too;
+  its gold loops poked through any hat, so after the person's play it went bare.) Hats are
   set on the statue's head (measured per statue), big enough to read from the air.
 - **Taking one:** perch on top of a hatted statue and the Peck prompt is "Take the Santa
   hat". Gus pecks, the hat hops onto his head with a sleigh-bell jingle and a sparkle, and a toast says "The Santa hat
