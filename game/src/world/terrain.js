@@ -14,7 +14,7 @@ import { WORLD, PARK, HILLS, FLATS, TRANSVERSES, TRANSVERSE_RAMP, AVENUE, CITY, 
 import { findCrossings } from './landmarks.js';   // batch-3 (#17): the bridge approaches
 import { shapes } from './shapes.js';
 import { fbm } from '../core/rng.js';
-import { pointInPoly, distToPolyline, smoothstep, lerp, clamp } from '../core/geo.js';
+import { pointInPoly, distToPolyline, offsetClosed, polyBounds, cutDist, smoothstep, lerp, clamp } from '../core/geo.js';
 import { snowU } from '../gfx/snow.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { sideStreets } from './city.js';
@@ -290,6 +290,23 @@ function computeHeights(S, masks) {
     const d = distToPolyline(x, z, wb.poly, true), sd = pointInPoly(x, z, wb.poly) ? -d : d;   // + outside, - inside
     const want = wb.level + clamp(sd * 0.35, -0.35, 0.25);
     h[k] = sd > 0 ? Math.min(h[k], want) : Math.max(h[k], want);
+  }
+  // #62: the shore is shaped by the NEAREST body, so where one reach steps down into the next (the Loch) the bank beside
+  // the higher reach's end was shaped for the lower one and stood under the higher water, which showed as a flat sheet
+  // out over the bank. Ground outside every outline but within a body's drawn reach (outline + 2.5 m, not past a step)
+  // stands at least a little above that body's water too.
+  const reach = S.water.map((wb) => (wb.stone ? null : { wb, poly: offsetClosed(wb.poly, 2.5), b: null }));
+  for (const r of reach) if (r) r.b = polyBounds(r.poly);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i;
+    if (waterId[k] || waterOut[k] > 2.5 + STEP) continue;
+    const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
+    for (const r of reach) {
+      if (!r || x < r.b.x0 || x > r.b.x1 || z < r.b.z0 || z > r.b.z1 || h[k] >= r.wb.level + 0.25) continue;
+      if (!pointInPoly(x, z, r.poly) || cutDist(r.wb.cuts, x, z) < 0) continue;   // (outside every outline here, so a cut always applies)
+      const sd = distToPolyline(x, z, r.wb.poly, true);
+      h[k] = Math.max(h[k], r.wb.level + clamp(sd * 0.35, 0.03, 0.25));
+    }
   }
 
   // 5. park edge: meet the street at the low wall

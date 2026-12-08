@@ -2,7 +2,7 @@
 // polylines) into plain polygons, once. Shared by terrain, water, trees, props
 // and the far layer, so everything agrees on where the water and paths are.
 
-import { WATER, LAWNS, PATHS, DRIVES, PLAZAS, WOODS, TRANSVERSES, TRANSVERSE_RAMP, PARK } from './layout.js';
+import { WATER, WATER_STEPS, LAWNS, PATHS, DRIVES, PLAZAS, WOODS, TRANSVERSES, TRANSVERSE_RAMP, PARK } from './layout.js';
 import { smoothClosed, smoothOpen, ellipsePoly, ribbon, polyBounds } from '../core/geo.js';
 
 let cache = null;
@@ -22,6 +22,7 @@ export function shapes() {
     const poly = outlineOf(w, 6);
     return { ...w, poly, b: polyBounds(poly), centre: w.stream ? w.stream.pts[Math.floor(w.stream.pts.length / 2)] : null };
   });
+  const waterStepList = waterSteps(water);
   const lawns = LAWNS.map((l) => ({ ...l, poly: outlineOf(l, 5), b: null })).map((l) => ({ ...l, b: polyBounds(l.poly) }));
   const line = (p) => (p.ellipse ? outlineOf(p) : p.closed ? smoothClosed(p.points, 5) : smoothOpen(p.points, 5));
   // fix-26: genLine (from genPoints): the line a re-routed path had, which tree, lamp and bench placement still use
@@ -45,7 +46,7 @@ export function shapes() {
   }
   const plazas = PLAZAS.map((p) => ({ ...p, poly: p.outline.map((q) => ({ ...q })) }));
   const woods = WOODS.map((w) => ({ ...w, poly: smoothClosed(w.outline, 4) })).map((w) => ({ ...w, b: polyBounds(w.poly) }));
-  cache = { water, lawns, paths, drives, plazas, woods };
+  cache = { water, waterSteps: waterStepList, lawns, paths, drives, plazas, woods };
   return cache;
 }
 
@@ -151,3 +152,28 @@ function trimBridle(line) {
   for (let k = 0; k < n; k++) { const i = (start + k) % n; if (!keep[i]) break; out.push({ ...line[i] }); }
   return out.length > 2 ? out : null;
 }
+
+
+/** #62: the steps between bodies (layout.js WATER_STEPS). Each step is a point on the stream's line and its downstream
+ *  direction; it gives both bodies a cut (within CUT_R of the step, only the body's own side of the line across the
+ *  stream is water) and gives water.js a waterfall. */
+const CUT_R = 12;
+function waterSteps(water) {
+  const by = Object.fromEntries(water.map((w) => [w.id, w]));
+  const dirOf = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: (b.x - a.x) / l, z: (b.z - a.z) / l }; };
+  const steps = [];
+  for (const [upId, downId] of WATER_STEPS) {
+    const up = by[upId], down = by[downId];
+    if (!up || !down) continue;
+    let at, dx = 0, dz = 0;
+    if (down.stream) { const p = down.stream.pts; at = p[0]; const d = dirOf(p[0], p[1]); dx += d.x; dz += d.z; }
+    if (up.stream) { const p = up.stream.pts, n = p.length; at = at || p[n - 1]; const d = dirOf(p[n - 2], p[n - 1]); dx += d.x; dz += d.z; }
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const width = Math.max(up.stream?.width || 0, down.stream?.width || 0);
+    steps.push({ up: upId, down: downId, x: at.x, z: at.z, dx, dz, width, top: up.level, bottom: down.level });
+    (up.cuts ||= []).push({ x: at.x, z: at.z, nx: -dx, nz: -dz, r: CUT_R });
+    (down.cuts ||= []).push({ x: at.x, z: at.z, nx: dx, nz: dz, r: CUT_R });
+  }
+  return steps;
+}
+

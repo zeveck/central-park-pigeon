@@ -143,3 +143,10 @@ export function ribbon(pts, width) {
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/** #62: how far (x, z) is inside a body's cuts (metres, negative: cut away; Infinity: no cut near). */
+export function cutDist(cuts, x, z) {
+  let d = Infinity;
+  if (cuts) for (const c of cuts) { const ox = x - c.x, oz = z - c.z; if (ox * ox + oz * oz <= c.r * c.r) d = Math.min(d, ox * c.nx + oz * c.nz); }
+  return d;
+}

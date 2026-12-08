@@ -11,7 +11,7 @@
 // lets the margin ring's square cells show past the shore.
 
 import * as THREE from 'three';
-import { distToPolyline, offsetClosed, pointInPoly, polyBounds } from '../core/geo.js';
+import { cutDist, distToPolyline, offsetClosed, pointInPoly, polyBounds } from '../core/geo.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { U } from '../gfx/materials.js';
 import { WATERFALLS } from './layout.js';
@@ -113,7 +113,7 @@ export function buildWater(shapes, material, heightAt = null) {
   group.name = 'water';
   const bodies = [];
   for (const wb of shapes.water) {
-    const geo = waterGeometry(wb.poly, wb.level, waterMargin(wb), 2, heightAt);
+    const geo = waterGeometry(wb.poly, wb.level, waterMargin(wb), 2, heightAt, wb.cuts);
     const m = new THREE.Mesh(geo, material);
     m.name = 'water:' + wb.id;
     m.receiveShadow = true;
@@ -122,10 +122,15 @@ export function buildWater(shapes, material, heightAt = null) {
     bodies.push({ id: wb.id, name: wb.name, level: wb.level, poly: wb.poly });
   }
   for (const f of WATERFALLS) group.add(waterfall(f));
+  // #62: a small fall at each step between reaches that has none yet (Glen Span already falls from the Pool)
+  for (const s of shapes.waterSteps || []) {
+    if (WATERFALLS.some((f) => Math.hypot(f.x - s.x, f.z - s.z) < 3)) continue;
+    group.add(waterfall({ id: `${s.up}-${s.down}`, x: s.x, z: s.z, yaw: Math.atan2(s.dx, s.dz), top: s.top, bottom: s.bottom, width: s.width }));
+  }
   return { group, bodies };
 }
 
-function waterGeometry(poly, level, margin, step = 2, heightAt = null) {
+function waterGeometry(poly, level, margin, step = 2, heightAt = null, cuts = null) {
   const outer = offsetClosed(poly, margin);
   const b = polyBounds(outer);
   const x0 = Math.floor(b.x0 / step) * step, z0 = Math.floor(b.z0 / step) * step;
@@ -160,7 +165,7 @@ function waterGeometry(poly, level, margin, step = 2, heightAt = null) {
   const dry = new Float32Array(shore.length * 2);
   for (let i = 0; i < shore.length; i++) {
     dry[i * 2] = heightAt ? heightAt(pos[i * 3], pos[i * 3 + 2]) - level : -1;
-    dry[i * 2 + 1] = shore[i] + margin;
+    dry[i * 2 + 1] = shore[i] >= 0 ? shore[i] + margin : Math.min(shore[i] + margin, cutDist(cuts, pos[i * 3], pos[i * 3 + 2]));   // (and, outside the outline, at a step into the next reach)
   }
   g.setAttribute('aDry', new THREE.Float32BufferAttribute(dry, 2));
   g.setIndex(idx);

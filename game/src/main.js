@@ -792,7 +792,7 @@ async function boot() {
   await stage('Laying out the park', 0);
   const terrain = await buildTerrain({ textures });   // boot fix: async (world/terrain.js paintMasks yields)
   const collision = new Collision({ heightAt: terrain.heightAt });
-  for (const wb of terrain.shapes.water) collision.addWater({ outline: wb.poly, margin: waterMargin(wb), level: wb.level, id: wb.id, name: wb.name });   // fix-27
+  for (const wb of terrain.shapes.water) collision.addWater({ outline: wb.poly, margin: waterMargin(wb), cuts: wb.cuts, level: wb.level, id: wb.id, name: wb.name });   // fix-27
   G.terrain = terrain; G.collision = collision;
   G.surfaceY = (x, z, yRef = 400) => collision.surface(x, z, yRef).y;
   // fix-23: the nearest dry ground to a point (items never come back onto the water, where Gus can't stand to peck them):
