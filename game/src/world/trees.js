@@ -71,7 +71,7 @@ export function placeTrees(terrain, blockers = []) {
       const edge = Math.min(px - PARK.xMin, PARK.xMax - px, pz - PARK.zMin, PARK.zMax - pz);
       if (edge < 14) dens = Math.max(dens, 0.55);
       if (rnd() > dens) continue;
-      if (terrain.waterId[k] || g.h[k] < -0.2) continue;
+      if (terrain.waterId[k] || (g.hGen || g.h)[k] < -0.2) continue;   // (#62: the ground before the shores' shaping, so no tree moves)
       if (lawnBlock.some((l) => pointInPoly(px, pz, l.poly))) continue;
       if (lawnSoft.some((l) => pointInPoly(px, pz, l.poly)) && rnd() < 0.75) continue;
       if (TRANSVERSES.some((t) => Math.abs(pz - t.z) < t.halfWidth + 3)) continue;

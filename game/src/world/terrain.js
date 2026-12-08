@@ -277,45 +277,6 @@ function computeHeights(S, masks) {
       if (waterOut[k] <= STEP * 1.01 && !wb.stone) h[k] = Math.min(h[k], wb.level + 0.25);
     }
   }
-  // #62: the ring of samples either side of a (natural) shore takes its height from the true distance to the outline,
-  // so the ground meets the water on the outline itself; set from which side of the 2 m grid a sample fell, the
-  // waterline followed the grid's squares and showed as stairs beside the smooth foam line
-  // Every sample of a grid square the outline crosses (within a square's diagonal of it, by the TRUE distance: the raster's
-  // chamfer distance let a bed sample 1.4 m in stay 1.6 m deep, and the slope to it pulled the waterline ~0.5 m out onto
-  // the bank) lies on one plane through the outline, 0.12 m per metre, so the drawn ground crosses the water on the
-  // outline. (0.35 per metre hit its caps inside a square and moved the crossing.)
-  const RING = STEP * Math.SQRT2 + 0.05;
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const k = j * NX + i;
-    const id = waterId[k] ? (waterIn[k] <= STEP * 2.5 ? waterId[k] : 0) : (waterOut[k] <= STEP * 2.5 ? nearest[k] : 0);
-    if (!id) continue;
-    const wb = levelOf(id);
-    if (wb.stone) continue;
-    const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
-    const d = shoreDist(wb, x, z), sd = pointInPoly(x, z, wb.poly) ? -d : d;   // + outside, - inside (a reach's ends at a step are no shore)
-    if (Math.abs(sd) > RING) continue;
-    const want = wb.level + clamp(sd * 0.12, -0.35, 0.25);
-    h[k] = sd > 0 ? Math.min(h[k], want) : Math.max(h[k], want);
-  }
-  // #62: the shore is shaped by the NEAREST body, so where one reach steps down into the next (the Loch) the bank beside
-  // the higher reach's end was shaped for the lower one and stood under the higher water, which showed as a flat sheet
-  // out over the bank. Ground outside every outline but within a body's drawn reach (outline + 2.5 m, not past a step)
-  // stands at least a little above that body's water too (out to a grid square past the reach, so the ground drawn between
-  // samples never dips under it).
-  const reach = S.water.map((wb) => (wb.stone ? null : { wb, poly: offsetClosed(wb.poly, 2.5 + RING), b: null }));
-  for (const r of reach) if (r) r.b = polyBounds(r.poly);
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const k = j * NX + i;
-    if (waterId[k] || waterOut[k] > 2.5 + RING + STEP) continue;
-    const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
-    for (const r of reach) {
-      if (!r || x < r.b.x0 || x > r.b.x1 || z < r.b.z0 || z > r.b.z1 || h[k] >= r.wb.level + 0.25) continue;
-      if (r.wb.cuts ? (cutDist(r.wb.cuts, x, z) < -RING || waterReach(r.wb, x, z, 2.5) < -RING) : !pointInPoly(x, z, r.poly)) continue;   // (a body with steps: its reach, and a square past it and past the step line)
-      const sd = shoreDist(r.wb, x, z);
-      h[k] = Math.max(h[k], r.wb.level + clamp(sd * 0.12, 0.03, 0.25));
-    }
-  }
-
   // 5. park edge: meet the street at the low wall
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
@@ -348,6 +309,7 @@ function computeHeights(S, masks) {
   // ends is ramped to it, so nobody steps (or is stuck) at a deck end. landmarks.js builds the decks at these heights.
   const decks = bridgeDecks(S, (x, z) => sampleH(h, x, z));
   const edits = [];
+  const ramped = new Set();
   const keepUp = (x, z) => FLATS.some((f) => f.rect ? x > f.rect.x0 - f.edge && x < f.rect.x1 + f.edge && z > f.rect.z0 - f.edge && z < f.rect.z1 + f.edge : Math.hypot(x - f.circle.x, z - f.circle.z) < f.circle.r + f.edge)
     || LANDMARKS.some((L) => !/bridge/.test(L.kind) && Math.hypot(x - L.x, z - L.z) < 12);
   // #50: a deck whose end lands on ground the approaches may not lower (a built place's flat, a landmark's ground)
@@ -383,10 +345,55 @@ function computeHeights(S, masks) {
         if (want < h[k] && u >= 0 && keepUp(x, z)) continue;   // (under the deck's own end it always meets the deck)
         if (Math.abs(want - h[k]) > 0.01) edits.push(k, h[k], want);   // (debug: the checks read terrain.rampEdits)
         h[k] = want;
+        ramped.add(k);   // (#62: the shore shaping, last, leaves a bridge approach alone)
       }
     }
   }
-  return { h, woodsId, waterId, waterOut, decks, edits };
+  // #62: the shores are shaped LAST, after everything else built from the ground (the bridges' deck heights and their
+  // approaches, which it leaves alone), and hGen keeps the ground as it was before, for what places things by a random
+  // draw (trees.js: one tree moving the other way past a height test moved every tree drawn after it)
+  const hGen = Float32Array.from(h);
+  // #62: the ring of samples either side of a (natural) shore takes its height from the true distance to the outline,
+  // so the ground meets the water on the outline itself; set from which side of the 2 m grid a sample fell, the
+  // waterline followed the grid's squares and showed as stairs beside the smooth foam line
+  // Every sample of a grid square the outline crosses (within a square's diagonal of it, by the TRUE distance: the raster's
+  // chamfer distance let a bed sample 1.4 m in stay 1.6 m deep, and the slope to it pulled the waterline ~0.5 m out onto
+  // the bank) lies on one plane through the outline, 0.12 m per metre, so the drawn ground crosses the water on the
+  // outline. (0.35 per metre hit its caps inside a square and moved the crossing.)
+  const RING = STEP * Math.SQRT2 + 0.05;
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i;
+    if (ramped.has(k)) continue;
+    const id = waterId[k] ? (waterIn[k] <= STEP * 2.5 ? waterId[k] : 0) : (waterOut[k] <= STEP * 2.5 ? nearest[k] : 0);
+    if (!id) continue;
+    const wb = levelOf(id);
+    if (wb.stone) continue;
+    const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
+    const d = shoreDist(wb, x, z), sd = pointInPoly(x, z, wb.poly) ? -d : d;   // + outside, - inside (a reach's ends at a step are no shore)
+    if (Math.abs(sd) > RING) continue;
+    const want = wb.level + clamp(sd * 0.12, -0.35, 0.25);
+    h[k] = sd > 0 ? Math.min(h[k], want) : Math.max(h[k], want);
+  }
+  // #62: the shore is shaped by the NEAREST body, so where one reach steps down into the next (the Loch) the bank beside
+  // the higher reach's end was shaped for the lower one and stood under the higher water, which showed as a flat sheet
+  // out over the bank. Ground outside every outline but within a body's drawn reach (outline + 2.5 m, not past a step)
+  // stands at least a little above that body's water too (out to a grid square past the reach, so the ground drawn between
+  // samples never dips under it).
+  const reach = S.water.map((wb) => (wb.stone ? null : { wb, poly: offsetClosed(wb.poly, 2.5 + RING), b: null }));
+  for (const r of reach) if (r) r.b = polyBounds(r.poly);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i;
+    if (ramped.has(k) || waterId[k] || waterOut[k] > 2.5 + RING + STEP) continue;
+    const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
+    for (const r of reach) {
+      if (!r || x < r.b.x0 || x > r.b.x1 || z < r.b.z0 || z > r.b.z1 || h[k] >= r.wb.level + 0.25) continue;
+      if (r.wb.cuts ? (cutDist(r.wb.cuts, x, z) < -RING || waterReach(r.wb, x, z, 2.5) < -RING) : !pointInPoly(x, z, r.poly)) continue;   // (a body with steps: its reach, and a square past it and past the step line)
+      const sd = shoreDist(r.wb, x, z);
+      h[k] = Math.max(h[k], r.wb.level + clamp(sd * 0.12, 0.03, 0.25));
+    }
+  }
+
+  return { h, hGen, woodsId, waterId, waterOut, decks, edits };
 }
 
 /** Height at a point from a raw grid (the same triangles as heightAt). */
@@ -535,7 +542,7 @@ export async function buildTerrain({ textures, onStage = () => {} }) {   // boot
   onStage('Painting paths');
   const masks = await paintMasks(S);
   onStage('Raising hills');
-  const { h, woodsId, waterId, decks, edits } = computeHeights(S, masks);
+  const { h, hGen, woodsId, waterId, decks, edits } = computeHeights(S, masks);
 
   const heightAt = (x, z) => {
     let fx = (x - WORLD.xMin) / STEP, fz = (z - WORLD.zMin) / STEP;
@@ -553,7 +560,7 @@ export async function buildTerrain({ textures, onStage = () => {} }) {   // boot
   };
 
   const terrain = {
-    heightAt, normalAt, masks, grid: { h, NX, NZ, STEP, x0: WORLD.xMin, z0: WORLD.zMin }, woodsId, waterId, shapes: S,
+    heightAt, normalAt, masks, grid: { h, hGen, NX, NZ, STEP, x0: WORLD.xMin, z0: WORLD.zMin }, woodsId, waterId, shapes: S,
     deckTops: Object.fromEntries(decks.map((d) => [d.key, d.top])),   // batch-3 (#17): landmarks.js builds the decks at these
     decks, rampEdits: edits,
     deckRamps: decks.flatMap((d) => d.ends.filter((e) => e.ramp).map((e) => ({ ...e }))),   // batch-3: the approaches' footprints   // batch-3 (debug): the decks and every grid cell the approaches changed [k, before, after, …]
