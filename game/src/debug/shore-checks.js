@@ -6,7 +6,7 @@
 // moved  what the wider water now covers that the old outline didn't: named characters' homes, item sources, clues on
 //        land, signs and places (each one is something to look at, not necessarily wrong)
 
-import { pointInPoly, offsetClosed, cutDist } from '../core/geo.js';
+import { pointInPoly, offsetClosed, waterReach } from '../core/geo.js';
 import { waterMargin } from '../world/water.js';
 import { CHARACTERS } from '../data/crews.js';
 import { ITEM_SOURCES } from '../data/item-sources.js';
@@ -40,7 +40,7 @@ export function runShoreChecks(G, { perBody = 16 } = {}) {
         const g = G.gus.position;
         if (G.gus.floating) { floated = true; break; }
         if (G.gus.mode !== 'walk' || C.deckAt(g.x, g.z) !== -Infinity) continue;
-        if (pointInPoly(g.x, g.z, drawn) && (cutDist(wb.cuts, g.x, g.z) >= 0 || pointInPoly(g.x, g.z, wb.poly))) minDy = Math.min(minDy, g.y - wb.level);   // (#62: not past a step into the next reach)
+        if (wb.cuts ? waterReach(wb, g.x, g.z, waterMargin(wb)) >= 0 : pointInPoly(g.x, g.z, drawn)) minDy = Math.min(minDy, g.y - wb.level);   // (#62: not past a step into the next reach)
       }
       ext(G, 1);
       const g = G.gus.position;

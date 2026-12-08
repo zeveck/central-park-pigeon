@@ -173,6 +173,16 @@ function waterSteps(water) {
     steps.push({ up: upId, down: downId, x: at.x, z: at.z, dx, dz, width, top: up.level, bottom: down.level });
     (up.cuts ||= []).push({ x: at.x, z: at.z, nx: -dx, nz: -dz, r: CUT_R });
     (down.cuts ||= []).push({ x: at.x, z: at.z, nx: dx, nz: dz, r: CUT_R });
+    if (up.stream) (up.openEnds ||= {}).end = true;
+    if (down.stream) (down.openEnds ||= {}).start = true;
+  }
+  // a reach's square end at a step is not a shore: the ground, the foam and the depth shading take their distance from
+  // its banks only (a ribbon outline runs L0..Ln-1 then Rn-1..R0; the start cap closes R0 > L0, the end cap Ln-1 > Rn-1)
+  for (const w of water) {
+    if (!w.openEnds) continue;
+    const n = w.poly.length / 2, L = w.poly.slice(0, n), R = w.poly.slice(n);
+    const { start, end } = w.openEnds;
+    w.shores = start && end ? [L, R] : start ? [w.poly] : [[...R, ...L]];
   }
   return steps;
 }

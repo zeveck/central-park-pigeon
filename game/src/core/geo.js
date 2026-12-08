@@ -144,9 +144,28 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+/** #62: distance from (x, z) to a water body's shore: its outline, less a stream reach's ends at a step (shapes.js shores). */
+export function shoreDist(wb, x, z) {
+  if (!wb.shores) return distToPolyline(x, z, wb.poly, true);
+  let d = Infinity;
+  for (const s of wb.shores) d = Math.min(d, distToPolyline(x, z, s, false));
+  return d;
+}
+
 /** #62: how far (x, z) is inside a body's cuts (metres, negative: cut away; Infinity: no cut near). */
 export function cutDist(cuts, x, z) {
   let d = Infinity;
   if (cuts) for (const c of cuts) { const ox = x - c.x, oz = z - c.z; if (ox * ox + oz * oz <= c.r * c.r) d = Math.min(d, ox * c.nx + oz * c.nz); }
   return d;
+}
+
+/** #62: how far inside a body's drawn water (x, z) is, for a body with steps (negative: outside it). The outline (its
+ *  shores) widened by `margin`, as everywhere, except that the widening narrows to nothing over STEP_BAND metres
+ *  before a step into the next reach, so a reach ends on its own banks there and never spreads over the ground beside
+ *  the next one (shaped for that one's water). Past a step, outside the outline, nothing. */
+export const STEP_BAND = 3;
+export function waterReach(wb, x, z, margin) {
+  const d = shoreDist(wb, x, z), s = pointInPoly(x, z, wb.poly) ? d : -d;
+  const pd = cutDist(wb.cuts, x, z);
+  return s + margin * (pd === Infinity ? 1 : clamp(pd / STEP_BAND, 0, 1));
 }

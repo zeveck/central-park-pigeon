@@ -11,7 +11,7 @@
 // lets the margin ring's square cells show past the shore.
 
 import * as THREE from 'three';
-import { cutDist, distToPolyline, offsetClosed, pointInPoly, polyBounds } from '../core/geo.js';
+import { waterReach, shoreDist, offsetClosed, pointInPoly, polyBounds } from '../core/geo.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { U } from '../gfx/materials.js';
 import { WATERFALLS } from './layout.js';
@@ -113,7 +113,7 @@ export function buildWater(shapes, material, heightAt = null) {
   group.name = 'water';
   const bodies = [];
   for (const wb of shapes.water) {
-    const geo = waterGeometry(wb.poly, wb.level, waterMargin(wb), 2, heightAt, wb.cuts);
+    const geo = waterGeometry(wb, waterMargin(wb), 2, heightAt);
     const m = new THREE.Mesh(geo, material);
     m.name = 'water:' + wb.id;
     m.receiveShadow = true;
@@ -130,7 +130,8 @@ export function buildWater(shapes, material, heightAt = null) {
   return { group, bodies };
 }
 
-function waterGeometry(poly, level, margin, step = 2, heightAt = null, cuts = null) {
+function waterGeometry(wb, margin, step = 2, heightAt = null) {
+  const { poly, level, cuts } = wb;
   const outer = offsetClosed(poly, margin);
   const b = polyBounds(outer);
   const x0 = Math.floor(b.x0 / step) * step, z0 = Math.floor(b.z0 / step) * step;
@@ -145,7 +146,7 @@ function waterGeometry(poly, level, margin, step = 2, heightAt = null, cuts = nu
     const x = x0 + i * step, z = z0 + j * step;
     map[k] = pos.length / 3;
     pos.push(x, level, z);
-    const d = distToPolyline(x, z, poly, true);
+    const d = shoreDist(wb, x, z);   // (#62: a reach's ends at a step are no shore: no foam across the stream there)
     shore.push(pointInPoly(x, z, poly) ? d : -d);
     return map[k];
   };
@@ -165,7 +166,7 @@ function waterGeometry(poly, level, margin, step = 2, heightAt = null, cuts = nu
   const dry = new Float32Array(shore.length * 2);
   for (let i = 0; i < shore.length; i++) {
     dry[i * 2] = heightAt ? heightAt(pos[i * 3], pos[i * 3 + 2]) - level : -1;
-    dry[i * 2 + 1] = shore[i] >= 0 ? shore[i] + margin : Math.min(shore[i] + margin, cutDist(cuts, pos[i * 3], pos[i * 3 + 2]));   // (and, outside the outline, at a step into the next reach)
+    dry[i * 2 + 1] = cuts ? waterReach(wb, pos[i * 3], pos[i * 3 + 2], margin) : shore[i] + margin;   // (near a step into the next reach, the widening narrows)
   }
   g.setAttribute('aDry', new THREE.Float32BufferAttribute(dry, 2));
   g.setIndex(idx);

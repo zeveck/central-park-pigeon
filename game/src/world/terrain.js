@@ -14,7 +14,7 @@ import { WORLD, PARK, HILLS, FLATS, TRANSVERSES, TRANSVERSE_RAMP, AVENUE, CITY, 
 import { findCrossings } from './landmarks.js';   // batch-3 (#17): the bridge approaches
 import { shapes } from './shapes.js';
 import { fbm } from '../core/rng.js';
-import { pointInPoly, distToPolyline, offsetClosed, polyBounds, cutDist, smoothstep, lerp, clamp } from '../core/geo.js';
+import { pointInPoly, distToPolyline, offsetClosed, polyBounds, cutDist, shoreDist, waterReach, smoothstep, lerp, clamp } from '../core/geo.js';
 import { snowU } from '../gfx/snow.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { sideStreets } from './city.js';
@@ -280,32 +280,39 @@ function computeHeights(S, masks) {
   // #62: the ring of samples either side of a (natural) shore takes its height from the true distance to the outline,
   // so the ground meets the water on the outline itself; set from which side of the 2 m grid a sample fell, the
   // waterline followed the grid's squares and showed as stairs beside the smooth foam line
+  // Every sample of a grid square the outline crosses (within a square's diagonal of it, by the TRUE distance: the raster's
+  // chamfer distance let a bed sample 1.4 m in stay 1.6 m deep, and the slope to it pulled the waterline ~0.5 m out onto
+  // the bank) lies on one plane through the outline, 0.12 m per metre, so the drawn ground crosses the water on the
+  // outline. (0.35 per metre hit its caps inside a square and moved the crossing.)
+  const RING = STEP * Math.SQRT2 + 0.05;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i;
-    const id = waterId[k] || (waterOut[k] <= STEP * 1.01 ? nearest[k] : 0);
+    const id = waterId[k] ? (waterIn[k] <= STEP * 2.5 ? waterId[k] : 0) : (waterOut[k] <= STEP * 2.5 ? nearest[k] : 0);
     if (!id) continue;
     const wb = levelOf(id);
-    if (wb.stone || (waterId[k] && waterIn[k] > STEP * 1.01)) continue;
+    if (wb.stone) continue;
     const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
-    const d = distToPolyline(x, z, wb.poly, true), sd = pointInPoly(x, z, wb.poly) ? -d : d;   // + outside, - inside
-    const want = wb.level + clamp(sd * 0.35, -0.35, 0.25);
+    const d = shoreDist(wb, x, z), sd = pointInPoly(x, z, wb.poly) ? -d : d;   // + outside, - inside (a reach's ends at a step are no shore)
+    if (Math.abs(sd) > RING) continue;
+    const want = wb.level + clamp(sd * 0.12, -0.35, 0.25);
     h[k] = sd > 0 ? Math.min(h[k], want) : Math.max(h[k], want);
   }
   // #62: the shore is shaped by the NEAREST body, so where one reach steps down into the next (the Loch) the bank beside
   // the higher reach's end was shaped for the lower one and stood under the higher water, which showed as a flat sheet
   // out over the bank. Ground outside every outline but within a body's drawn reach (outline + 2.5 m, not past a step)
-  // stands at least a little above that body's water too.
-  const reach = S.water.map((wb) => (wb.stone ? null : { wb, poly: offsetClosed(wb.poly, 2.5), b: null }));
+  // stands at least a little above that body's water too (out to a grid square past the reach, so the ground drawn between
+  // samples never dips under it).
+  const reach = S.water.map((wb) => (wb.stone ? null : { wb, poly: offsetClosed(wb.poly, 2.5 + RING), b: null }));
   for (const r of reach) if (r) r.b = polyBounds(r.poly);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i;
-    if (waterId[k] || waterOut[k] > 2.5 + STEP) continue;
+    if (waterId[k] || waterOut[k] > 2.5 + RING + STEP) continue;
     const x = WORLD.xMin + i * STEP, z = WORLD.zMin + j * STEP;
     for (const r of reach) {
       if (!r || x < r.b.x0 || x > r.b.x1 || z < r.b.z0 || z > r.b.z1 || h[k] >= r.wb.level + 0.25) continue;
-      if (!pointInPoly(x, z, r.poly) || cutDist(r.wb.cuts, x, z) < 0) continue;   // (outside every outline here, so a cut always applies)
-      const sd = distToPolyline(x, z, r.wb.poly, true);
-      h[k] = Math.max(h[k], r.wb.level + clamp(sd * 0.35, 0.03, 0.25));
+      if (r.wb.cuts ? (cutDist(r.wb.cuts, x, z) < -RING || waterReach(r.wb, x, z, 2.5) < -RING) : !pointInPoly(x, z, r.poly)) continue;   // (a body with steps: its reach, and a square past it and past the step line)
+      const sd = shoreDist(r.wb, x, z);
+      h[k] = Math.max(h[k], r.wb.level + clamp(sd * 0.12, 0.03, 0.25));
     }
   }
 
