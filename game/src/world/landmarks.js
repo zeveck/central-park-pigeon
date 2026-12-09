@@ -295,7 +295,8 @@ B['statue'] = (L, ctx) => {
   }
   ctx.collision.addBox({ x: L.x, z: L.z, y0: y - 0.2, h: 0.9, w: w + 1.2, d: d + 1.2, yaw: L.yaw || 0, tag: 'plinth' });
   ctx.collision.addBox({ x: L.x, z: L.z, y0: y + 0.7, h, w: w * 0.7, d: d * 0.7, yaw: L.yaw || 0, tag: 'statue' });
-  ctx.collision.addPerch({ x: L.x, y: y + 0.7 + h, z: L.z, r: 0.3, id: L.id + '-top', kind: 'statue' });
+  const po = L.perchAt || [0, 0, 0];   // the perch on the model's real top (the Sled Dog's head is off its centre)
+  ctx.collision.addPerch({ x: L.x + po[0], y: y + 0.7 + h + po[1], z: L.z + po[2], r: 0.3, id: L.id + '-top', kind: 'statue' });
   blockAround(ctx, L.x, L.z, Math.max(w, d) + 1.5);
 };
 
@@ -380,7 +381,7 @@ B['fountain'] = (L, ctx) => {
     for (const s of [-1, 1]) ctx.batch.box('bronze', { x: L.x + s * 0.9, y: y + 5.3, z: L.z - 0.2 }, { w: 1.4, h: 1.3, d: 0.12 }, { roll: s * 0.5 });
   }
   ctx.collision.addCylinder({ x: L.x, z: L.z, y0: y, h: 6.4, r: 0.6, tag: 'angel', walkable: false });
-  ctx.collision.addPerch({ x: L.x, y: y + 6.45, z: L.z, r: 0.25, id: 'bethesda-angel', kind: 'statue' });
+  ctx.collision.addPerch({ x: L.x, y: y + 7.82, z: L.z, r: 0.25, id: 'bethesda-angel', kind: 'statue' });   // the top of her head (7.37 with the model; it was 6.45: Gus stood inside it)
 };
 
 B['mosaic'] = (L, ctx) => {

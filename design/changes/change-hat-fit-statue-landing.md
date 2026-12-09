@@ -59,3 +59,7 @@ chapters: "★ For Gus" (★ alone on phones). See Knit Knack's design/CHANGE_5.
   waits out the same "not right after a Flap" calm as a tapped Land. Rerun after the fixes: all 14 statues, Land-tap
   cancel (no restart, speeds normal), no swoop right after a Flap. Replays den-crows (end matches the recording:
   -9.44, 366.23, 52 crumbs, 6 crews) and photo-quest completed.
+
+## Two perches moved onto their statues (2026-12-09)
+
+Making the snow video showed Gus standing inside the Bethesda angel's head: her perch was at 6.45 m, and the top of her head is at about 7.4 m. The Sled Dog's perch was at the centre of its box, 0.4 m off its head and in the air. Both now sit on the model's real top (the dog's through a `perchAt` offset in the layout, measured by casting rays down at the model). The hats on those statues keep their own measured spots. The den-crows replay still ends where it was recorded.

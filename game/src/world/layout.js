@@ -293,7 +293,7 @@ export const LANDMARKS = [
   { id: 'dairy', name: 'The Dairy', kind: 'dairy', ...P(0.53, 64.0), yaw: 0 },
   { id: 'chess-house', name: 'Chess & Checkers House', kind: 'chess', ...P(0.47, 63.05) },
   { id: 'merchants-gate', name: "Merchants' Gate", kind: 'column-monument', x: -103, z: 6, h: 14 },
-  { id: 'sled-dog', name: 'Sled Dog Statue', kind: 'statue', ...P(0.67, 67.4), model: 'statue-sled-dog', size: [1.2, 2, 2], yaw: -0.6 },
+  { id: 'sled-dog', name: 'Sled Dog Statue', kind: 'statue', ...P(0.67, 67.4), model: 'statue-sled-dog', size: [1.2, 2, 2], yaw: -0.6, perchAt: [-0.3, -0.04, 0.3] },   // its head (measured on the model): the centre was 0.4 m off it, in the air
   // Middle: the Mall
   { id: 'tavern', name: 'Tavern on the Green', kind: 'tavern', ...P(0.035, 66.9), yaw: 0 },
   { id: 'mall-statues', name: 'The Mall statues', kind: 'mall-statues', ...P(0.53, 66.6) },
