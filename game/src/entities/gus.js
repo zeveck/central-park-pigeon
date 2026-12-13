@@ -865,7 +865,15 @@ export class Gus {
       sq = Math.max(sq, Math.sin(this.landSquash * Math.PI) * 0.18);
       this.landSquash = Math.max(0, this.landSquash - dt / 0.18);
     }
-    if (this.floating && this.mode === 'walk') oy += -0.035 + Math.sin((this.bobT = (this.bobT || 0) + dt) * 2.4) * 0.018;   // Batch-3: a gentle bob, low in the water (looks only)
+    // #65/#66: afloat he sits in the water to the belly (the waterline ~7.5 cm up a 0.32 m bird), with a gentle bob;
+    // the float pose (gus-skin.js) tucks his feet and paddles them (looks only). It looked like walking on the water.
+    const afloat = this.floating && this.mode === 'walk';
+    if (afloat) {
+      this.bobT = (this.bobT || 0) + dt;
+      const pk = Math.min(1, this.speed / FLOAT.paddle);
+      this.paddleT = (this.paddleT || 0) + dt * (0.35 + 1.6 * pk);
+      oy += -0.075 + Math.sin(this.bobT * 2.4) * 0.01 + Math.abs(Math.sin(this.paddleT * Math.PI * 2)) * 0.006 * pk;
+    }
     this.standPose.position.set(ox, oy, oz);
     this.standPose.rotation.set(0, 0, 0);
     this.standPose.scale.set(1 + sq * 0.45, 1 - sq, 1 + sq * 0.45);
@@ -873,6 +881,7 @@ export class Gus {
     this.skin.poseGround({
       dt, root: this.root, speed: this.mode === 'drive' ? 0 : this.speed, walkSpeed: WALK_SPEED, stepPhase: this.stepPhase, stepLen,
       peck: this.peckT >= 0 ? Math.min(1, this.peckT / PECK_TIME) : -1, spin: this.twirlT > 0, ride: this.mode === 'drive',
+      float: afloat ? { paddle: this.paddleT, k: 0.35 + 0.65 * Math.min(1, this.speed / FLOAT.paddle) } : null,
     });
   }
 }
