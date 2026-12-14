@@ -70,6 +70,8 @@ const LAND_EASE = 0.24;
 // gus.mode is 'walk' / 'perch' from the landing frame, and every rule lands exactly as before. Moving cuts it to half,
 // and a peck, take-off, vehicle or place() ends it at once.
 const TOUCH = { dur: 0.32, short: 0.2, hop: 0.12, pitch: 0.3, fold: 0.9, foldAt: 0.45, lift: 0 };
+// #66 (2026-12-14): now every arrival on the water floats him (a fast one splashes as he settles), and on foot he waddles
+// in off a low bank (a high stone rim is still a wall); only the Rhoda fight (noFloat) still splash-bounces. Before:
 // Batch-3 (#1): Gus and the water. On foot the water's edge is a low wall (a small splash, he stops). A gentle arrival on
 // the water floats him: walk mode with gus.floating (a tapped Land, or a near-stall touch at up to FLOAT.speed m/s across
 // and FLOAT.sink down); any faster touch (a glide, a carry, skimming at cruise, a dive) keeps the old splash-bounce, and
@@ -276,8 +278,12 @@ export class Gus {
     } else if (wl != null) {
       const w0 = this.#waterFloor(ox, oz, this.#surface(ox, oz, p.y + 0.05));
       if (w0 != null) { this.floating = true; surf = { y: w0, kind: 'float' }; p.x = ox; p.z = oz; this.speed = 0; }   // placed on the water (or an old save on its bed): up and afloat
-      else {
-        // the water's edge: a low wall, with a small splash
+      else if (!this.noFloat && wl >= p.y - 0.4 && wl <= p.y + 0.3) {
+        // #66: the water's edge is no wall: he waddles in and floats (a small splash); the far side's bank lets him out
+        this.floating = true; surf = { y: wl, kind: 'float' }; this.speed = Math.min(this.speed, FLOAT.paddle);
+        this.events.push({ type: 'edge', x: p.x, y: wl, z: p.z });
+      } else {
+        // the water's edge: a low wall, with a small splash (a drop to it: a stone basin's high rim)
         p.x = ox; p.z = oz; this.speed = 0;
         if (this.edgeT <= 0) { this.edgeT = FLOAT.edgeEvery; this.events.push({ type: 'edge', x: p.x + Math.sin(this.yaw) * 0.3, y: wl, z: p.z + Math.cos(this.yaw) * 0.3 }); }
         surf = { y: p.y, kind: 'terrain' };
@@ -293,6 +299,10 @@ export class Gus {
       // walked off an edge: flutter into the air
       this.#startFly(0.4, Math.max(2, this.speed));
       return;
+    } else if (surf.kind === 'water' && !this.noFloat) {
+      // #66: walked onto the water: afloat (a small splash at the edge)
+      p.y = surf.y; this.floating = true; this.speed = Math.min(this.speed, FLOAT.paddle);
+      this.events.push({ type: 'edge', x: p.x, y: p.y, z: p.z });
     } else if (surf.kind === 'water') {
       this.#splash();
       this.#startFly(3, 2.5);
@@ -400,6 +410,7 @@ export class Gus {
     this.wings.advance(dt, a.freq);
     this.wings.setStroke(a.amp, a.offset);
     if (this.vy <= 0 && p.y <= surf.y + 0.01) {
+      if (surf.kind === 'water' && !this.noFloat) { p.y = surf.y; this.#floatDown(); return; }   // #66: a hop onto the water: afloat
       if (surf.kind === 'water') {
         // never into the water and never into flight: a splash and back where he hopped from
         this.#splash();
@@ -611,14 +622,18 @@ export class Gus {
   launch(vy = 3.2, speed = 4.5) { this.#startFly(vy, speed); }
 
   /** Batch-3 (#1, review): a touch on the water that floats him: a tapped Land, or a near-stall; never with noFloat. */
-  #gentle(landing) { return !this.noFloat && (landing || (this.speed <= FLOAT.speed && this.vy > -FLOAT.sink)); }
+  // #66: every arrival on the water floats him now (it was only a tapped Land or a touch under FLOAT.speed; anything faster
+  // splash-bounced him back into the air, so players only ever saw him skip). The Rhoda fight (noFloat) still bounces.
+  #gentle() { return !this.noFloat; }
 
   /** Batch-3 (#1): settle on the water (walk mode, floating). Not a 'land' event: nothing that waits for a landing counts it. */
   #floatDown() {
+    const hard = this.speed > FLOAT.speed || this.vy < -FLOAT.sink;   // #66: a fast arrival splashes as it settles
     this.#land('walk', null);
     this.floating = true;
     this.events.pop();
     const p = this.root.position;
+    if (hard) this.#splash();
     this.events.push({ type: 'float', x: p.x, y: p.y, z: p.z });
   }
 
