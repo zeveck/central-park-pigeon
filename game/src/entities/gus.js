@@ -634,7 +634,7 @@ export class Gus {
     this.events.pop();
     const p = this.root.position;
     if (hard) this.#splash();
-    this.events.push({ type: 'float', x: p.x, y: p.y, z: p.z });
+    this.events.push({ type: 'float', x: p.x, y: p.y, z: p.z, hard });
   }
 
   #splash() { const p = this.root.position; this.events.push({ type: 'splash', x: p.x, y: p.y, z: p.z }); }

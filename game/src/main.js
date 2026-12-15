@@ -593,6 +593,7 @@ import { FLOCK_FLY } from './entities/gus-rig.js';
 import { Flock, VISIBLE_MAX } from './entities/flock.js';
 import { Wingbeat } from './anim/wingbeat.js';
 import { Particles } from './fx/particles.js';
+import { Ripples } from './fx/ripples.js';
 import { TouchControls } from './ui/touch.js';
 import { installDebug } from './debug.js';
 // milestone 2
@@ -914,6 +915,9 @@ async function boot() {
   for (const s of city.stacks) particles.addEmitter({ x: s.x, y: s.y + 0.1, z: s.z, rate: 7, spread: 0.4 });
   for (const g of grates) particles.addEmitter({ x: g.x, y: g.y + 0.05, z: g.z, rate: 2.5, spread: 1.2 });
   world.add(particles.points);
+  const ripples = new Ripples();   // after #66: rings on the water (Gus, and the ducks and geese near the camera); looks only
+  world.add(ripples.mesh);
+  G.ripples = ripples;
 
   const worldApi = {
     collision,
@@ -1142,6 +1146,16 @@ async function boot() {
     props.userData.update(dataCam);
     streamer.update(gus.position, dataCam.position);
     particles.update(dt, gus.position);
+    // after #66: afloat, a ring each paddle stroke a little behind him (a soft wake when he moves), now and then when still
+    if (gus.floating && gus.mode === 'walk') {
+      G.gusRipT = (G.gusRipT ?? 0) - dt;
+      if (G.gusRipT <= 0) {
+        const moving = gus.speed > 0.2, b = moving ? 0.14 : 0;
+        ripples.add(gus.position.x - Math.sin(gus.yaw) * b, gus.position.y, gus.position.z - Math.cos(gus.yaw) * b, moving ? 0.55 : 0.4, moving ? 1.5 : 2.2, moving ? 0.5 : 0.35);
+        G.gusRipT = moving ? 0.42 : 1.6;
+      }
+    } else G.gusRipT = 0;
+    ripples.update(dt);
     const P = G.profile ? (G.prof = G.prof || {}) : null;
     const t0 = P ? performance.now() : 0;
     G.items.update(dt);
@@ -1195,9 +1209,9 @@ async function boot() {
     if (gus.mode === 'walk' && gus.speed > 0.3) { footT -= dt * gus.speed; if (footT <= 0) { audio.play('footstep', { at: p, vol: 0.25 }); footT = 0.22; } }
     for (const e of gus.takeEvents()) {
       if (e.type === 'leaves') { particles.leafBurst(e.x, e.y, e.z); audio.play('leaves-crunch', { at: e, vol: 0.6 }); }
-      else if (e.type === 'splash') { particles.splash(e.x, e.y, e.z); audio.play('splash-hop', { at: e }); }
-      else if (e.type === 'edge') { particles.splash(e.x, e.y, e.z, 6); audio.play('splash-hop', { at: e, vol: 0.35 }); }   // Batch-3 (#1): the water's edge stops him
-      else if (e.type === 'float') { particles.splash(e.x, e.y, e.z, 14); audio.play('splash-hop', { at: e, vol: 0.7 }); }   // Batch-3 (#1): he settles on the water
+      else if (e.type === 'splash') { particles.splash(e.x, e.y, e.z); audio.play('splash-hop', { at: e }); const w = collision.waterAt(e.x, e.z); if (w) ripples.add(e.x, w.level, e.z, 0.8, 1.6, 0.6); }
+      else if (e.type === 'edge') { particles.splash(e.x, e.y, e.z, 6); audio.play('splash-hop', { at: e, vol: 0.35 }); ripples.add(e.x, e.y, e.z, 0.5, 1.3, 0.5); }   // Batch-3 (#1): the water's edge stops him
+      else if (e.type === 'float') { particles.splash(e.x, e.y, e.z, 14); audio.play('splash-hop', { at: e, vol: 0.7 }); ripples.settle(e.x, e.y, e.z, e.hard); }   // Batch-3 (#1): he settles on the water
       else if (e.type === 'boost') { audio.play('whoosh', { at: p, rate: 1.1 }); if (gus.input === input) learnHint('boost'); }
       else if (e.type === 'bump') { audio.synth('tick'); G.rumble(0.2, 0.1, 80); }
       else if (e.type === 'ceiling') { particles.burst('feathers', e.x, e.y + 0.2, e.z, 4); if (!G.saidCeiling) { G.saidCeiling = true; G.toast('Oof. Too heavy to go higher.'); } }   // fun pass (P10)
@@ -1918,6 +1932,7 @@ async function boot() {
   // milestone 3a: every mod's hidden meshes (clue tells, doors, vehicles, fights, rings, collectibles) compile now too
   const warm = [];
   for (const m of G.mods) m.group?.traverse((o) => { if (!o.visible) { o.visible = true; warm.push(o); } });
+  if (!G.ripples.mesh.visible) { G.ripples.mesh.visible = true; warm.push(G.ripples.mesh); }   // after #66: its shader compiles at boot, not at the first splash
   syncCameras();
   terrain.updateLod(dataCam.position);
   // Boot fix: compileAsync (KHR_parallel_shader_compile) instead of compile(), and every GPU step waited for with a fence
