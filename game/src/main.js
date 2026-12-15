@@ -1413,9 +1413,8 @@ async function boot() {
   G.scarfPortraits = SCARF_PORTRAITS;
   /** Fun pass: Gus's portrait (HUD, dialogue) wears the scarf he's wearing (assets/portraits/gus-<scarf>.webp; gus.webp is the orange). */
   G.gusPortrait = () => {
-    // #59: Dove out: her portrait (one for now; per-scarf portraits of her are a later step)
-    if (G.state?.player === 'dove') return 'dove';
-    const p = G.state?.scarf && G.state.scarf !== 'slice-orange' && SCARF_PORTRAITS.has(G.state.scarf) ? 'gus-' + G.state.scarf : 'gus';
+    if (G.state?.player === 'dove') return G.birdPortrait('dove', { scarf: G.state.scarf, hat: G.state.hat });   // #59: Dove out, in her scarf and hat
+    const p = G.state?.scarf && G.state.scarf !== 'slice-orange' && (SCARF_PORTRAITS.has(G.state.scarf) || G.state.scarf === 'rose-mohair') ? 'gus-' + G.state.scarf : 'gus';
     return G.state?.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;   // #57: and the Santa hat when he wears it
   };
   /** #59: who's out: 'Gus' or 'Dove'. */
