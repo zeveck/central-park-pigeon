@@ -103,7 +103,7 @@ export function boardScreen(G) {
         ${cards.filter((s) => open.includes(s.id)).map((s) => card(s.id, false)).join('')}
         ${cards.filter((s) => done.includes(s.id)).map((s) => card(s.id, true)).join('')}</div>`);
     }
-    if (!html.length) html.push(`<div class="lane"><div class="lh"><div class="t">${icon('board')}<span>Nothing pinned yet</span></div><div class="g">Schemes show up here as Gus gets ideas. Look around the Pond.</div></div></div>`);
+    if (!html.length) html.push(`<div class="lane"><div class="lh"><div class="t">${icon('board')}<span>Nothing pinned yet</span></div><div class="g">Schemes show up here as {Gus} gets ideas. Look around the Pond.</div></div></div>`);
     lanes.innerHTML = html.join('');
     eldersOut.textContent = '';
     G.menus.refreshHints();

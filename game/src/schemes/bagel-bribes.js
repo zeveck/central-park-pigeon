@@ -34,7 +34,7 @@ export function installBagelBribes(G) {
     const g = G.gus.position;
     if (G.gus.mode === 'fly' && g.y - G.terrain.heightAt(g.x, g.z) > 1.5) {
       const pu = (st().phaseUsed ||= {});
-      if (!pu['bagel.air']) { pu['bagel.air'] = true; G.toast('Land first, Gus. Critters don\'t look up.', { seconds: 4 }); }
+      if (!pu['bagel.air']) { pu['bagel.air'] = true; G.toast('Land first, {Gus}. Critters don\'t look up.', { seconds: 4 }); }
     }
   });
 

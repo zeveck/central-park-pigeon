@@ -114,7 +114,7 @@ export function installSayCheese(G) {
   let refusals = 0;
   G.items.guards.push((it, peek) => {
     if (it.id !== 'camera' || !onStep(G, 'say-cheese', 1) || flags()['photo.distracted']) return null;
-    if (!peek) say(['Hey! That\'s my OLD camera, buddy. Shoo.', 'Nope. Mine. Go be in somebody else\'s picture.'][refusals++ % 2], 2.8);
+    if (!peek) say(['Hey! That\'s my OLD camera, {@buddy|miss}. Shoo.', 'Nope. Mine. Go be in somebody else\'s picture.'][refusals++ % 2], 2.8);
     return 'She\'s watching her camera. Get in her shot, or give her a Coo.';
   });
 
@@ -139,7 +139,7 @@ export function installSayCheese(G) {
     T.mood = 'laugh'; T.moodT = 0; T.flashT = 0.25;
     G.audio.play('camera-shutter', { at: touristAt(), vol: 0.8 });
     play('wave');
-    say(how === 'coo' ? 'Huh? Who said that? …Oh! A pigeon! Hold still, little guy!' : 'Ha! A pigeon right in my shot! That\'s a keeper!', 3.2);
+    say(how === 'coo' ? 'Huh? Who said that? …Oh! A pigeon! Hold still, {@little guy|little lady}!' : 'Ha! A pigeon right in my shot! That\'s a keeper!', 3.2);
     // review: the hint is in his own bubble, and the toast waits until both bubbles are gone (toasts drew over them)
     G.later(3.4, () => say('Wait right there! I need my good lens. Nobody touch my old camera on the ledge!', 3.4));
     G.later(7.0, () => { if (onStep(G, 'say-cheese', 1)) G.toast('She\'s gone in for her lens. Peck the old camera on the ledge.', { seconds: 5 }); });

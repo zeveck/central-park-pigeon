@@ -648,6 +648,7 @@ import { installSpikesFeuds } from './schemes/spikes-feuds.js';
 import { installFinale } from './finale/finale.js';
 import { SCHEME, NAP_CLEARS } from './data/schemes.js';
 import { PHASE_LABEL, CHARACTERS } from './data/crews.js';
+import { fill, setBirdSource } from './data/bird.js';
 import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
 import { Santa } from './systems/santa.js';   // #57
@@ -1419,6 +1420,19 @@ async function boot() {
   };
   /** #59: who's out: 'Gus' or 'Dove'. */
   G.playerName = (id = G.state?.player) => (id === 'dove' ? 'Dove' : 'Gus');
+  /** #59: shown text says {Gus} {he} {his} … (data/bird.js). The dialogue box, toasts and bubbles resolve them as they go; this
+   *  net resolves any other page text (the Board, goal card, postcards, roster, map, help) the moment it is written, so a
+   *  token never shows raw. */
+  setBirdSource(() => G.state?.player);
+  if (typeof MutationObserver !== 'undefined') {
+    const fixText = (t) => { const v = fill(t.nodeValue); if (v !== t.nodeValue) t.nodeValue = v; };
+    const fixNode = (n) => {
+      if (n.nodeType === 3) fixText(n);
+      else if (n.nodeType === 1 && n.textContent.includes('{')) { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) fixText(t); }
+    };
+    new MutationObserver((list) => { for (const m of list) { if (m.type === 'characterData') fixText(m.target); else for (const n of m.addedNodes) fixNode(n); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
   /** #59: can this scarf be worn? (Ledger's stash and the Choir's and others' gifts as the save has them; Dove's own rose
    *  mohair once she's lent; the Knit Knack scarf when this save has one.) */
   G.scarfOwned = (id) => G.state.scarves.includes(id) || (id === 'rose-mohair' && !!G.state.doveLent) || (id === 'knit-knack' && !!G.crossover?.textureFor());

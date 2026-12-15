@@ -3,6 +3,8 @@
 // and crowd barks. Each follows a point in the world (game coordinates) and
 // fades with distance. Timers run on the game clock.
 
+import { fill } from '../data/bird.js';
+
 export class Bubbles {
   constructor() {
     this.el = document.createElement('div');
@@ -15,6 +17,7 @@ export class Bubbles {
   /** opts: { kind: 'speech'|'thought'|'clue', at: {x,y,z} | () => {x,y,z}, ttl: s (0 = until removed), range } */
   add(text, { id = null, kind = 'speech', at, ttl = 2.5, range = 45, html = null } = {}) {
     id = id || 'b' + ++this.seq;
+    text = fill(text); if (html) html = fill(html);   // #59
     let b = this.list.get(id);
     if (!b) {
       const el = document.createElement('div');

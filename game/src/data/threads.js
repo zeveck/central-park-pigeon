@@ -7,13 +7,13 @@ export const THREADS = [
     id: 'sign', name: 'The Sign War', goal: 'Make the park feed the birds, for good.', icon: 'sign',
     meter: { label: 'Bread Power', max: 30, of: 'breadPower', extra: { label: 'carts', max: 3, of: 'carts' } },
     antagonist: { name: 'the rangers', portrait: 'ranger', line: 'The rangers fix every sign you flip. Unless their carts stop running.' },
-    reward: 'A "FEED THE BIRDS" sash for Gus; the finale\'s bread rain doubles',
+    reward: 'A "FEED THE BIRDS" sash for {Gus}; the finale\'s bread rain doubles',
   },
   {
     id: 'slice', name: 'The Slice Run', goal: 'Get pizza flowing into the park.', icon: 'slice',
     meter: { label: 'Slice Lines', max: 3, of: 'lines' },
     antagonist: { name: 'Vinnie the hot dog man', portrait: 'vinnie', line: 'Vinnie sells hot dogs on the Mall. He does NOT like pizza.' },
-    reward: 'Every Slice Line gives two slices a phase; a pizza-box backpack for Gus',
+    reward: 'Every Slice Line gives two slices a phase; a pizza-box backpack for {Gus}',
   },
   {
     id: 'spikes', name: 'Spikes', goal: 'Run the Spike Man out of the park.', icon: 'spike',

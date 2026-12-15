@@ -32,6 +32,6 @@ export function installTruceCatsRats(G) {
       // before, the camera cut to an empty rock while everyone stayed at the kerb
       { do: () => { disperse(G, list.filter((c) => c && !['queenie', 'sue'].includes(c.id))); } },
     ], () => truceScene(G, 'catsrats-rock', { a: 'queenie', b: 'sue', caption: 'Cats & rats',   // (from onDone, like dogs-squirrels: no camera cut between)
-      after: [L('express', 'Slice Relay\'s open, Gus! Any grate, once a phase: a hot one pops right up. And the cats send slices to the Meer now.')] }, done));
+      after: [L('express', 'Slice Relay\'s open, {Gus}! Any grate, once a phase: a hot one pops right up. And the cats send slices to the Meer now.')] }, done));
   });
 }

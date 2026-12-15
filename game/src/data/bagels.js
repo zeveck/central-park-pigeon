@@ -105,11 +105,11 @@ export const RIDDLE = 'Mama Mask wants: "Little seeds, like sand. Just the one k
 export const BAGEL_EAT = {
   socket: 'Mama\'s leftovers? Don\'t mind if I do.',
   ringo: 'Fuel! Thanks, boss.',
-  rats: ['A whole bagel? That\'s a week of crust, Gus.', 'Bagel! You\'re a pal.'],
+  rats: ['A whole bagel? That\'s a week of crust, {Gus}.', 'Bagel! You\'re a pal.'],
   raccoons: ['A jumbo! Into the drain kitchen.', 'Mmf. Union thanks ya.'],
   biscuit: ['BAGEL! Best day EVER!', 'For ME? Gone. All gone.'],
   dog: ['The dog wolfs the bagel down. Tail going like a propeller.'],
-  person: ['Ooh, a bagel! Thanks, little guy.', 'A bagel? Well, don\'t mind if I do.'],
+  person: ['Ooh, a bagel! Thanks, {@little guy|little lady}.', 'A bagel? Well, don\'t mind if I do.'],
 };
 
 // ------------------------------------------------------------------ #45: what each crew says when a bagel lands near it
@@ -117,18 +117,18 @@ export const BAGEL_EAT = {
 // groups), 'sit' (the cats sit on it), 'refuse' (it stays live; they still talk). Voice clips: bribe-<crew>-<key>
 // (excited, thanks, lead, tip, hint1, hint2 = LEAD_HINTS lines 1 and 2; refuse; closer).
 export const BRIBES = {
-  squirrels: { react: 'scamper', sound: 'squirrel-chatter', excited: 'Is that… a BAGEL?! Dibs! DIBS!', thanks: 'A bagel! For ME? You\'re the best, Gus!', lead: 'You know where Hazel is. Here\'s what you DON\'T know:', tip: 'Hazel lost her caches. Three of \'em, on Sheep Meadow. She can\'t find a THING.' },
-  ducks: { react: 'refuse', sound: 'duck-quack-mallard', excited: 'BREAD? Do you KNOW what bread does to a duck?!', thanks: 'Still bread, Gus. Still NO. Thank you, sailor.', lead: 'Still no. But since you asked:', tip: 'The Commodore\'s mad for peas. The picnickers south of the Boathouse have a tub.' },
+  squirrels: { react: 'scamper', sound: 'squirrel-chatter', excited: 'Is that… a BAGEL?! Dibs! DIBS!', thanks: 'A bagel! For ME? You\'re the best, {Gus}!', lead: 'You know where Hazel is. Here\'s what you DON\'T know:', tip: 'Hazel lost her caches. Three of \'em, on Sheep Meadow. She can\'t find a THING.' },
+  ducks: { react: 'refuse', sound: 'duck-quack-mallard', excited: 'BREAD? Do you KNOW what bread does to a duck?!', thanks: 'Still bread, {Gus}. Still NO. Thank you, sailor.', lead: 'Still no. But since you asked:', tip: 'The Commodore\'s mad for peas. The picnickers south of the Boathouse have a tub.' },
   crows: { react: 'scamper', sound: 'crow-caw', excited: 'A bagel. Not shiny. Still taking it.', thanks: 'Noted in the book. Much obliged.', lead: 'Already paid you, pigeon. Here\'s interest:', tip: 'Vesper trades in shinies. Bring her three and she\'ll talk business.' },
   raccoons: { react: 'scamper', sound: 'raccoon-chitter', excited: 'Is that a JUMBO? From 110th? Ohhh, ya shouldn\'t have.', thanks: 'Union thanks ya, boss. Mmf.', lead: 'I told ya where. Now here\'s what:', tip: 'Rigby\'s lost his good wrench. The stagehand at the Delacorte\'s got one. Just sayin\'.' },
   rats: { react: 'scamper', sound: 'rat-squeak', excited: 'A WHOLE bagel?! That\'s a week of crust!', thanks: 'Ya spoil us, pal.', lead: 'Ya know where Sue is. Here\'s the inside track:', tip: 'Sue wants a slice. HOT. The tourist by the $1 joint never finishes his.' },
   turtles: { react: 'spot', slow: true, sound: null, excited: 'A… bagel… for… me…? How… kind…', thanks: 'Thank… you… young… one…', lead: 'We… told you… where… But…', tip: 'Something\'s… under the water… by our rock… Look… down…' },
-  choir: { react: 'eat', sound: 'coo', excited: 'A BAGEL! Bravo! Bravissimo!', thanks: 'Grazie, Gus! Mi-mi-MMF!', lead: 'You know the stage, darling. Now the plot:', tip: 'The Maestro needs a CROWD. Flip the signs on their way to the Terrace!' },
-  racers: { react: 'eat', fast: true, sound: 'coo', excited: 'Carbs! CARB-LOADING! Yes!', thanks: 'Fuel for lap four! Thanks, Gus!', lead: 'You know where Coach is! Here\'s the play:', tip: 'Coach respects a winner. Beat us round the Reservoir. Bet you can\'t!' },
+  choir: { react: 'eat', sound: 'coo', excited: 'A BAGEL! Bravo! Bravissimo!', thanks: 'Grazie, {Gus}! Mi-mi-MMF!', lead: 'You know the stage, darling. Now the plot:', tip: 'The Maestro needs a CROWD. Flip the signs on their way to the Terrace!' },
+  racers: { react: 'eat', fast: true, sound: 'coo', excited: 'Carbs! CARB-LOADING! Yes!', thanks: 'Fuel for lap four! Thanks, {Gus}!', lead: 'You know where Coach is! Here\'s the play:', tip: 'Coach respects a winner. Beat us round the Reservoir. Bet you can\'t!' },
   meermob: { react: 'eat', sound: 'coo', excited: 'A bagel? For the Mob? …Respect.', thanks: 'You\'re good people, kid.', lead: 'Ya know the place. Here\'s the etiquette:', tip: 'Big Sal likes an entrance. Fly in through the Blockhouse gap. With STYLE.' },
   biscuit: { react: 'scamper', sound: 'dog-happy-bark', excited: 'BAGEL! BAGEL! Is it for ME? It\'s for ME!', thanks: 'Best friend! Best BAGEL!', lead: 'You KNOW where! But GUESS WHAT:', tip: 'Biscuit\'s BALL went in the LAKE! He\'s SO sad! The LAKE!' },
   cats: { react: 'sit', sound: 'cat-meow', soundRate: 0.8, excited: 'A bagel. Warm. …I\'m going to sit on it.', thanks: 'Tribute accepted, sugar.', lead: 'You know where Queenie sits. Here\'s what she likes:', tip: 'Queenie takes her slice with anchovies. From 72nd. Hot. Don\'t ask why.' },
-  horses: { react: 'spot', reach: 2.5, sound: 'horse-whinny', excited: 'Now THAT\'S a herbivore\'s breakfast, sugar.', thanks: 'Why, thank you, little fella.', lead: 'You know where we stand, sugar. Here\'s our trouble:', tip: 'Somebody\'s hogging our trough. Prickett. Move him and Clementine\'s all ears.', closer: 'Closer, sugar. I\'m in harness.' },
+  horses: { react: 'spot', reach: 2.5, sound: 'horse-whinny', excited: 'Now THAT\'S a herbivore\'s breakfast, sugar.', thanks: 'Why, thank you, {@little fella|little lady}.', lead: 'You know where we stand, sugar. Here\'s our trouble:', tip: 'Somebody\'s hogging our trough. Prickett. Move him and Clementine\'s all ears.', closer: 'Closer, sugar. I\'m in harness.' },
   songbirds: { react: 'spot', mob: 3, sound: 'songbird-chatter', excited: 'BAGEL! Not a crumb! A WHOLE ONE!', thanks: 'Tweet-tweet! That\'s my thank-you sound.', lead: 'You know where Mimi is! But LISTEN:', tip: 'Spikes on the museum ledge! Mimi can\'t even SIT! Get \'em off!' },
   geese: { react: 'spot', sound: 'goose-honk', excited: 'HONK! BREAD! Finally, some RESPECT!', thanks: 'HONK. Thank you. HONK.', lead: 'HONK! YOU KNOW WHERE! HONK! BUT:', tip: 'Gertrude wants a LAWN. A whole LAWN. Geese ONLY. HONK.' },
   strix: { react: 'refuse', noHint: true, sound: 'owl-hoot', refuse: 'Who brings an OWL a bagel? Do your reading.', tip: 'The Professor can\'t see a THING without her spectacles. The Exchange oak sells everything.' },

@@ -13,7 +13,7 @@ export function creditsHtml({ roll = false } = {}) {
   return `
 ${roll ? '<h1>Central Park Pigeon</h1>\n<p class="big">Feed the Birds</p>' : ''}
 <h2>A game by</h2><p class="big">${CREDIT_NAME}</p>
-<h2>Starring</h2><p>Gus, a pigeon with a plan</p><p>and the Mecha-Pigeon (one hot dog cart, two drainpipes, two sails, a traffic cone, two hubcaps, a megaphone, a rowboat battery and a lot of spike strips)</p>
+<h2>Starring</h2><p>{Gus}, a pigeon with a plan</p><p>and the Mecha-Pigeon (one hot dog cart, two drainpipes, two sails, a traffic cone, two hubcaps, a megaphone, a rowboat battery and a lot of spike strips)</p>
 <h2>The crews</h2>
 <div class="crewlist">${Object.values(CREW).map((c) => `<p class="crew">${c.name}</p>`).join('')}</div>
 <p class="small">and every squirrel, rat, cat, crow, duck, goose, dog, horse, turtle, songbird and stray in the park</p>

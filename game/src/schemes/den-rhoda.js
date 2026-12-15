@@ -41,7 +41,7 @@ export function installDenRhoda(G) {
       { say: [
         L('rhoda', 'Home. No bolts, no spikes. Hm.'),
         L('rex', 'Did you see that landing? Rhoda didn\'t. Tell her.'),
-        L('rhoda', 'I don\'t forget a favour, snack. Pigeon. Gus. Need something lifted? I LIFT.', 'rhoda-join'),
+        L('rhoda', 'I don\'t forget a favour, snack. Pigeon. {Gus}. Need something lifted? I LIFT.', 'rhoda-join'),
         L('pip', 'And I\'ll stop practising over the Meer. Mostly. A little.'),
       ] },
       { follow: true },

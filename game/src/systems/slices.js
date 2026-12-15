@@ -114,7 +114,7 @@ export class Slices {
     const g = GRATES.find((q) => Math.hypot(q.x - c.x, q.z - c.z) < 5 || Math.hypot(q.x - G.gus.position.x, q.z - G.gus.position.z) < 4);
     if (!g) return false;
     if (!st.flags['truce-cats-rats']) return false;
-    if (this.#used('relay')) { G.say([{ who: 'express', text: 'One a phase, Gus. The ovens got feelings.' }]); return true; }
+    if (this.#used('relay')) { G.say([{ who: 'express', text: 'One a phase, {Gus}. The ovens got feelings.' }]); return true; }
     this.#use('relay');
     G.audio.play('grate-whoosh', { at: g });
     G.later(1.0, () => {

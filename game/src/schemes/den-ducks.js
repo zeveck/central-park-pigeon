@@ -23,7 +23,7 @@ export function installDenDucks(G) {
     L('puddles', 'Commodore Puddles, Lake Mallards. You\'re the sign-flipping pigeon the whole Lake is quacking about.'),
     L('puddles', 'If you\'ve come with BREAD, turn your tail feathers around. Do you KNOW what bread does to a duck?'),
     L('mrspuddles', 'Peas, dear. We like peas. The Boathouse picnickers bring a whole tub every Afternoon… and never share a single one.'),
-    L('ensign', '*salutes the sign* *salutes Gus* *salutes a passing leaf*'),
+    L('ensign', '*salutes the sign* *salutes {Gus}* *salutes a passing leaf*'),
   ], done));
 
   // the picnic table (visual; it's out with the picnic, Afternoons)
@@ -91,7 +91,7 @@ export function installDenDucks(G) {
     const g = G.gus.position, dist = Math.hypot(g.x - d.x, g.z - d.z);
     if (!peasSeen && dist < 18) {
       peasSeen = true;
-      bubbleOver(G, 'puddles', 'PEAS? Are those PEAS? Bring them here, Gus! Peck me!', 4);
+      bubbleOver(G, 'puddles', 'PEAS? Are those PEAS? Bring them here, {Gus}! Peck me!', 4);
       G.later(0.7, () => bubbleOver(G, 'mrspuddles', 'Oh, PEAS, dear!', 3));
       G.audio.play('duck-quack-mallard', { at: d });
     } else if (peasSeen && dist > 40) peasSeen = false;
@@ -124,9 +124,9 @@ export function installDenDucks(G) {
     extra: () => G.later(0.8, () => { const b = G.chars.find('bubbles'); if (b) { G.chars.animate(b, 'dive', 1.4); G.particles.splash(b.x, b.y, b.z, 14); } }),
     lines: [
       L('puddles', 'PEAS. Fresh from the Boathouse. Mallards, attention!'),
-      L('bubbles', 'Watch this, Gus! A celebration dive! …Did you SEE that? Did you see it?'),
+      L('bubbles', 'Watch this, {Gus}! A celebration dive! …Did you SEE that? Did you see it?'),
       L('mrspuddles', 'You\'ll do, dear. When something\'s under the water, call us.'),
-      L('puddles', 'The Lake Mallards stand ready. Bubble rings, Gus: that\'s our department.', 'puddles-join'),
+      L('puddles', 'The Lake Mallards stand ready. Bubble rings, {Gus}: that\'s our department.', 'puddles-join'),
     ],
   }, done));
   mechaLine(G, 'puddles', 'ducks', 'A giant iron pigeon in the Ramble? Hmph. As long as it doesn\'t eat bread.');

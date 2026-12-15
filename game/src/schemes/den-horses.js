@@ -46,7 +46,7 @@ export function installDenHorses(G) {
     if (!onStep(G, 'den-horses', 2)) return;
     if (e.ally === 'songbirds') {
       const chip = G.chars.find('chip');
-      if (chip) { chip.script = true; G.chars.arrive(chip, { x: e.x + 0.9, z: e.z - 0.6, y: G.surfaceY(e.x + 0.9, e.z - 0.6, G.gus.position.y + 1) }, 'flutter', 3); G.later(3.4, () => { bubbleOver(G, chip, 'Watch this one, Gus. My favourite.', 2.6); chip.script = false; }); }
+      if (chip) { chip.script = true; G.chars.arrive(chip, { x: e.x + 0.9, z: e.z - 0.6, y: G.surfaceY(e.x + 0.9, e.z - 0.6, G.gus.position.y + 1) }, 'flutter', 3); G.later(3.4, () => { bubbleOver(G, chip, 'Watch this one, {Gus}. My favourite.', 2.6); chip.script = false; }); }
     }
   });
   E.registerScript('horses.vanOff', (ctx, done) => {

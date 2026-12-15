@@ -226,7 +226,7 @@ export class Fights {
       G.say([{ who: 'biscuit', text: 'Best friends! Best friends FOREVER! You found my BALL!', voice: 'biscuit-join' }]);   // #43: the join bark, with its words
     } else if (name === 'strix') {
       G.items.take();
-      G.say([{ who: 'strix', text: 'Very well. Class is in session, Gus. My spectacles! I barely heard you.', voice: 'strix-join' }]);   // #43
+      G.say([{ who: 'strix', text: 'Very well. Class is in session, {Gus}. My spectacles! I barely heard you.', voice: 'strix-join' }]);   // #43
     } else if (name === 'vinnie') {
       G.chars.animate(f.rig, 'cheer', 2);
       G.audio.play('rig-start', { at: f.rig });

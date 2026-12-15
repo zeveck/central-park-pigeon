@@ -10,7 +10,7 @@ export const TALK_SF = {
     jay: [['I heckle the crows. They heckle me back. It\'s a whole thing.', 'Want to hear my car chirp? Mimi says it\'s "derivative".']],
     ruby: [['"Now is the winter of our discontent." …It\'s Morning, actually. Still.', 'Mimi steals all the good sounds. I steal all the good LINES.']],
     chip: [['Mimi taught me the phone ring. Works on everybody. Watch a man pat every pocket he owns.', 'Someday I want the cab horn. Mimi says I\'m not ready. I\'m READY.']],
-    sprint: [['I\'d race you, but it wouldn\'t be fair. On you.', 'Draft, Gus. Fly with your flock and you go TWICE as long. Coach\'s secret. Don\'t tell Coach I told you.']],
+    sprint: [['I\'d race you, but it wouldn\'t be fair. On you.', 'Draft, {Gus}. Fly with your flock and you go TWICE as long. Coach\'s secret. Don\'t tell Coach I told you.']],
     lapcount: [['I time everything. Your landing just now? Two point one seconds. Sloppy.', 'The wheeled division\'s posted time is soft, between you and me. Coach is generous with wheels.']],
     wheezy: [['Pace… me… round… the Reservoir… someday?', 'Coach says… I have… potential. Slowly.']],
     duke: [['A van on a trough is a violation. Section four. I looked it up.', 'The officer\'s on his break. Fourteen years, one break. By the book.']],

@@ -20,7 +20,7 @@ export function installPartLegs(G) {
     G.later(0.4, () => G.say([
       L('hazel', 'Two drainpipes! On a DOG lawn! And not one dog chased us!'),
       L('biscuit', 'We GUARDED. Did you see us guard? We were very good at it.'),
-      L('pretzel', 'Huge, though. Right by the road. The horses could pull those, Gus.'),
+      L('pretzel', 'Huge, though. Right by the road. The horses could pull those, {Gus}.'),
     ], done));
   });
   // the dogs stand guard while the squirrels dig (the truce combo), and Big Ben hauls

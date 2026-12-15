@@ -766,7 +766,7 @@ export const CLUES = [
   // (fix-25: moved 1.4 m east onto the open cream rim: at -131.6 it sat inside the corner turret's cone, which collides now)
   { id: 'shiny-cpw72', type: 'glint', x: -130.2, z: 276, on: 'roof', item: 'shiny', active: { scheme: 'den-crows', step: 2, not: ['shiny.cpw72'] }, does: { flags: ['shiny.cpw72'] } },
   { id: 'shiny-ramble-plume', type: 'dig', x: -4, z: 352, icon: 'squirrels', active: { scheme: 'den-crows', step: 2, not: ['shiny.plume'] }, does: { item: 'shiny', at: 'ally', flags: ['shiny.plume'] } },
-  { id: 'shiny-lake', type: 'dive', x: -10, z: 305, on: 'water:lake', icon: 'ducks', active: { scheme: 'den-crows', step: 2, not: ['shiny.lake'] }, does: { item: 'shiny', at: 'ally', flags: ['shiny.lake'], say: [{ who: 'bubbles', text: 'Watch THIS, Gus! Triple tuck!' }] } },
+  { id: 'shiny-lake', type: 'dive', x: -10, z: 305, on: 'water:lake', icon: 'ducks', active: { scheme: 'den-crows', step: 2, not: ['shiny.lake'] }, does: { item: 'shiny', at: 'ally', flags: ['shiny.lake'], say: [{ who: 'bubbles', text: 'Watch THIS, {Gus}! Triple tuck!' }] } },
   // den-biscuit: his ball, out in the Lake's east arm
   // fix-40: the duck swims it back and hands it straight to Gus (it used to be put down beside him: on the water, so the item
   // keeper moved it, onto the Boathouse roof)
@@ -781,7 +781,7 @@ export const CLUES = [
   { id: 'shiny-flagpole', type: 'glint', x: 78, z: -31.5, on: 'roof', item: 'shiny', active: { scheme: 'gear-sunglasses', step: 1 } },
   // part-wings: the first sunk sailboat (the second is under the spout, where ducks won't dive)
   { id: 'sail-1', type: 'dive', x: 72, z: 305, on: 'water:conservatory', active: { scheme: 'part-wings', step: 1, not: ['wings.sail1'] }, does: { item: 'sail', at: 'ally', flags: ['wings.sail1'] } },
-  { id: 'sail-spout', type: 'dive', x: 77, z: 319.5, on: 'water:conservatory', fake: true, active: { scheme: 'part-wings', step: 3 }, refuseLine: { ducks: "That's a SHOWER, Gus. We don't do showers." } },
+  { id: 'sail-spout', type: 'dive', x: 77, z: 319.5, on: 'water:conservatory', fake: true, active: { scheme: 'part-wings', step: 3 }, refuseLine: { ducks: "That's a SHOWER, {Gus}. We don't do showers." } },
   // truce-dogs-squirrels: Old Pecan's 1974 cache on Cherry Hill
   { id: 'pecan-cache', type: 'dig', x: -42, z: 283, active: { scheme: 'truce-dogs-squirrels', step: 2 }, does: { item: 'tennis-sack', at: 'ally', say: [{ who: 'pecan', text: 'Nineteen seventy-four! I KNEW it was here!' }] } },
   // part-legs: Night Eyes marks two pipe spots on the Great Lawn's north edge; squirrels dig them by day
@@ -806,7 +806,7 @@ export const CLUES = [
   // part-talons (3b): Prickett's steel shed door. The horses can try (BONK), but nothing with paws opens that
   { id: 'rink-shed-steel', type: 'stuck', x: 62, z: 103.3, perPhase: true, talents: ['kick'], active: { flags: ['part-talons.s1'], not: ['rink.launched'] }, does: { say: [{ who: 'clementine', text: 'BONK. …That\'s steel, kid. I\'d need a running start.' }] } },
   { id: 'garage-door', type: 'stuck', x: 51.7, z: 73.2, active: { scheme: 'part-talons', step: 2, not: ['door.rink-garage'] }, does: { door: 'rink-garage' } },
-  { id: 'zamboni', type: 'rig', x: 51.7, z: 70.5, r: 6, active: { scheme: 'part-talons', step: 2, flags: ['door.rink-garage'] }, needs: { flags: ['union.paid'] }, refuse: 'Mama Mask folds her arms. "Union rules, Gus. One slice first."', does: { rig: 'zamboni' } },
+  { id: 'zamboni', type: 'rig', x: 51.7, z: 70.5, r: 6, active: { scheme: 'part-talons', step: 2, flags: ['door.rink-garage'] }, needs: { flags: ['union.paid'] }, refuse: 'Mama Mask folds her arms. "Union rules, {Gus}. One slice first."', does: { rig: 'zamboni' } },
   // den-racers alt 2: the pedicab by the Reservoir (raccoons, Dusk)
   { id: 'pedicab', type: 'rig', x: 21.2, z: 566.4, r: 6, active: { scheme: 'den-racers', step: 2, phase: 'dusk', not: ['pedicab.rigged'] }, does: { rig: 'pedicab' } },
   // den-rhoda step 3: Walter's propped service door; Tux shows the raccoons the back stairs to the ledge (P4)
@@ -840,7 +840,7 @@ export const BLOCKERS = [
   { id: 'selfie', human: 'selfie', active: { scheme: 'gear-sunglasses', step: 2, not: ['selfie.attention'] },
     // fun pass (P6): a swarm gets the "almost" line; getting IN his shot (the rim behind him) works: src/schemes/gear-sunglasses.js
     swarm: { flock: 6, on: { x: 93, z: -36, r: 4.5 }, refuse: 'Ugh. Pigeons. *turns his back and keeps posing*' },
-    mimic: { refuse: "He's already ON his phone, Gus." }, bully: { refuse: 'Gertrude honks. He films it. "This is going in my STORY."' } },
+    mimic: { refuse: "He's already ON his phone, {Gus}." }, bully: { refuse: 'Gertrude honks. He films it. "This is going in my STORY."' } },
   { id: 'waiter', human: 'waiter', active: { scheme: 'gear-pen', step: 1, not: ['waiter.moved'] }, reveal: { item: 'cufflink', at: 'feet' },
     // fun pass (P8): a flock at the bread basket gets shooed and he stays put; the cats knock the glass (gear-pen.js)
     swarm: { flock: 6, on: { x: -99, z: 151, r: 4 }, refuse: '"Shoo! SHOO!" He flaps a napkin and plants his foot right back down.' },
@@ -866,7 +866,7 @@ export const BLOCKERS = [
 // wanted: drawn on the Wanted board while the human is out.
 export const TRADES = [
   { id: 'sunglasses', human: 'selfie', wants: 'shiny', gives: { gear: 'sunglasses' }, crumbs: 10, attention: 'selfie.attention', notYet: "He won't look up from his selfies, kid.", scheme: 'gear-sunglasses', wanted: 'sunglasses' },
-  { id: 'pen', human: 'artist', wants: 'cufflink', gives: { gear: 'pen' }, crumbs: 10, scheme: 'gear-pen', wanted: 'pen', after: 'The artist dashes off a portrait of Gus in thanks.' },
+  { id: 'pen', human: 'artist', wants: 'cufflink', gives: { gear: 'pen' }, crumbs: 10, scheme: 'gear-pen', wanted: 'pen', after: 'The artist dashes off a portrait of {Gus} in thanks.' },
   { id: 'headlamp', human: 'jogger', wants: 'key', gives: { gear: 'headlamp' }, crumbs: 10, attention: 'jogger.stopped', stoppedOk: true, notYet: 'Joggers never stop, kid. Not for crows.', scheme: 'gear-headlamp', wanted: 'headlamp' },
   { id: 'remote', human: 'rckid', wants: 'shiny', gives: { gear: 'remote' }, crumbs: 10, scheme: 'part-wings', wanted: 'remote' },
   { id: 'wrench', human: 'stagehand', wants: 'earring', gives: { item: 'wrench' }, crumbs: 10, scheme: 'den-raccoons', wanted: 'wrench' },
@@ -933,7 +933,7 @@ export const PRETZELS = [
 export const POSTCARDS = [
   { id: 'carousel', name: 'Carousel', at: { x: -17.6, z: 106.1, r: 6.2 }, phase: 'afternoon', kind: 'ride', secs: 12.5, line: 'Round and round. The organ plays your song.' },
   { id: 'strawberry', name: 'Strawberry Fields', at: { x: -86, z: 276, r: 2.4 }, phase: 'afternoon', kind: 'coo', human: 'busker', line: 'He plays a riff for you. Crumbs land at his feet.' },
-  { id: 'bow-bridge', name: 'Bow Bridge', at: { x: -31.6, z: 312, r: 6 }, phase: 'afternoon', kind: 'perch', flags: ['wedding.cleared'], spike: 'P7', line: '"A dove! Stunning!" (It\'s Gus. Nobody checks.)' },
+  { id: 'bow-bridge', name: 'Bow Bridge', at: { x: -31.6, z: 312, r: 6 }, phase: 'afternoon', kind: 'perch', flags: ['wedding.cleared'], spike: 'P7', line: '"A dove! Stunning!" {@(It\'s Gus. Nobody checks.)|(Forty-one weddings and counting. Nobody checks.)}' },
   { id: 'gapstow', name: 'Gapstow Bridge', at: { x: 61, z: 43.2, r: 2.2 }, phase: 'day', kind: 'coo', human: 'gapstow-selfie', spike: 'P5', line: 'A selfie with the skyline. And a pigeon.' },
   { id: 'chess', name: 'Chess & Checkers House', at: { x: -6.6, z: 64, r: 1.6 }, phase: ['morning', 'afternoon'], kind: 'peck', human: 'chess', line: '"That was MY rook!" "YOU moved it!"' },
   { id: 'sheep-meadow', name: 'Sheep Meadow', at: { x: -46, z: 160, r: 0.8 }, phase: 'afternoon', kind: 'still', secs: 4, towel: true, line: 'Sunbathing. Like the humans. Exactly like the humans.' },

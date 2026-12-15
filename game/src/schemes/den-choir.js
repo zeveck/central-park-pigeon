@@ -25,5 +25,5 @@ export function installDenChoir(G) {
       L('vibrato', 'Magnifico! Now we sing for YOU! And take this megaphone, a gift: every bird in the park will hear you.', 'vibrato-join'),
     ],
   }, done));
-  mechaLine(G, 'vibrato', 'choir', 'Our megaphone, in a mechanical pigeon\'s chest. It is opera, Gus. It is OPERA.');
+  mechaLine(G, 'vibrato', 'choir', 'Our megaphone, in a mechanical pigeon\'s chest. It is opera, {Gus}. It is OPERA.');
 }

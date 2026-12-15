@@ -50,7 +50,7 @@ export class Scarves {
     if (st.flags['falafel.got']) { G.bubbles.add('One per bird, pal.', { at: () => ({ x: man.x, y: (man.y ?? 0) + 2.05, z: man.z }), ttl: 1.8 }); return; }
     st.flags['falafel.got'] = true;
     G.humans.play(man, 'throw', 1.2);
-    G.bubbles.add('Here, little guy.', { at: () => ({ x: man.x, y: (man.y ?? 0) + 2.05, z: man.z }), ttl: 1.8 });
+    G.bubbles.add('Here, {@little guy|little lady}.', { at: () => ({ x: man.x, y: (man.y ?? 0) + 2.05, z: man.z }), ttl: 1.8 });
     const to = { x: g.x + Math.sin(G.gus.yaw) * 0.45, z: g.z + Math.cos(G.gus.yaw) * 0.45 };
     const y1 = G.surfaceY(to.x, to.z, g.y + 0.3), y0 = (man.y ?? 0) + 1.3;
     G.later(0.5, () => {

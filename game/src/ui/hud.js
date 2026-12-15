@@ -11,6 +11,7 @@
 
 import { icon, itemIcon, phaseIcon } from './icons.js';
 import { glyph } from './glyphs.js';
+import { fill } from '../data/bird.js';
 import { THREADS } from '../data/threads.js';
 import { CREW_COUNT } from '../data/crews.js';
 import { ITEM_DEFS } from '../systems/items.js';
@@ -294,6 +295,7 @@ export class Hud {
   }
 
   toast(text, { kind = '', seconds = 2.6, now = false } = {}) {
+    text = fill(text);   // #59
     if (this.toastList.some((t) => t.text === text) || this.toastQueue.some((q) => q.text === text)) return;
     // a scene's own note jumps the queue; a full screen makes room for it
     if (now && this.toastList.length >= 2) this.toastList.shift().el.remove();

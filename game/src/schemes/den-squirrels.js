@@ -5,7 +5,7 @@ import { L, joinScene, mechaLine } from './_ssf-common.js';
 export function installDenSquirrels(G) {
   const E = G.schemes;
   E.registerScript('squirrels.meet', (ctx, done) => G.say([
-    L('hazel', 'Gus! It\'s Gus, right? Gus. I buried three caches on this meadow. Important ones. VERY important.'),
+    L('hazel', '{Gus}! It\'s {Gus}, right? {Gus}. I buried three caches on this meadow. Important ones. VERY important.'),
     L('hazel', 'And now I can\'t… it\'s… you know when a thing is right there and then it isn\'t?'),
     L('nutmeg', 'Three caches, two hundred and twelve acorns. I have the numbers. I do not have the PLACES.'),
     L('hazel', 'You fly, right? From up high you\'d see the dust. Squirrel dust. Unmistakable.'),
@@ -15,7 +15,7 @@ export function installDenSquirrels(G) {
     lines: [
       L('hazel', 'All three! Wait. Did I bury those? I did! I\'m brilliant. YOU\'RE brilliant.'),
       L('nutmeg', 'Two hundred and twelve. Two hundred and thirteen? Recount. Later.'),
-      L('twitch', 'Gus-you\'re-in-we\'re-in-everyone\'s-in-'),
+      L('twitch', '{Gus}-you\'re-in-we\'re-in-everyone\'s-in-'),
       L('hazel', 'Syndicate\'s in! Now where\'d I put my acorn? Dig? Call us.', 'hazel-join'),
     ],
   }, done));

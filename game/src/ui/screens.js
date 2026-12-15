@@ -303,7 +303,7 @@ const CARDS = [
 const TOUCH_CARDS = [
   { title: 'Move and fly', rows: [['Stick', 'Waddle / steer; push to the edge to sprint'], ['Drag', 'Camera: drag on the right half'], ['Flap', 'Hop, take off; hold to climb'], ['Land', 'Land / Dive: tap when low to land, hold to dive'], ['Double-tap Flap', 'Boost in the air']] },
   { title: 'Peck and coo', rows: [['Peck', 'Talk, pick up, give, flip a sign'], ['Coo', 'Tap to gather the flock, hold to swarm'], ['Hold Peck', 'Drop what you carry'], ['Peck', 'Nap (on a perch, when it shows)']] },
-  { title: 'Calling allies', rows: [['Gus', 'Tap his picture (top left): the Ally wheel'], ['Tap', 'Tap an ally on the wheel: Call or Ask'], ['Peck', 'Peck an ally who is here: Ask'], ['Board', 'Board and Map: the top-right buttons'], ['Compass', 'Tap the compass: where to next']] },
+  { title: 'Calling allies', rows: [['{Gus}', 'Tap {his} picture (top left): the Ally wheel'], ['Tap', 'Tap an ally on the wheel: Call or Ask'], ['Peck', 'Peck an ally who is here: Ask'], ['Board', 'Board and Map: the top-right buttons'], ['Compass', 'Tap the compass: where to next']] },
   { title: 'Driving', rows: [['Stick', 'Steer'], ['Gas', 'Gas (the Flap button)'], ['Brake', 'Brake, reverse (the Land button)'], ['Horn', 'Horn; Dump / Spray on the Zamboni (Coo)'], ['Out', 'Get out (Peck)']] },
 ];
 export function controlsScreen(G) {
@@ -469,7 +469,7 @@ export const BIRD_SCARVES = [
 ];
 export function scarfScreen(G) {
   // #57: the Santa hat row (shown once Gus has it, or in December, when the statues wear them)
-  const el = overlay('scarf', `<h2>Scarf</h2><p class="muted sub">Ledger's Scarf Stash. Pick one and Gus swaps it with a twirl.</p><div class="hats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px"></div><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
+  const el = overlay('scarf', `<h2>Scarf</h2><p class="muted sub">Ledger's Scarf Stash. Pick one and {Gus} swaps it with a twirl.</p><div class="hats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px"></div><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
   const list = el.querySelector('.list'), hats = el.querySelector('.hats'), h2 = el.querySelector('h2');
   const s = {
     id: 'scarf', el,
@@ -490,7 +490,7 @@ export function scarfScreen(G) {
         // #59: the birds' own scarves (Dove's rose mohair, once she's lent: the cream mohair thumbnail, tinted)
         + (st.doveLent ? BIRD_SCARVES.map((sc) => `<button type="button" class="btn small${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><span style="display:inline-block;flex:none;width:34px;height:34px;border-radius:8px;background:url(assets/textures/scarf-${sc.tex}.jpg) center/cover,rgb(${sc.tint.map((v) => Math.round(Math.min(1, v) * 255)).join(',')});background-blend-mode:multiply"></span><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${st.scarf === sc.id ? 'Wearing' : sc.how}</small></span></button>`).join('') : '')
         // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one (#59: it's Gus's)
-        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}${dove ? ' dis' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${dove ? 'Knit for Gus' : st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
+        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}${dove ? ' dis' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${dove ? 'Knit for {Gus}' : st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
     },
     back() { G.menus.pop(); },
   };

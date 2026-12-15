@@ -449,9 +449,9 @@ export class Clues {
       if (d < (s.def.r || (s.def.type === 'dive' ? 13 : ASK_R)) && d < bd) { bd = d; best = { s, talent: fit }; }
     }
     if (best) {
-      if (best.s.def.fake) { G.say([{ who: CREW[crew].boss, text: best.s.def.refuseLine?.[crew] || 'Not here, Gus.' }]); return true; }
+      if (best.s.def.fake) { G.say([{ who: CREW[crew].boss, text: best.s.def.refuseLine?.[crew] || 'Not here, {Gus}.' }]); return true; }
       const n = best.s.def.needs;
-      if (n && !this.#needsOk(n)) { G.say([{ who: CREW[crew].boss, text: best.s.def.refuse || 'Not yet, Gus.' }]); return true; }
+      if (n && !this.#needsOk(n)) { G.say([{ who: CREW[crew].boss, text: best.s.def.refuse || 'Not yet, {Gus}.' }]); return true; }
       this.#perform(c, crew, best.talent, best.s);
       return true;
     }
@@ -673,7 +673,7 @@ export class Clues {
     const G = this.G, st = this.st;
     const boss = CREW[crew].boss;
     if (it.hauling) return;
-    if (it.openWater && !HAULERS.find((h) => h.crew === crew)?.flier) { G.say([{ who: boss, text: crew === 'horses' ? "I'm a HORSE, Gus. I don't swim." : "I'm a DOG, Gus. I don't do deep." }]); return; }
+    if (it.openWater && !HAULERS.find((h) => h.crew === crew)?.flier) { G.say([{ who: boss, text: crew === 'horses' ? "I'm a HORSE, {Gus}. I don't swim." : "I'm a DOG, {Gus}. I don't do deep." }]); return; }
     if (crew === 'horses' && this.#roadDist(it.x, it.z) > 15) { G.say([{ who: boss, text: "I'm harnessed to a carriage, kid. Needs a road within 15 metres." }]); return; }
     const to = it.haulTo === 'workshop' || !it.haulTo ? { x: WORKSHOP.x, z: WORKSHOP.z, workshop: true } : { ...it.haulTo };
     it.hauling = true;
@@ -777,7 +777,7 @@ export class Clues {
     const G = this.G, st = this.st;
     const B = def[talent];
     const boss = CREW[crew].boss;
-    if (!B || B.refuse) { this.#actAt(c, ag, talent, () => { G.say([{ who: talent === 'mimic' ? boss : boss, text: B?.refuse || 'Nothing doing, Gus.' }]); G.bus.emit('refused', { blocker: def.id, talent, ally: crew, x: ag.x, z: ag.z }); }); return; }   // 3b: 'refused' (the Wedding's wall of tulle)
+    if (!B || B.refuse) { this.#actAt(c, ag, talent, () => { G.say([{ who: talent === 'mimic' ? boss : boss, text: B?.refuse || 'Nothing doing, {Gus}.' }]); G.bus.emit('refused', { blocker: def.id, talent, ally: crew, x: ag.x, z: ag.z }); }); return; }   // 3b: 'refused' (the Wedding's wall of tulle)
     if (B.needs && !B.needs.every((f) => st.flags[f])) { G.say([{ who: boss, text: 'I don\'t know that one yet, sweetie.' }]); return; }
     this.#actAt(c, ag, talent, () => this.#move(ag, B, def, talent, crew));
   }

@@ -31,7 +31,7 @@ export function installDenRats(G) {
       { do: () => { for (const s of relay) s.removeFromParent(); } },
       { say: [
         L('sue', '…Hot. All the way down. You know how rare that is?'),
-        L('pinstripe', 'A rat in a tie notices these things. Welcome to the network, Gus.'),
+        L('pinstripe', 'A rat in a tie notices these things. Welcome to the network, {Gus}.'),
         L('sue', 'Ya did good, kid. The Grate Rats are in. Any grate. And slices to Merchants\' Gate.', 'sue-join'),
       ] },
       { follow: true },

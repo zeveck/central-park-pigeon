@@ -92,7 +92,7 @@ export function awakeReason(crewId, phase) {
 export const FEUDS = [
   { id: 'dogs-squirrels', crew: 'squirrels', places: ['cedar-hill', 'great-lawn'], until: 'truce-dogs-squirrels', why: 'Not with THEM around' },
   { id: 'cats-rats', crew: 'rats', places: ['grate-110'], until: 'truce-cats-rats', why: "Cats' block. No way, pal." },
-  { id: 'geese-ducks', crew: 'ducks', places: ['bow-bridge'], until: 'den-geese', why: 'Geese turf, Gus. GEESE.' },
+  { id: 'geese-ducks', crew: 'ducks', places: ['bow-bridge'], until: 'den-geese', why: 'Geese turf, {Gus}. GEESE.' },
 ];
 
 // ------------------------------------------------------------------ named characters
@@ -250,34 +250,34 @@ export const CROWD_HAUNTS = {
 // ------------------------------------------------------------------ lines
 // Wrong-place lines (2 per crew) and ambient barks (wary before, friendly after).
 export const WRONG_PLACE = {
-  squirrels: ['Hazel digs... it\'s WET, Gus.', 'Nothing buried here. I\'d remember. Probably.'],
-  ducks: ['Puddles dives... a bottle cap. Not ours.', 'Nothing down there but weeds, Gus.'],
+  squirrels: ['Hazel digs... it\'s WET, {Gus}.', 'Nothing buried here. I\'d remember. Probably.'],
+  ducks: ['Puddles dives... a bottle cap. Not ours.', 'Nothing down there but weeds, {Gus}.'],
   crows: ['Vesper looks around. "Nobody to trade with, kid."', '"No deal here. Come back with a customer."'],
-  biscuit: ['Biscuit sniffs everything. Twice. "Nothing to fetch!"', '"I\'m a DOG, Gus. I don\'t do deep."'],
+  biscuit: ['Biscuit sniffs everything. Twice. "Nothing to fetch!"', '"I\'m a DOG, {Gus}. I don\'t do deep."'],
   strix: ['Strix blinks. "Nothing hidden here. I would SEE it."', '"Even my eyes need something to look at, dear."'],
   raccoons: ['Rigby shrugs. "Nothing to rig, boss."', '"No wheels, no latch, no job."'],
-  rats: ['Sue sniffs the kerb. "No grate, no game."', '"We\'re GRATE rats, Gus. Find me a grate."'],
+  rats: ['Sue sniffs the kerb. "No grate, no game."', '"We\'re GRATE rats, {Gus}. Find me a grate."'],
   rhoda: ['Rhoda circles once. "Nothing worth lifting."', '"Call me when it\'s HEAVY."'],
   meermob: ['Big Sal cracks his neck. "Nothing to haul here, kid."', '"The Mob don\'t lift air."'],
   cats: ['Queenie looks up. "Nothing up there to knock down. Tragic."', '"Bring me an edge, darling. A LEDGE."'],
-  horses: ['"I\'m a HORSE, Gus. I don\'t do stairs."', 'Clementine snorts. "Nothing stuck here, kid."'],
+  horses: ['"I\'m a HORSE, {Gus}. I don\'t do stairs."', 'Clementine snorts. "Nothing stuck here, kid."'],
   songbirds: ['Mimi trills. "Nobody here to fool, sweetie."', '"No audience, no act."'],
   geese: ['Gertrude honks at nothing. Satisfying, but no.', '"NOBODY here to chase! Disappointing!"'],
 };
 export const BARKS = {
   wary: {
-    squirrels: ['That\'s HIM. The pigeon.', 'Don\'t look at my acorn.'], ducks: ['Bread-pusher.', 'Paddle away, pigeon.'],
-    crows: ['Caw. Move along.', 'We see you, pigeon.'], pigeon: ['Who invited HIM?', 'Coo... no.'], swells: ['Members only, darling.', 'Is that a STREET pigeon?'],
+    squirrels: ['That\'s {HIM}. The pigeon.', 'Don\'t look at my acorn.'], ducks: ['Bread-pusher.', 'Paddle away, pigeon.'],
+    crows: ['Caw. Move along.', 'We see you, pigeon.'], pigeon: ['Who invited {HIM}?', 'Coo... no.'], swells: ['Members only, darling.', 'Is that a STREET pigeon?'],
     cats: ['Hssst.', 'Mine.'], geese: ['HONK. Off the lawn.', 'HONK.'], songbirds: ['Tweet. Pigeon.', 'Chirp! Shoo!'],
     rats: ['Squeak. Not our guy.', 'No crumbs, no chat.'], dogs: ['Woof?', 'Squirrel? No. Pigeon.'], horses: ['Hrrm.', 'Mind the hooves.'],
     raccoons: ['Union members only.', 'Psst. Scram.'], turtles: ['...', 'Mm.'],
   },
   friendly: {
-    squirrels: ['Gus! Hey Gus!', 'That\'s HIM! Our pigeon!'], ducks: ['Quack-quack, Commodore\'s friend!', 'Ahoy, Gus!'],
-    crows: ['Caw! Good doing business.', 'The pigeon! Respect.'], pigeon: ['Coo! It\'s Gus!', 'FEED the birds!'], swells: ['Gus, darling!', 'Simply divine to see you.'],
+    squirrels: ['{Gus}! Hey {Gus}!', 'That\'s {HIM}! Our pigeon!'], ducks: ['Quack-quack, Commodore\'s friend!', 'Ahoy, {Gus}!'],
+    crows: ['Caw! Good doing business.', 'The pigeon! Respect.'], pigeon: ['Coo! It\'s {Gus}!', 'FEED the birds!'], swells: ['{Gus}, darling!', 'Simply divine to see you.'],
     cats: ['Mrrp. Hello, pigeon.', 'Purr.'], geese: ['HONK! (friendly)', 'HONK honk!'], songbirds: ['Coo! (tweet)', 'Chirp-coo!'],
-    rats: ['Gus! Big fan!', 'Got any crusts?'], dogs: ['Woof! Gus!', 'Friend! FRIEND!'], horses: ['Mornin\', kid.', 'Hup.'],
-    raccoons: ['Boss pigeon!', 'Union\'s with you.'], turtles: ['Mm. Good bird.', 'Hello... Gus...'],
+    rats: ['{Gus}! Big fan!', 'Got any crusts?'], dogs: ['Woof! {Gus}!', 'Friend! FRIEND!'], horses: ['Mornin\', kid.', 'Hup.'],
+    raccoons: ['Boss pigeon!', 'Union\'s with you.'], turtles: ['Mm. Good bird.', 'Hello... {Gus}...'],
   },
 };
 
@@ -287,7 +287,7 @@ export const BARKS = {
 export const GREETS = {
   swells: {
     at: { x: 97, z: -40 }, r: 16,
-    friendly: ['Gus, darling! Welcome to the Plaza.', 'Do mind the hats. They\'re vintage.'],
+    friendly: ['{Gus}, darling! Welcome to the Plaza.', 'Do mind the hats. They\'re vintage.'],
     wary: ['Ahem. The Plaza Swells, darling.', 'We do NOT eat off the ground.'],
   },
 };
@@ -326,7 +326,7 @@ export const TAKERS = {
   ledger: [{ wants: 'falafel', any: true, line: "Crows can't resist a falafel. It's documented." }],
   clementine: [{ wants: 'slice', keep: "I'm a herbivore, kid. And that's pepperoni." }],
   duke: [{ wants: 'slice', keep: "I'm a herbivore, kid. And that's pepperoni." }],
-  'human:guard': [{ wants: 'slice', hot: true, flags: ['delacorte.backstage'], cold: 'Cold? Nah, I\'m good.', line: 'The guard waves you backstage. "Go on, little guy."' }],
+  'human:guard': [{ wants: 'slice', hot: true, flags: ['delacorte.backstage'], cold: 'Cold? Nah, I\'m good.', line: 'The guard waves you backstage. "Go on, {@little guy|little lady}."' }],
   'human:walter': [{ wants: 'slice', hot: true, flags: ['walter.doorOpen'], cold: "It's COLD, pal.", line: 'Walter props the service door with his foot and eats. "Them? Fine. They tip better than the residents."' }],
   'human:vinnie': [{ wants: 'slice', any: true, phase: 'afternoon', flags: ['vinnie.fedup'], line: '"PIZZA? At MY cart?!" Vinnie has had it.' }],
 };

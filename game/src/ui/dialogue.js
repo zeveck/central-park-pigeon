@@ -7,6 +7,7 @@
 
 import { CHARACTERS, CREW, portraitOf } from '../data/crews.js';
 import { glyph } from './glyphs.js';
+import { fill } from '../data/bird.js';
 
 const CPS = 42;   // characters a second
 // the portraits on file (game/assets/portraits/<id>.webp): one per named character (animals, Gus and the named humans)
@@ -56,7 +57,8 @@ export class Dialogue {
   }
 
   #next() {
-    this.line = this.queue.shift() || null;
+    const next = this.queue.shift();
+    this.line = next ? { ...next, text: fill(next.text) } : null;   // #59: {Gus} {he} … are whoever's out
     if (!this.line) {
       this.el.classList.remove('on');
       const f = this.onDone; this.onDone = null;

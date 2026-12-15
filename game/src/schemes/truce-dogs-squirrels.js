@@ -25,7 +25,7 @@ export function installTruceDogsSquirrels(G) {
       { do: () => { for (let k = 0; k < 4; k++) G.later(k * 0.35, () => G.bubbles.add(k % 2 ? 'EEK!' : 'WOOF!', { at: { x: hill.x + (k - 2) * 2.5, y: G.surfaceY(hill.x, hill.z, 30) + 1.2, z: hill.z + (k % 2) * 3 }, ttl: 1.2, range: 80 })); } },
       { wait: 1.6 },
       { say: [
-        L('hazel', 'See? SEE? Every Morning. THOSE dogs. No squirrel digs where the dogs run, Gus.'),
+        L('hazel', 'See? SEE? Every Morning. THOSE dogs. No squirrel digs where the dogs run, {Gus}.'),
         L('biscuit', 'They\'re not MY dogs! …They\'re my FRIENDS\' dogs. They just really like squirrels.'),
         L('pecan', 'In my day we had a trick for dogs. Nineteen seventy-four. I buried it on Cherry Hill.'),
       ] },
@@ -36,7 +36,7 @@ export function installTruceDogsSquirrels(G) {
   E.registerScript('dogs.cache', (ctx, done) => {
     G.later(0.6, () => G.say([
       L('pecan', 'A whole sack of tennis balls! I was saving it for a rainy decade.'),
-      L('hazel', 'Heavy, Gus. Carry it low. And drop it by the dog walker. In the MORNING.'),
+      L('hazel', 'Heavy, {Gus}. Carry it low. And drop it by the dog walker. In the MORNING.'),
     ], done));
   });
   E.registerScript('dogs.balls', (ctx, done) => {
@@ -68,7 +68,7 @@ export function installTruceDogsSquirrels(G) {
       truceScene(G, 'dogs-truce', {
         a: 'hazel', b: 'biscuit', caption: 'Dogs & squirrels',
         lines: [L('hazel', 'Squirrels dig on the dog lawns. Dogs stand guard. Deal?'), L('biscuit', 'DEAL! Guard! I\'m GREAT at guard!')],
-        after: [L('pecan', 'Fifty years I\'ve waited to dig on Cedar Hill. Worth it.'), L('pretzel', 'Squirrels dig, dogs guard. Dig and FETCH, Gus!')],
+        after: [L('pecan', 'Fifty years I\'ve waited to dig on Cedar Hill. Worth it.'), L('pretzel', 'Squirrels dig, dogs guard. Dig and FETCH, {Gus}!')],
       }, done);
     });
   });

@@ -15,11 +15,11 @@ const isFood = (id) => isSlice(id) || isBagel(id);   // #44: a bagel is eaten li
 // fix-19: who eats a slice Gus gives away (characters by crew; humans: anyone seated, or a dog walker's dog)
 const EATER_CREWS = ['rats', 'raccoons', 'biscuit'];
 const EAT_LINES = {
-  rats: ['Don\'t mind if I do. Mmm, crust.', 'A whole slice? You\'re a pal, Gus.'],
+  rats: ['Don\'t mind if I do. Mmm, crust.', 'A whole slice? You\'re a pal, {Gus}.'],
   raccoons: ['Ooh, dinner. No union fee on gifts.', 'Into the drain kitchen it goes.'],
   biscuit: ['PIZZA! Best day EVER!', 'For ME? Gone. All gone.'],
   dog: ['The dog wolfs it down. Tail going like a propeller.', 'Gulp. The dog looks round for more.'],
-  person: ['Ooh, pizza! Thanks, little guy.', 'For me? Well, don\'t mind if I do.'],
+  person: ['Ooh, pizza! Thanks, {@little guy|little lady}.', 'For me? Well, don\'t mind if I do.'],
 };
 const fits = (want, id) => want === id || (want === 'slice' && isSlice(id) && id !== 'slice-anchovy') || (want === 'slice' && id === 'slice-anchovy') || (want === 'bagel*' && isBagel(id));   // #44: 'bagel*' = any bagel
 
@@ -169,7 +169,7 @@ export class Takers {
     if (!e && !this.#stepWants(who, c.id)) {
       if (who.startsWith('human:')) return false;
       if (this.eaterGive(who)) { const ch = G.chars.find(who); this.eat({ kind: CHARACTERS[who].crew, id: who, at: () => ({ x: ch.x, y: ch.y + 0.7, z: ch.z }) }, CHARACTERS[who].name); return true; }   // fix-19
-      say('Not for me, Gus. Somebody else might want that.');
+      say('Not for me, {Gus}. Somebody else might want that.');
       return true;
     }
     const ev = { item: c.id, to: who.startsWith('human:') ? who.slice(6) : who, hot, x: G.gus.position.x, z: G.gus.position.z };
@@ -183,7 +183,7 @@ export class Takers {
       if (e?.line) G.later(0.05, () => { if (!G.dialogue.open) say(e.line); });
       G.bus.emit('given', ev);
       G.autosave('give');
-    } else say('Not right now, Gus.');
+    } else say('Not right now, {Gus}.');
     return true;
   }
 }

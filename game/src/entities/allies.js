@@ -85,7 +85,7 @@ export class Allies {
   }
 
   wrongPlace(crewId, c) {
-    const lines = WRONG_PLACE[crewId] || ['Nothing here, Gus.'];
+    const lines = WRONG_PLACE[crewId] || ['Nothing here, {Gus}.'];
     const i = (this.wrongIdx[crewId] = ((this.wrongIdx[crewId] ?? -1) + 1)) % lines.length;
     this.G.say([{ who: CREW[crewId].boss, text: lines[i] }]);
     this.G.bus.emit('fail', { kind: 'wrongPlace', ally: crewId });   // fun pass (P7): the nudge clock

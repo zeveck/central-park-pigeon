@@ -142,7 +142,7 @@ export async function installWedding(G) {
       { do: () => { G.particles.splash(BATTERY.x, waterY(), BATTERY.z, 22); G.audio.play('duck-quack-mallard', { at: BATTERY }); G.bubbles.add('QUACK!', { at: { x: BATTERY.x, y: waterY() + 0.8, z: BATTERY.z }, ttl: 1.4, range: 80 }); } },
       { cam: { pos: [BATTERY.x + 6, waterY() + 2.5, BATTERY.z - 6], look: [BATTERY.x, waterY() - 0.3, BATTERY.z], secs: 1.0 } },
       { wait: 1.2 },
-      { say: [L('bubbles', 'There\'s a sunken rowboat down there, Gus! Something in it GLOWS! But every time that flash goes off… QUACK!')] },
+      { say: [L('bubbles', 'There\'s a sunken rowboat down there, {Gus}! Something in it GLOWS! But every time that flash goes off… QUACK!')] },
       { cam: { pos: [-22, G.surfaceY(-22, 300, 5) + 3.2, 300], look: [-28, 1.2, 296], secs: 1.0 } },
       { do: () => flash() },
       { say: [
