@@ -20,10 +20,8 @@
 // have no doveLent, so every recorded solution plays as Gus exactly as before.
 
 import * as THREE from 'three';
-import { GusSkin } from '../entities/gus-skin.js';
-import { Wingbeat } from '../anim/wingbeat.js';
-import { Scarf } from '../entities/scarf.js';
-import { makeHat, poseGusHat } from './santa.js';
+import { makeBirdBody, poseBird } from '../entities/bird-body.js';
+import { poseGusHat } from './santa.js';
 import { NESTS } from '../world/layout.js';
 
 const BIRDS = ['gus', 'dove'];
@@ -65,6 +63,7 @@ export class Partner {
     this.group.name = 'partner';
     this.birds = {};
     this.scene = null;      // the hand-over while it runs: { nest }
+    this.stage = null;      // a scene that borrows the waiting bird (the wedding as Dove: Gus on the bridge rail): { k }
     this.talkIdx = {};
     this.told = false;
     this._v = new THREE.Vector3();
@@ -95,36 +94,12 @@ export class Partner {
 
   // ------------------------------------------------------------------ the birds' bodies (looks only)
   #makeBird(k) {
-    const m = this.models, st = k === 'dove' ? m.doveStand : m.stand, fl = k === 'dove' ? m.doveFly : m.fly;
-    const R = this.G.gus.bodies[k]?.R;
-    if (!st || !fl || !R) return null;
-    const root = new THREE.Group();
-    root.name = 'partner-' + k;
-    root.scale.x = -1;   // as Gus's root (main.js)
-    const standPose = new THREE.Group(), flyPose = new THREE.Group(), flyScale = new THREE.Group();
-    flyPose.add(flyScale);
-    root.add(standPose, flyPose);
-    const wings = new Wingbeat(R.FLY.wings);
-    const flyMat = fl.makeMaterial();
-    wings.patch(flyMat);
-    const skin = new GusSkin(st, st.makeMaterial(), fl, flyMat, R);
-    const c = R.FLY.bodyCenter;
-    skin.flyMesh.position.set(-c.x, -c.y, -c.z);
-    flyScale.scale.setScalar(R.FLY.scale);
-    flyPose.position.y = c.y * R.FLY.scale;
-    standPose.add(skin.standMesh);
-    flyScale.add(skin.flyMesh);
-    for (const o of [skin.standMesh, skin.flyMesh]) { o.castShadow = true; o.receiveShadow = true; }
-    flyPose.visible = false;
-    const scarf = new Scarf();
-    scarf.attach(skin.standMesh, R.STAND.scarf, skin.stand);
-    const hat = makeHat(this.G.store);
-    hat.matrixAutoUpdate = false;
-    hat.visible = false;
-    for (const o of hat.children) o.castShadow = false;
-    root.visible = false;
-    // (the fields poseGusHat reads: flyPose, standMesh, flyMesh, skin, R, hatCrowns)
-    return { id: k, root, standPose, flyPose, skin, wings, scarf, hat, R, standMesh: skin.standMesh, flyMesh: skin.flyMesh, hatCrowns: null, yaw: 0, arrive: null, scarfId: null, at: null };
+    const m = this.models;
+    const b = makeBirdBody(this.G, k, k === 'dove' ? { stand: m.doveStand, fly: m.doveFly } : { stand: m.stand, fly: m.fly });
+    if (!b) return null;
+    b.root.name = 'partner-' + k;
+    b.root.visible = false;
+    return Object.assign(b, { yaw: 0, arrive: null, scarfId: null, at: null });
   }
 
   /** What a bird wears: the one who's out wears st.scarf / st.hat; the other, st.outfits (or their default). */
@@ -137,9 +112,11 @@ export class Partner {
 
   /** A bird's portrait in what they wear (main.js G.gusPortrait is the one who's out). Dove has one portrait for now. */
   portrait(k, o = this.outfit(k)) {
-    if (k === 'dove') return 'dove';
+    // portraits/dove-<scarf>.webp for every scarf she can wear (the rose mohair if none fits); Gus also has gus-rose-mohair
     const sc = o.scarf;
-    const p = sc && sc !== 'slice-orange' && sc !== 'rose-mohair' && sc !== 'knit-knack' && this.G.scarfPortraits?.has(sc) ? 'gus-' + sc : 'gus';
+    let p;
+    if (k === 'dove') p = 'dove-' + (sc === 'slice-orange' || sc === 'rose-mohair' || this.G.scarfPortraits?.has(sc) ? sc : 'rose-mohair');
+    else p = sc === 'rose-mohair' || (sc && sc !== 'slice-orange' && sc !== 'knit-knack' && this.G.scarfPortraits?.has(sc)) ? 'gus-' + sc : 'gus';
     return o.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;
   }
 
@@ -167,6 +144,7 @@ export class Partner {
   }
   /** The waiting bird's spot now (null when nobody waits). */
   spotNow() {
+    if (this.stage) return null;   // (borrowed by a scene: no talking)
     const k = this.scene ? 'dove' : this.waiting;
     return k ? this.birds[k]?.at || null : null;
   }
@@ -175,13 +153,13 @@ export class Partner {
   refresh() {
     const G = this.G, st = this.st;
     if (!st) return;
-    const w = this.scene ? 'dove' : this.waiting;
+    const w = this.scene ? 'dove' : this.stage ? this.stage.k : this.waiting;
     for (const k of BIRDS) {
       const b = this.birds[k];
       if (!b) continue;
       if (k !== w) { b.root.visible = false; b.at = null; b.arrive = null; continue; }
       const nest = this.scene ? this.scene.nest : st.partnerAt;
-      if (!b.at || b.at.nest !== nest) { b.at = this.spotFor(nest); b.yaw = b.at?.yaw || 0; b.skin.replant = true; }
+      if (!this.stage && (!b.at || b.at.nest !== nest)) { b.at = this.spotFor(nest); b.yaw = b.at?.yaw || 0; b.skin.replant = true; }
       const o = this.outfit(k);
       if (b.scarfId !== o.scarf) {
         const id = b.scarfId = o.scarf;
@@ -196,6 +174,7 @@ export class Partner {
   restore() {
     const G = this.G;
     this.scene = null;
+    this.stage = null;
     for (const b of Object.values(this.birds)) { b.at = null; b.arrive = null; b.scarfId = null; b.hatCrowns = null; }
     G.gus.setLook(this.st.player === 'dove' && this.birds.dove ? 'dove' : 'gus');
     this.refresh();
@@ -243,8 +222,8 @@ export class Partner {
       { say: [
         { who: 'duchess', text: 'There you are, darling. The Swells look after their own, and you are ours now.' },
         { who: 'duchess', text: 'So I am lending you Dove. Do bring her back in one piece, darling.' },
-        { who: 'dove', text: 'Every \'dove\' you\'ve ever seen at a wedding? Pigeon. Don\'t tell the brides.' },
-        { who: 'dove', text: 'I\'ll wait here at the Nest, darling. It\'s where you nap, change your scarf, and send me out instead of you.' },
+        { who: 'dove', text: 'Every \'dove\' you\'ve ever seen at a wedding? Pigeon. Don\'t tell the brides.', voice: 'dove-greeting' },
+        { who: 'dove', text: 'I\'ll wait here at the Nest, darling. It\'s where you nap, change your scarf, and send me out instead of you.', voice: 'dove-nest' },
         { who: 'gus', text: 'Coo.' },
       ] },
       { follow: true },
@@ -268,6 +247,16 @@ export class Partner {
       if (!G.collision.waterAt(x, z) && this.#clear(x, y, z) && Math.abs(y - at.y) < 0.6) return { x, y, z };
     }
     return { x: n.x - (at.x - n.x), y: at.y, z: n.z - (at.z - n.z) };
+  }
+
+  /** A scene borrows a bird for a while (the wedding as Dove: Gus watches from Bow Bridge's rail): `at` { x, y, z, yaw }
+   *  puts them there, null sends them back to the Nest they wait at. Looks only. */
+  stageAt(k, at) {
+    const b = this.birds[k];
+    if (!b) return;
+    if (at) { this.stage = { k }; b.at = { x: at.x, y: at.y, z: at.z, yaw: at.yaw ?? 0, nest: null }; b.yaw = b.at.yaw; b.root.rotation.y = b.yaw; b.arrive = null; b.skin.replant = true; }
+    else { this.stage = null; b.at = null; }
+    this.refresh();
   }
 
   // ------------------------------------------------------------------ the switch
@@ -322,7 +311,14 @@ export class Partner {
     else { this.banterIdx ||= {}; const i = this.banterIdx[k] = (this.banterIdx[k] ?? -1) + 1; lines = BANTER[k][i % BANTER[k].length]; }
     const who = k === 'dove' ? { who: 'dove' } : { who: 'gus', name: 'Gus', pic: this.portrait('gus') };
     G.audio.play('coo', { at: b.at, rate: k === 'dove' ? 1.15 : 1 });
-    G.say(lines.map((t) => ({ ...who, text: t })));
+    const say = () => G.say(lines.map((t) => ({ ...who, text: t })));
+    if (k !== 'dove') { say(); return; }
+    // Dove at the Nest answers as she would on the Swells' roof (step 5: what a talk with her unlocks stays reachable while
+    // she's lent): the scenes' 'talk' listeners speak first (part-power's rehearsal and said.dove.after lines), else banter
+    const ev = { who: 'dove', partner: true };
+    G.bus.emit('talk', ev);
+    if (ev.quiet) return;
+    G.later(0, () => { if (!G.dialogue.open) say(); });
   }
   #hint(k, b) {
     const G = this.G;
@@ -339,7 +335,7 @@ export class Partner {
 
   // ------------------------------------------------------------------ each update (looks only)
   update(dt) {
-    const G = this.G, k = this.scene ? 'dove' : this.waiting;
+    const G = this.G, k = this.scene ? 'dove' : this.stage ? this.stage.k : this.waiting;
     if (!k) return;
     const b = this.birds[k];
     if (!b?.at) return;
@@ -354,18 +350,13 @@ export class Partner {
       const u = Math.min(1, a.t / ARRIVE_SECS), e = 1 - Math.pow(1 - u, 2);
       r.position.set(a.from.x + (to.x - a.from.x) * e, a.from.y + (to.y - a.from.y) * (u * u * (3 - 2 * u)), a.from.z + (to.z - a.from.z) * e);
       r.rotation.set(0, Math.atan2(to.x - a.from.x, to.z - a.from.z), 0);
-      b.standPose.visible = false; b.flyPose.visible = true;
-      b.wings.advance(dt, 4.5);
-      b.wings.setStroke(0.85, -0.5);
-      b.skin.poseFly({ dt, modeT: a.t, flare: u > 0.7, lowAlt: (1 - u) * 5, vy: -2 });
-      if (u >= 1) { b.arrive = null; b.standPose.visible = true; b.flyPose.visible = false; b.skin.replant = true; b.scarf.attach(b.standMesh, b.R.STAND.scarf, b.skin.stand); }
-      else if (b.scarf.model !== b.flyMesh) b.scarf.attach(b.flyMesh, b.R.FLY.scarf, null);
+      if (u >= 1) { b.arrive = null; poseBird(b, dt, { root: r }); }
+      else poseBird(b, dt, { fly: true, modeT: a.t, flare: u > 0.7, lowAlt: (1 - u) * 5, vy: -2 });
     } else {
       r.position.set(b.at.x, b.at.y, b.at.z);
       const want = b.yaw, cur = r.rotation.y;
       r.rotation.set(0, cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * Math.min(1, dt * 4), 0);
-      b.standPose.visible = true; b.flyPose.visible = false;
-      b.skin.poseGround({ dt, root: r, speed: 0, walkSpeed: 1.2, stepPhase: 0, stepLen: 0.32, peck: -1, spin: false, ride: false });
+      poseBird(b, dt, { root: r });
     }
     r.updateMatrixWorld(true);
     b.scarf.lod = Math.hypot(b.at.x - cam.x, b.at.z - cam.z) > 12 ? 1 : 0;

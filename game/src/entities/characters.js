@@ -17,12 +17,15 @@ import { addShaderPatch } from '../anim/shader-patch.js';
 import { headPoint, crownPoint, seatY } from './crowds.js';
 import { pointInPoly } from '../core/geo.js';
 import { patch as dogGait, instanceAttr as dogGaitAttr, DogGait } from '../anim/dog-gait.js';   // batch-3 (#11)
+import { makeBirdBody, poseBird } from './bird-body.js';   // #59: NPC Dove in her own body
+import { poseGusHat } from '../systems/santa.js';
 
 const DRAW_DIST = { high: 70, medium: 50, low: 22 };
 const MAX_DRAWN = { high: 24, medium: 14, low: 5 };
 const SHADOW_CASTERS = 6;   // perf pass (High only)
 const FOLLOW = new Set(['walk', 'hop', 'waddle', 'slink', 'road', 'bound']);   // batch-3: tweens that keep to the ground
 const _tg = { y: 0, kind: 'terrain', item: null };
+const _bv = new THREE.Vector3();
 const ACC_DIST = { high: 40, medium: 26, low: 14 };   // perf pass
 // head units (m) for each species' own model (SPECIES[sp].model); another model of that species (the poodle, the sitting
 // cat, the owlet, the standing raccoon) scales it by its bounds (batch-2 #6: Fifi wore the 1.38 m dog's 11 cm unit)
@@ -67,7 +70,11 @@ export class Characters {
       }
       const pos = this.#resolve(def.at);
       const c = { id, def, look, model, baked, x: pos.x, y: pos.y, z: pos.z, yaw: def.at.yaw ?? (Math.atan2(-pos.x, 300 - pos.z) % 6.28), home: { ...pos, yaw: def.at.yaw }, here: null, tween: null, bobT: id.length };
-      c.mesh = this.#body(c, morphs);
+      // #59: Dove in her own body (dove-stand / dove-fly, entities/dove-rig.js), standing or flying; the plain pigeon tinted
+      // white was "too much like a white Gus". Looks only: where she is, her yaw and her tweens are as before.
+      if (id === 'dove') c.bird = makeBirdBody(G, 'dove', { stand: await G.registry.baked('dove-stand'), fly: await G.registry.baked('dove-fly') });
+      c.mesh = c.bird ? c.bird.root : this.#body(c, morphs);
+      if (c.bird) c.bird.scarf.wrap.visible = c.bird.scarf.tails.visible = false;
       c.ref = model === sp.model ? baked : await G.registry.baked(sp.model);   // batch-2: the species model the head unit is for
       c.acc = this.#accessories(c);
       c.root = new THREE.Group();
@@ -235,7 +242,7 @@ export class Characters {
     c.tween = { from, to: { ...to }, t: 0, secs, kind };
     c.x = from.x; c.y = from.y; c.z = from.z;
   }
-  goHome(c) { c.here = null; c.tween = null; c.act = null; c.script = false; c.busyTalent = false;   /* Fixes-3: a talent cut off by a load left the ally refusing every Ask */ c.x = c.home.x; c.y = c.home.y; c.z = c.home.z; c.yaw = c.home.yaw ?? c.yaw; }
+  goHome(c) { c.here = null; c.tween = null; c.act = null; c.script = false; c.pose = null; c.wear = null;   /* #59: NPC Dove's body (looks only) */ c.busyTalent = false;   /* Fixes-3: a talent cut off by a load left the ally refusing every Ask */ c.x = c.home.x; c.y = c.home.y; c.z = c.home.z; c.yaw = c.home.yaw ?? c.yaw; }
 
   /** Walk, hop, swim or fly a character to a spot (talents, fights). kind: walk | hop | fly | swim | popup | drop. */
   moveTo(c, to, { secs = null, kind = 'walk', done = null } = {}) {
@@ -262,7 +269,7 @@ export class Characters {
     const casters = new Set(this.shadows ? near.slice(0, SHADOW_CASTERS) : []);
     for (const c of this.list) {
       const cast = casters.has(c);
-      if (c.cast !== cast) { c.cast = cast; c.mesh.castShadow = cast; if (c.acc) c.acc.castShadow = cast; }
+      if (c.cast !== cast) { c.cast = cast; if (c.bird) { c.bird.standMesh.castShadow = c.bird.flyMesh.castShadow = cast; } else c.mesh.castShadow = cast; if (c.acc) c.acc.castShadow = cast; }
       const out = this.out(c);
       const d = Math.hypot(c.x - cam.x, c.z - cam.z);
       const vis = !!(out && ((d < this.drawDist && allow.has(c)) || (c.always && d < 140)));   // c.always: a fight's opponent
@@ -329,7 +336,32 @@ export class Characters {
       c.root.rotation.set(rx, c.yaw, rz, 'YXZ');
       if (sx !== 1 || sy !== 1) c.root.scale.set((c.look.scale || 1) * sx, (c.look.scale || 1) * sy, (c.look.scale || 1) * sx);
       else if (c.root.scale.y !== (c.look.scale || 1)) c.root.scale.setScalar(c.look.scale || 1);
+      if (c.bird) this.#poseBird(c, dt);
     }
+  }
+
+  /** #59: NPC Dove's body: flying through the air (a swoop, drop, dive or flutter, or c.pose = 'fly' from a scene), else
+   *  standing. c.wear: { scarf, hat } while she stands in for the player (the wedding as Dove), else none. */
+  #poseBird(c, dt) {
+    const G = this.G, b = c.bird, tw = c.tween;
+    const air = tw && (tw.kind === 'swoop' || tw.kind === 'drop' || tw.kind === 'dive' || tw.kind === 'flutter');
+    const fly = c.pose ? c.pose === 'fly' : !!air;
+    const vy = dt > 0 && c.pby != null ? (c.y - c.pby) / dt : 0;
+    const speed = dt > 0 && c.pbx != null ? Math.hypot(c.x - c.pbx, c.z - c.pbz) / dt : 0;
+    c.pbx = c.x; c.pby = c.y; c.pbz = c.z;
+    const k = air ? Math.min(1, tw.t / tw.secs) : 0;
+    poseBird(b, dt, fly ? { fly: true, flare: air ? k > 0.7 : false, lowAlt: air ? (1 - k) * 5 : 5, vy } : { root: c.root, speed: Math.min(speed, 2) });
+    const w = c.wear || null;
+    const scarfOn = !!w?.scarf;
+    if (b.scarf.wrap.visible !== scarfOn) b.scarf.wrap.visible = b.scarf.tails.visible = scarfOn;
+    if (scarfOn && b.scarfId !== w.scarf) {
+      const id = b.scarfId = w.scarf;
+      G.scarfLook?.(id).then(([t, tint]) => { if (b.scarfId === id) b.scarf.setTexture(t, tint); }).catch(() => {});
+    }
+    c.root.updateMatrixWorld(true);
+    if (scarfOn) { b.scarf.lod = 0; b.scarf.update(dt, _bv.set(0, fly ? vy : 0, 0)); }
+    b.hat.visible = w?.hat === 'santa';
+    if (b.hat.visible) poseGusHat(b, b.hat);
   }
 
   drawnCount() { return this.list.filter((c) => c.root.visible).length; }
