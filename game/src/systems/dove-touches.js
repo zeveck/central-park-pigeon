@@ -31,20 +31,21 @@ export class DoveTouches {
     const G = this.G;
     G.bus.on('talk', (t, e) => {
       if (e.who !== 'mimi' || !this.on || this.st.flags['dove.coo'] || !this.st.crews.includes('songbirds')) return;
-      G.later(0, () => {
-        if (G.dialogue.open || G.cutscene.locked || e.quiet || e.completed || this.st.flags['dove.coo']) return;   // a scheme had something to say first
-        this.st.flags['dove.coo'] = true;
-        G.say([
-          { who: 'gus', text: 'Mimi, darling. I need a proper dove\'s coo. For the act.' },
-          { who: 'mimi', text: '*a flawless mourning dove* Like that, sweetie? Ha! Your FACE!' },
-          { who: 'mimi', text: 'Fine. Low, then up, then let it fall. Sad, but expensive.' },
-          { who: 'gus', text: 'Coo-OOH-oo.' },
-          { who: 'mimi', text: 'More heartbreak, darling. You\'ve been jilted. At the altar.' },
-          { who: 'gus', text: 'Coo-OOH-ooo…' },
-          { who: 'mimi', text: 'THERE she is. Not one bride will check.' },
-          { who: 'gus', text: 'Darling, they never do.' },
-        ]);
-      });
+      // not when something else has a word with Mimi first: a scheme step waiting on her, her Mecha line, an open box
+      const S = G.schemes, waits = S.activeList().some((id) => { const sp = S.step(id); return sp && [sp.on, ...(sp.alts || []).map((x) => x.on)].some((o) => o?.type === 'talk' && o.who === 'mimi'); });
+      if (waits || (this.st.parts.length && !this.st.flags['said.mecha.mimi']) || G.dialogue.open || G.cutscene.locked) return;
+      e.quiet = true;   // entities/characters.js talk: her usual lines stay unsaid
+      this.st.flags['dove.coo'] = true;
+      G.say([
+        { who: 'gus', text: 'Mimi, darling. I need a proper dove\'s coo. For the act.' },
+        { who: 'mimi', text: '*a flawless mourning dove* Like that, sweetie? Ha! Your FACE!' },
+        { who: 'mimi', text: 'Fine. Low, then up, then let it fall. Sad, but expensive.' },
+        { who: 'gus', text: 'Coo-OOH-oo.' },
+        { who: 'mimi', text: 'More heartbreak, darling. You\'ve been jilted. At the altar.' },
+        { who: 'gus', text: 'Coo-OOH-ooo…' },
+        { who: 'mimi', text: 'THERE she is. Not one bride will check.' },
+        { who: 'gus', text: 'Darling, they never do.' },
+      ]);
     });
   }
 
