@@ -83,7 +83,7 @@ export const PROLOGUE_LINES = {
     { who: 'duchess', text: 'Well, well. A feeding frenzy, on MY Pond. And it\'s all yours, little pigeon?', voice: 'duchess-frenzy' },
     { who: 'gus', text: 'Coo.' },
     { who: 'duchess', text: 'Three signs, three piles, and not a ranger in sight. The Plaza Swells are impressed. Barely.' },
-    { who: 'dove', text: 'Dove, darling. I do weddings.' },   // #59: her trade (wedding doves really are white pigeons); short: the prologue replay's presses fit it
+    { who: 'dove', text: 'Dove, darling. I do weddings.', voice: 'dove-frenzy' },   // #59: her trade (wedding doves really are white pigeons); short: the prologue replay's presses fit it
     { who: 'duchess', text: 'The Swells are with you, darling. Coo, and we come. Hold it, and we SWARM.', voice: 'duchess-join' },
   ],
   ranger: { who: 'ranger', text: 'Who keeps doing this? It says DON\'T. Don\'t feed the birds.' },
