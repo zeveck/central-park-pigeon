@@ -78,7 +78,7 @@ const TOUCH = { dur: 0.32, short: 0.2, hop: 0.12, pitch: 0.3, fold: 0.9, foldAt:
 // gus.noFloat (main.js: the Rhoda fight, where floating counts as "over water" and he couldn't paddle out) never floats. Floating: a slow paddle (FLOAT.paddle m/s; the owner asked for no moving at all, the review chose a
 // slow paddle so a bank is always reachable), turning, Peck and Drop as on the ground (main.js shows "Flap to take off";
 // characters.js reaches 4.5 m), and Flap is a strong take-off (FLOAT.vy, FLOAT.go) that ignores the water for FLOAT.grace s.
-const FLOAT = { speed: 3, sink: 7, paddle: 0.5, vy: 5.2, go: 5.5, grace: 1.2, edgeEvery: 0.9 };
+const FLOAT = { speed: 3, sink: 7, paddle: 1.0, vy: 5.2, go: 5.5, grace: 1.2, edgeEvery: 0.9 };
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
