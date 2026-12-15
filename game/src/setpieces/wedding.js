@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import { ruleMaterial } from '../gfx/load-model.js';
 import { L, bubbleOver, bubbleHuman, onStep, face, birds } from '../schemes/_sf-common.js';
 import { LANDMARKS } from '../world/layout.js';
+import { beakTipWorld } from '../entities/bird-body.js';
 
 const BATTERY = { x: -28, z: 312 };
 // Fixes-3 (R9): at the planner's side, at her hand (it floated a metre off her hand: she stands at (-26, 295))
@@ -46,7 +47,7 @@ const GROUP = {
   photographer: [{ x: -34.0, z: 298.2, yaw: 0 }],
 };
 const ROW = { x: -34.5, z: 302.9 };
-const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _dn = new THREE.Vector3(0, -1, 0);
+const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _dn = new THREE.Vector3(0, -1, 0), _bk = new THREE.Vector3(), _st = new THREE.Vector3();
 
 export async function installWedding(G) {
   const E = G.schemes;
@@ -174,31 +175,43 @@ export async function installWedding(G) {
       if (dv) dv.wear = { scarf: G.state.scarf, hat: G.state.hat === 'santa' && (G.state.hats || []).includes('santa') ? 'santa' : null };
     } else if (R.standIn) { R.standIn = false; G.gus.root.visible = true; if (dv) dv.wear = null; }
   };
-  /** Gus on Bow Bridge's east rail near its south end, looking down at the party (data: the bridge's own deck curve). */
+  /** Gus on top of Bow Bridge's east railing near its south end, facing `look` (the basket or the party). The railing as
+   *  drawn: rays straight down onto the streamed bridge model at points across the east side, the highest hit (its top
+   *  rail, ~3.2 m over the deck: the collision rail sits ~2 m under the drawn bridge, so it can't be used); the middle
+   *  of that top rail. World space is mirrored in x (main.js). Without the model: the collision rail's perch edge. */
   const railSpot = (look) => {
     const B = LANDMARKS.find((q) => q.id === 'bow-bridge');
     if (!B) return null;
     const c = Math.cos(B.yaw || 0), sn = Math.sin(B.yaw || 0), W = (lx, lz) => ({ x: B.x + lx * c + lz * sn, z: B.z - lx * sn + lz * c });
     const eA = W(0, -B.span / 2), eB = W(0, B.span / 2), yA = G.terrain.heightAt(eA.x, eA.z), yB = G.terrain.heightAt(eB.x, eB.z);
-    const t = 0.2;
-    let p = W(B.width / 2, -B.span / 2 + B.span * t);
-    let y = yA + (yB - yA) * t + Math.sin(t * Math.PI) * B.rise + 0.15 + 1.08;   // the rail's perch edge (landmarks.js)
-    // the drawn bridge (its streamed GLB) stands higher than that edge: on the top of its parapet as drawn, found by a ray
-    // down across the east side (world space is mirrored in x: main.js)
+    const face = (p) => Math.atan2(look.x - p.x, look.z - p.z);
     const obj = G.streamer?.list?.find((q) => q.id === 'bow-bridge')?.obj;
     if (obj) {
       obj.updateMatrixWorld(true);
-      // the deck down the middle, then the parapet's top rail (thin: a fine sweep) no more than 1.6 m above it
-      const lz = -B.span / 2 + B.span * t, down = (lx) => { const q = W(lx, lz); _ray.set(_o.set(-q.x, y + 20, q.z), _dn); const h = _ray.intersectObject(obj, true)[0]; return h ? { x: q.x, y: h.point.y, z: q.z } : null; };
-      const deck = down(0);
-      let best = null;
-      if (deck) for (let lx = 1.9; lx <= 4.2; lx += 0.02) { const h = down(lx); if (h && h.y < deck.y + 1.6 && (!best || h.y > best.y)) best = h; }
-      if (best && best.y > deck.y + 0.6) { p = best; y = best.y; }
-      else if (deck) { p = W(1.5, lz); y = deck.y; }   // (no rail found: on the deck by the east side)
+      for (const t of [0.16, 0.18, 0.2, 0.14]) {
+        const lz = -B.span / 2 + B.span * t;
+        const down = (lx) => { const q = W(lx, lz); _ray.set(_o.set(-q.x, 40, q.z), _dn); const h = _ray.intersectObject(obj, true)[0]; return h ? h.point.y : null; };
+        const deck = down(0);
+        if (deck == null) continue;
+        const hits = [];
+        for (let lx = 2.0; lx <= 3.6; lx += 0.04) { const y = down(lx); if (y != null && y > deck + 1.5 && y < deck + 4.5) hits.push([lx, y]); }
+        if (!hits.length) continue;
+        const top = Math.max(...hits.map((h) => h[1])), on = hits.filter((h) => h[1] > top - 0.05);
+        const lx = on[Math.floor(on.length / 2)][0], p = W(lx, lz);
+        return { x: p.x, y: down(lx), z: p.z, yaw: face(p) };
+      }
     }
-    return { x: p.x, y, z: p.z, yaw: Math.atan2(look.x - p.x, look.z - p.z) };
+    const t = 0.2, p = W(B.width / 2, -B.span / 2 + B.span * t);
+    return { x: p.x, y: yA + (yB - yA) * t + Math.sin(t * Math.PI) * B.rise + 0.15 + 1.08, z: p.z, yaw: face(p) };
   };
   const gusAtRail = (look) => G.partner?.stageAt('gus', look ? railSpot(look) : null);
+  /** The close shot of Gus on the railing: from the basket's side, a little above him (the cutaway at his line). */
+  const gusShot = () => {
+    const a = G.partner?.birds?.gus?.at;
+    if (!a) return { pos: [BASKET.x - 2.2, basket.position.y + 0.9, BASKET.z + 2.4], look: [BASKET.x, basket.position.y + 0.2, BASKET.z] };
+    const d = 2.0, yaw = a.yaw;
+    return { pos: [a.x + Math.sin(yaw) * d, a.y + 0.45, a.z + Math.cos(yaw) * d], look: [a.x, a.y + 0.14, a.z], fov: 40 };
+  };
   /** Dove's own line: as the player, in her portrait as she's dressed now. */
   const doveLine = (text, voice) => (asDove() ? { ...L('dove', text, voice), pic: G.gusPortrait?.() } : L('dove', text, voice));
 
@@ -216,7 +229,14 @@ export async function installWedding(G) {
     const me = asDove();
     if (me) gusAtRail(BASKET);
     G.cutscene.run('wedding-release', [
-      { say: [me ? { who: 'gus', name: 'Gus', pic: G.partner?.portrait('gus') || 'gus', text: 'Coo. You\'re on.' } : L('gus', 'Coo. (Dove, you\'re on.)'), doveLine('I was BORN for this.', 'dove-born-for-this')] },
+      ...(me ? [
+        // #59: a cutaway to Gus on the railing for his line, then back to her
+        { cam: { ...gusShot(), secs: 0.5 } },
+        { wait: 0.4 },
+        { say: [{ who: 'gus', name: 'Gus', pic: G.partner?.portrait('gus') || 'gus', text: 'Coo. You\'re on.' }] },
+        { follow: true },
+        { say: [doveLine('I was BORN for this.', 'dove-born-for-this')] },
+      ] : [{ say: [L('gus', 'Coo. (Dove, you\'re on.)'), L('dove', 'I was BORN for this.', 'dove-born-for-this')] }]),
       { do: () => { if (me) standIn(true); if (dove) { dove.script = true; dove.here = { x: BASKET.x, z: BASKET.z, scripted: true }; const g = G.gus.position; dove.x = g.x; dove.y = g.y + 0.4; dove.z = g.z; G.chars.moveTo(dove, { x: BASKET.x, z: BASKET.z, y: by + 0.12 }, { kind: 'fly', secs: 1.2 }); } } },
       { cam: { pos: [BASKET.x - 2.2, by + 0.9, BASKET.z + 2.4], look: [BASKET.x, by + 0.2, BASKET.z], secs: 0.9 } },
       { wait: 1.3 },
@@ -326,7 +346,7 @@ export async function installWedding(G) {
         const b0 = brideA ? { x: brideA.x, y: (brideA.y ?? bridgeY()) + 1.3, z: brideA.z } : { x: ROW.x, y: bridgeY() + 1.3, z: ROW.z };
         if (brideA?.spec?.acc) { brideA.spec = { ...brideA.spec, acc: brideA.spec.acc.filter((q) => q !== 'bouquet') }; G.humans.redress(brideA); }
         R.wed.bq = { t: 0, from: b0, apex: { x: b0.x + 0.6, y: b0.y + 3.4, z: b0.z - 1.8 } };
-        bouquet.visible = true;
+        bouquet.visible = true; bouquet.scale.setScalar(1); bouquet.rotation.order = 'XYZ';
         if (me) standIn(true);
         if (dove) { dove.script = true; dove.pose = 'fly'; dove.here = { x: b0.x, z: b0.z, scripted: true }; dove.x = g.x; dove.y = g.y + 2; dove.z = g.z; G.chars.moveTo(dove, { x: R.wed.bq.apex.x + 0.15, y: R.wed.bq.apex.y + 0.05, z: R.wed.bq.apex.z }, { kind: 'fly', secs: 1.1 }); }
       } },
@@ -473,8 +493,15 @@ export async function installWedding(G) {
       if (W.bq) {
         const b = W.bq; b.t += dt;
         const dove = G.chars.find('dove');
-        if (W.caught && dove) { const by = dove.bird ? 0.13 : 0.02; bouquet.position.set(dove.x + Math.sin(dove.yaw) * 0.16, dove.y + by, dove.z + Math.cos(dove.yaw) * 0.16);   // #59: in her beak (her own flying body holds its head higher)
-        bouquet.rotation.set(0.4, 0, 0); }
+        if (W.caught && dove?.bird) {
+          // #59: held by its stems in her beak, the flowers hanging below her chest (it hid her when held up): the stem's
+          // tip (bouquet space (0, -0.18, 0)) at her beak tip as drawn, upside down and a little smaller
+          beakTipWorld(dove.bird, _bk);
+          bouquet.parent.worldToLocal(_bk);
+          bouquet.rotation.set(Math.PI - 0.2, dove.yaw, 0, 'YXZ'); bouquet.scale.setScalar(0.8);
+          _st.set(0, -0.18 * 0.8, 0).applyEuler(bouquet.rotation);
+          bouquet.position.copy(_bk).sub(_st);
+        } else if (W.caught && dove) { bouquet.position.set(dove.x + Math.sin(dove.yaw) * 0.16, dove.y + 0.02, dove.z + Math.cos(dove.yaw) * 0.16); bouquet.rotation.set(0.4, 0, 0); }
         else {
           const k = Math.min(1, b.t / 1.1), e = 1 - (1 - k) * (1 - k);
           bouquet.position.set(b.from.x + (b.apex.x - b.from.x) * k, b.from.y + (b.apex.y - b.from.y) * e, b.from.z + (b.apex.z - b.from.z) * k);

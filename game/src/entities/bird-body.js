@@ -68,3 +68,20 @@ export function poseBird(b, dt, o = {}) {
     b.skin.poseGround({ dt, root: o.root || b.root, speed, walkSpeed: 1.2, stepPhase: b.stepPhase, stepLen, peck: -1, spin: false, ride: false });
   }
 }
+
+/** The beak tip of the body as drawn now (three.js world space, into `out`): the fly mesh's most forward vertex above
+ *  the shoulders near the centre line (the way systems/items.js finds Gus's), else the stand mesh's. Looks only. */
+export function beakTipWorld(b, out) {
+  const fly = b.flyPose.visible, mesh = fly ? b.flyMesh : b.standMesh;
+  b.tips ||= {};
+  const k = fly ? 'fly' : 'stand';
+  if (!b.tips[k]) {
+    const p = mesh.geometry.attributes.position, y0 = fly ? b.R.FLY.bodyCenter.y + 0.03 : b.R.STAND.skin.neck[1];
+    const v = new THREE.Vector3(0, y0, 0);
+    let best = -Infinity;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 && Math.abs(p.getX(i)) < 0.03 && p.getZ(i) > best) { best = p.getZ(i); v.set(p.getX(i), p.getY(i), p.getZ(i)); }
+    b.tips[k] = v;
+  }
+  mesh.updateWorldMatrix(true, false);
+  return mesh.localToWorld(out.copy(b.tips[k]));
+}
