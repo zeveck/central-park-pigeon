@@ -575,7 +575,7 @@ import { gpuIdle, primePrograms, sceneTextures, uploadTextures, compileQuiet } f
 import { Collision } from './systems/collision.js';
 import { TimeOfDay, PHASES, PHASE_ORDER } from './systems/timeofday.js';
 import { buildTerrain } from './world/terrain.js';
-import { buildWater, createWaterMaterial, waterMargin } from './world/water.js';
+import { buildWater, createWaterMaterial, waterMargin, iceAt } from './world/water.js';
 import { waterReach } from './core/geo.js';   // #62: the drawn water's reach for a body with steps
 import { placeTrees, addTreeCollision, TreeSystem } from './world/trees.js';
 import { placeProps, buildProps, buildWall, buildNests, buildGrates } from './world/props.js';
@@ -800,7 +800,7 @@ async function boot() {
   // rings out 1 m at a time, 24 bearings; the first dry spot, then 1.2 m further from the water
   // fix-23 review: is a point ON the water (a lying item, a drop from height y)? collision.waterAt is 2D and counts a bridge
   // deck over the Lake as water; the landing surface's kind does not
-  G.wetAt = (x, z, y = 400) => collision.surface(x, z, y + 0.1).kind === 'water';
+  G.wetAt = (x, z, y = 400) => collision.surface(x, z, y + 0.1).kind === 'water' && !iceAt(x, z);   // #66: a thing dropped on the snow's ice rim lies on it
   // fix-40: the spot found must be ground a walker can stand on (clearNear: not inside or on top of a building); the old
   // test was only "not water", so the ball's keeper spot by the Lake landed 0.1 m inside the Boathouse, on its roof
   G.dryNear = (x, z) => {
@@ -917,7 +917,8 @@ async function boot() {
 
   const worldApi = {
     collision,
-    surface: (x, z, yRef) => collision.surface(x, z, yRef, { y: 0, kind: 'terrain', item: null }),
+    // #66: while it snows, the water's frozen rim is ice under Gus (he walks and belly-slides on it; past its edge he swims)
+    surface: (x, z, yRef) => { const s = collision.surface(x, z, yRef, { y: 0, kind: 'terrain', item: null }); if (s.kind === 'water' && iceAt(x, z)) s.kind = 'ice'; return s; },
     groundAt: (x, z, yRef) => collision.groundAt(x, z, yRef),
   };
   knit.anisotropy = 4;

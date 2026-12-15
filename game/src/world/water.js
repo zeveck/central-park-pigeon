@@ -64,9 +64,9 @@ export function createWaterMaterial() {
       // the frozen rim while it snows: grows in from the shore over the snow's fade-in, its edge wobbling
       if (uSnow > 0.001) {
         float iceK = smoothstep(0.1, 0.9, uSnow);
-        float wob = wNoise(wp * 0.35) * 1.1 + wNoise(wp * 1.3) * 0.35;
-        // vIce.x: metres from the visible bank; vIce.y: the body's widest such distance (a stream gets a thin rim)
-        float w = iceK * min(1.8 + 1.1 * wob, 0.28 * vIce.y);
+        // vIce.x: metres from the visible bank; vIce.y: the rim's full width here (water.js iceWidth, the same numbers
+        // iceAt() walks on: #66 the ice is solid for Gus), plus a fine wobble of a few cm for the look
+        float w = iceK * (vIce.y + 0.165 * (wNoise(wp * 1.3) - 0.5));
         wIce = (1.0 - smoothstep(w - 0.12, w + 0.04, vIce.x)) * step(0.02, iceK);
         float inK = clamp(vIce.x / max(w, 0.3), 0.0, 1.0);   // 0 at the bank, 1 at the ice's edge
         float dust = smoothstep(0.5, 0.85, wNoise(wp * 0.8) * 0.65 + wNoise(wp * 3.1) * 0.35 + (1.0 - inK) * 0.3);   // snow drifted onto it, thickest by the shore
@@ -112,10 +112,12 @@ export function buildWater(shapes, material, heightAt = null) {
   const group = new THREE.Group();
   group.name = 'water';
   const bodies = [];
+  ICE.length = 0;
   for (const wb of shapes.water) {
     const geo = waterGeometry(wb, waterMargin(wb), 2, heightAt);
     const m = new THREE.Mesh(geo, material);
     m.name = 'water:' + wb.id;
+    if (geo.userData.ice) ICE.push(geo.userData.ice);
     m.receiveShadow = true;
     m.matrixAutoUpdate = false;
     group.add(m);
@@ -160,7 +162,12 @@ function waterGeometry(wb, margin, step = 2, heightAt = null) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setAttribute('aShore', new THREE.Float32BufferAttribute(shore, 1));
-  g.setAttribute('aIce', new THREE.Float32BufferAttribute(iceRim(pos, shore, level, heightAt), 2));
+  const ice = iceRim(pos, shore, level, heightAt);
+  g.setAttribute('aIce', new THREE.Float32BufferAttribute(ice, 2));
+  // #66: the rim per grid point, so iceAt() can interpolate it exactly as the GPU does across each quad's two triangles
+  const D = new Float32Array(nx * nz).fill(NaN), Wd = new Float32Array(nx * nz).fill(NaN);
+  for (let k = 0; k < map.length; k++) if (map[k] >= 0) { D[k] = ice[map[k] * 2]; Wd[k] = ice[map[k] * 2 + 1]; }
+  g.userData.ice = { x0, z0, step, nx, nz, D, W: Wd, level, x1: x0 + (nx - 1) * step, z1: z0 + (nz - 1) * step };
   // #62: per vertex, how far the real (full-detail) ground stands above the water, and how far inside the drawn reach
   // (outline + margin) it is; the shader cuts the water where either says so
   const dry = new Float32Array(shore.length * 2);
@@ -179,7 +186,7 @@ function waterGeometry(wb, margin, step = 2, heightAt = null) {
  *  above the water, sampled every 0.5 m along the outline and its margin ring), and the body's widest such distance. */
 function iceRim(pos, shore, level, heightAt) {
   const n = shore.length, out = new Float32Array(n * 2);
-  if (!heightAt) { let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, shore[i]); for (let i = 0; i < n; i++) { out[i * 2] = Math.max(0, shore[i]); out[i * 2 + 1] = mx; } return out; }
+  if (!heightAt) { let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, shore[i]); for (let i = 0; i < n; i++) { out[i * 2] = Math.max(0, shore[i]); out[i * 2 + 1] = iceWidth(pos[i * 3], pos[i * 3 + 2], mx); } return out; }
   // dry points: vertices (and between them) where the ground rises above the water
   const dry = [];
   for (let i = 0; i < n; i++) if (heightAt(pos[i * 3], pos[i * 3 + 2]) > level + 0.02) dry.push(pos[i * 3], pos[i * 3 + 2]);
@@ -194,8 +201,43 @@ function iceRim(pos, shore, level, heightAt) {
     out[i * 2] = d === CAP ? d : Math.max(0, d - 0.9);   // the bank itself is ~a half grid step short of the first dry vertex
     mx = Math.max(mx, d);
   }
-  for (let i = 0; i < n; i++) out[i * 2 + 1] = mx;
+  for (let i = 0; i < n; i++) out[i * 2 + 1] = iceWidth(pos[i * 3], pos[i * 3 + 2], mx);
   return out;
+}
+
+/** #66: the ice rim's full width at (x, z) (before the snow's fade-in scales it): 1.8-3.2 m with a slow wobble, at most
+ *  0.28 of the body's widest distance from a bank (a stream gets a thin rim). Was computed in the shader with a GPU
+ *  hash that JavaScript can't reproduce; now one set of numbers serves the picture and the ice Gus walks on. */
+function iceWidth(x, z, mx) {
+  const wob = iceNoise(x * 0.35, z * 0.35) * 1.1 + 0.175;
+  return Math.min(1.8 + 1.1 * wob, 0.28 * mx);
+}
+function iceHash(i, j) { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function iceNoise(x, z) {
+  const i = Math.floor(x), j = Math.floor(z); let fx = x - i, fz = z - j;
+  fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+  const a = iceHash(i, j), b = iceHash(i + 1, j), c = iceHash(i, j + 1), d = iceHash(i + 1, j + 1);
+  return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fz;
+}
+
+const ICE = [];   // #66: every body's rim grid (buildWater)
+/** #66: is (x, z) on the snow's ice rim right now? The drawn ice's edge (its smoothstep's middle), interpolated the
+ *  way the GPU does (each grid quad split a-c-b / a-d-c). False when it isn't snowing. */
+export function iceAt(x, z) {
+  const u = snowU.uSnow.value; if (u <= 0.1) return false;
+  const t = Math.min(1, (u - 0.1) / 0.8), k = t * t * (3 - 2 * t);
+  if (k < 0.02) return false;
+  for (const R of ICE) {
+    if (x < R.x0 || x > R.x1 || z < R.z0 || z > R.z1) continue;
+    const gx = (x - R.x0) / R.step, gz = (z - R.z0) / R.step;
+    const i = Math.min(R.nx - 2, Math.floor(gx)), j = Math.min(R.nz - 2, Math.floor(gz)), fx = gx - i, fz = gz - j;
+    const A = j * R.nx + i, B = A + 1, C = A + R.nx + 1, Dd = A + R.nx;
+    const v = (arr) => fx >= fz ? arr[A] + fx * (arr[B] - arr[A]) + fz * (arr[C] - arr[B]) : arr[A] + fz * (arr[Dd] - arr[A]) + fx * (arr[C] - arr[Dd]);
+    const d = v(R.D), w = v(R.W);
+    if (Number.isNaN(d) || Number.isNaN(w)) continue;
+    if (d < k * w - 0.04) return true;
+  }
+  return false;
 }
 
 function waterfall(f) {
