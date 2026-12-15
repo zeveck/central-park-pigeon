@@ -17,12 +17,18 @@
 //   order   geese before the release: the party digs in ("NOBODY moves till we
 //           get the DOVE SHOT!", the geese bounce off a wall of tulle); the
 //           songbirds' Mimic: "Phones OFF, people!" and the guests shuffle back.
+//   as Dove #59 step 5: played as Dove (G.state.player 'dove'), she IS the release. The scenes are the same beats with the
+//           same NPC Dove moves (she has her own body now, entities/bird-body.js), but the player's body is hidden while NPC
+//           Dove stands in for her, in her scarf and hat (standIn), and Gus watches from Bow Bridge's east rail (the bird
+//           waiting at the Nest, borrowed: systems/partner.js stageAt) and says "Coo. You're on." Afterwards she's back
+//           where she stood and he's back at his Nest. Played as Gus (and every replay) nothing here changes.
 //           Fixes-2: inside the same scene Bubbles surfaces the battery and Rhoda carries it off, and the geese's
 //           second pass flattens the photographer: the photo is the last beat (no step 4 chore after the payoff).
 // Afterwards Dove's Bow Bridge postcard waits at Afternoon ("Two doves! Stunning!").
 import * as THREE from 'three';
 import { ruleMaterial } from '../gfx/load-model.js';
 import { L, bubbleOver, bubbleHuman, onStep, face, birds } from '../schemes/_sf-common.js';
+import { LANDMARKS } from '../world/layout.js';
 
 const BATTERY = { x: -28, z: 312 };
 // Fixes-3 (R9): at the planner's side, at her hand (it floated a metre off her hand: she stands at (-26, 295))
@@ -40,6 +46,7 @@ const GROUP = {
   photographer: [{ x: -34.0, z: 298.2, yaw: 0 }],
 };
 const ROW = { x: -34.5, z: 302.9 };
+const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _dn = new THREE.Vector3(0, -1, 0);
 
 export async function installWedding(G) {
   const E = G.schemes;
@@ -156,8 +163,46 @@ export async function installWedding(G) {
     ]);
   });
 
+  // ---------------------------------------------------------------- #59: the wedding as Dove
+  const R = { release: null, wed: null, standIn: false };
+  const asDove = () => G.state.player === 'dove' && G.gus.look === 'dove';
+  /** NPC Dove stands in for the player (who is hidden): same moves, the player's scarf and hat. */
+  const standIn = (on) => {
+    const dv = G.chars.find('dove');
+    if (on) {
+      R.standIn = true; G.gus.root.visible = false;
+      if (dv) dv.wear = { scarf: G.state.scarf, hat: G.state.hat === 'santa' && (G.state.hats || []).includes('santa') ? 'santa' : null };
+    } else if (R.standIn) { R.standIn = false; G.gus.root.visible = true; if (dv) dv.wear = null; }
+  };
+  /** Gus on Bow Bridge's east rail near its south end, looking down at the party (data: the bridge's own deck curve). */
+  const railSpot = (look) => {
+    const B = LANDMARKS.find((q) => q.id === 'bow-bridge');
+    if (!B) return null;
+    const c = Math.cos(B.yaw || 0), sn = Math.sin(B.yaw || 0), W = (lx, lz) => ({ x: B.x + lx * c + lz * sn, z: B.z - lx * sn + lz * c });
+    const eA = W(0, -B.span / 2), eB = W(0, B.span / 2), yA = G.terrain.heightAt(eA.x, eA.z), yB = G.terrain.heightAt(eB.x, eB.z);
+    const t = 0.2;
+    let p = W(B.width / 2, -B.span / 2 + B.span * t);
+    let y = yA + (yB - yA) * t + Math.sin(t * Math.PI) * B.rise + 0.15 + 1.08;   // the rail's perch edge (landmarks.js)
+    // the drawn bridge (its streamed GLB) stands higher than that edge: on the top of its parapet as drawn, found by a ray
+    // down across the east side (world space is mirrored in x: main.js)
+    const obj = G.streamer?.list?.find((q) => q.id === 'bow-bridge')?.obj;
+    if (obj) {
+      obj.updateMatrixWorld(true);
+      // the deck down the middle, then the parapet's top rail (thin: a fine sweep) no more than 1.6 m above it
+      const lz = -B.span / 2 + B.span * t, down = (lx) => { const q = W(lx, lz); _ray.set(_o.set(-q.x, y + 20, q.z), _dn); const h = _ray.intersectObject(obj, true)[0]; return h ? { x: q.x, y: h.point.y, z: q.z } : null; };
+      const deck = down(0);
+      let best = null;
+      if (deck) for (let lx = 1.9; lx <= 4.2; lx += 0.02) { const h = down(lx); if (h && h.y < deck.y + 1.6 && (!best || h.y > best.y)) best = h; }
+      if (best && best.y > deck.y + 0.6) { p = best; y = best.y; }
+      else if (deck) { p = W(1.5, lz); y = deck.y; }   // (no rail found: on the deck by the east side)
+    }
+    return { x: p.x, y, z: p.z, yaw: Math.atan2(look.x - p.x, look.z - p.z) };
+  };
+  const gusAtRail = (look) => G.partner?.stageAt('gus', look ? railSpot(look) : null);
+  /** Dove's own line: as the player, in her portrait as she's dressed now. */
+  const doveLine = (text, voice) => (asDove() ? { ...L('dove', text, voice), pic: G.gusPortrait?.() } : L('dove', text, voice));
+
   // ---------------------------------------------------------------- step 2: the dove release
-  const R = { release: null, wed: null };
   G.interact.register({
     id: 'wedding-basket', kind: 'clue', priority: 7, r: 1.4, dy: 1.6,
     get x() { return BASKET.x; }, get z() { return BASKET.z; }, get y() { return basket.position.y; },
@@ -168,9 +213,11 @@ export async function installWedding(G) {
     const dove = G.chars.find('dove');
     const ph = G.humans.byRole('photographer')[0], pl = G.humans.byRole('planner')[0];
     const by = basket.position.y;
+    const me = asDove();
+    if (me) gusAtRail(BASKET);
     G.cutscene.run('wedding-release', [
-      { say: [L('gus', 'Coo. (Dove, you\'re on.)'), L('dove', 'I was BORN for this.', 'dove-born-for-this')] },
-      { do: () => { if (dove) { dove.script = true; dove.here = { x: BASKET.x, z: BASKET.z, scripted: true }; const g = G.gus.position; dove.x = g.x; dove.y = g.y + 0.4; dove.z = g.z; G.chars.moveTo(dove, { x: BASKET.x, z: BASKET.z, y: by + 0.12 }, { kind: 'fly', secs: 1.2 }); } } },
+      { say: [me ? { who: 'gus', name: 'Gus', pic: G.partner?.portrait('gus') || 'gus', text: 'Coo. You\'re on.' } : L('gus', 'Coo. (Dove, you\'re on.)'), doveLine('I was BORN for this.', 'dove-born-for-this')] },
+      { do: () => { if (me) standIn(true); if (dove) { dove.script = true; dove.here = { x: BASKET.x, z: BASKET.z, scripted: true }; const g = G.gus.position; dove.x = g.x; dove.y = g.y + 0.4; dove.z = g.z; G.chars.moveTo(dove, { x: BASKET.x, z: BASKET.z, y: by + 0.12 }, { kind: 'fly', secs: 1.2 }); } } },
       { cam: { pos: [BASKET.x - 2.2, by + 0.9, BASKET.z + 2.4], look: [BASKET.x, by + 0.2, BASKET.z], secs: 0.9 } },
       { wait: 1.3 },
       { do: () => { G.sfTween(0.5, (k) => { lidPivot.rotation.x = -0.1 * k; }); bubbleHuman(G, pl, 'Finally! Places, everyone!', 2); } },
@@ -186,10 +233,11 @@ export async function installWedding(G) {
       { do: () => {
         R.trackDove = null; if (ph) { G.humans.play(ph, 'cheer', 1.5); bubbleHuman(G, ph, '*sniff*… Gorgeous. GORGEOUS.', 2.6); } flash(); G.audio.play('crowd-ooh', { at: BASKET }); } },
       { wait: 1.4 },
-      { say: [L(null, 'The photographer, wiping his eyes: "Gorgeous! Now EVERYONE in for the group shot!"'), L('dove', 'Places, darling. Forty-one weddings. None checked.', 'dove-places-darling')] },
+      { say: [L(null, 'The photographer, wiping his eyes: "Gorgeous! Now EVERYONE in for the group shot!"'), doveLine('Places, darling. Forty-one weddings. None checked.', 'dove-places-darling')] },
       { do: () => {
         R.release = null;
         if (dove) G.chars.goHome(dove);
+        standIn(false);
         G.state.flags['wedding.doveReleased'] = true;
         pose(false);
         for (const a of agents()) if (a.out) { a.busy = true; G.humans.goTo(a, a.home, 1.6, () => { a.busy = false; a.mode = 'home'; a.x = a.home.x; a.z = a.home.z; a.yaw = a.home.yaw; }); }
@@ -199,7 +247,7 @@ export async function installWedding(G) {
       { do: () => G.bubbles.add('…', { kind: 'clue', at: { x: ROW.x, y: G.surfaceY(ROW.x, ROW.z, 6) + 2.5, z: ROW.z }, ttl: 2.5, range: 80 }) },
       { say: [L(null, 'The whole party, arm in arm across the foot of the bridge. Nobody\'s getting past THAT.')] },
       { follow: true },
-      { do: () => done() },
+      { do: () => { if (me) gusAtRail(null); done(); } },
     ]);
   });
 
@@ -229,6 +277,8 @@ export async function installWedding(G) {
     const bridgeY = () => G.surfaceY(ROW.x, ROW.z, 6);
     const phY = () => G.surfaceY(ph ? ph.x : -34, ph ? ph.z : 297, 6);
     R.wed = { t: 0, phase: 'order' };
+    const me = asDove();
+    if (me) gusAtRail(ROW);
     G.cutscene.run('wedding', [
       // Gertrude honks the order
       { do: () => {
@@ -277,7 +327,8 @@ export async function installWedding(G) {
         if (brideA?.spec?.acc) { brideA.spec = { ...brideA.spec, acc: brideA.spec.acc.filter((q) => q !== 'bouquet') }; G.humans.redress(brideA); }
         R.wed.bq = { t: 0, from: b0, apex: { x: b0.x + 0.6, y: b0.y + 3.4, z: b0.z - 1.8 } };
         bouquet.visible = true;
-        if (dove) { dove.script = true; dove.here = { x: b0.x, z: b0.z, scripted: true }; dove.x = g.x; dove.y = g.y + 2; dove.z = g.z; G.chars.moveTo(dove, { x: R.wed.bq.apex.x + 0.15, y: R.wed.bq.apex.y + 0.05, z: R.wed.bq.apex.z }, { kind: 'fly', secs: 1.1 }); }
+        if (me) standIn(true);
+        if (dove) { dove.script = true; dove.pose = 'fly'; dove.here = { x: b0.x, z: b0.z, scripted: true }; dove.x = g.x; dove.y = g.y + 2; dove.z = g.z; G.chars.moveTo(dove, { x: R.wed.bq.apex.x + 0.15, y: R.wed.bq.apex.y + 0.05, z: R.wed.bq.apex.z }, { kind: 'fly', secs: 1.1 }); }
       } },
       { get cam() { const a = R.wed?.bq?.apex || { x: ROW.x, y: bridgeY() + 4.5, z: ROW.z - 1.8 }; return { pos: [a.x + 1.7, a.y - 1.2, a.z - 2.4], look: [a.x, a.y - 0.4, a.z], secs: 0.6, fov: 50 }; } },   // Polish-1: framed on the bouquet's arc
       { wait: 0.75 },
@@ -361,6 +412,8 @@ export async function installWedding(G) {
     ], () => {
       R.wed = null; wedge.mesh.visible = false; bouquet.visible = false; veil.visible = false; battery.visible = false;
       for (const c of [ger, gan, dove, bub, rho]) if (c) { c.script = false; c.always = false; if (c !== ger) G.chars.goHome(c); }
+      standIn(false);
+      if (me) gusAtRail(null);
       for (const a of agents()) { a.out = false; a.busy = false; a.lie = 0; }
       G.state.flags['wedding.cleared'] = true;
       G.state.flags['battery.up'] = true;
@@ -392,7 +445,7 @@ export async function installWedding(G) {
       const dove = G.chars.find('dove');
       const k = Math.min(1, r.t / 3.4), a = k * Math.PI * 4;
       // Fixes-2 (P7): a tight spiral that climbs slowly first (in the basket shot), then soars
-      if (dove && r.t > 0.2) { dove.tween = null; dove.x = BASKET.x + Math.cos(a) * (0.35 + 0.8 * k); dove.z = BASKET.z + Math.sin(a) * (0.35 + 0.8 * k); dove.y = basket.position.y + 0.25 + k * k * 6; dove.yaw = a + Math.PI / 2; if (G.updates % 3 === 0) G.particles.burst('sparkle', dove.x, dove.y, dove.z, 3, { spread: 0.2, color: [1, 1, 1] }); }
+      if (dove && r.t > 0.2) { dove.pose = 'fly'; dove.tween = null; dove.x = BASKET.x + Math.cos(a) * (0.35 + 0.8 * k); dove.z = BASKET.z + Math.sin(a) * (0.35 + 0.8 * k); dove.y = basket.position.y + 0.25 + k * k * 6; dove.yaw = a + Math.PI / 2; if (G.updates % 3 === 0) G.particles.burst('sparkle', dove.x, dove.y, dove.z, 3, { spread: 0.2, color: [1, 1, 1] }); }
     }
     const W = R.wed;
     if (W) {
@@ -420,7 +473,8 @@ export async function installWedding(G) {
       if (W.bq) {
         const b = W.bq; b.t += dt;
         const dove = G.chars.find('dove');
-        if (W.caught && dove) { bouquet.position.set(dove.x + Math.sin(dove.yaw) * 0.16, dove.y + 0.02, dove.z + Math.cos(dove.yaw) * 0.16); bouquet.rotation.set(0.4, 0, 0); }
+        if (W.caught && dove) { const by = dove.bird ? 0.13 : 0.02; bouquet.position.set(dove.x + Math.sin(dove.yaw) * 0.16, dove.y + by, dove.z + Math.cos(dove.yaw) * 0.16);   // #59: in her beak (her own flying body holds its head higher)
+        bouquet.rotation.set(0.4, 0, 0); }
         else {
           const k = Math.min(1, b.t / 1.1), e = 1 - (1 - k) * (1 - k);
           bouquet.position.set(b.from.x + (b.apex.x - b.from.x) * k, b.from.y + (b.apex.y - b.from.y) * e, b.from.z + (b.apex.z - b.from.z) * k);
@@ -458,7 +512,7 @@ export async function installWedding(G) {
       if (W.fall) { W.fall.t += dt; const ph = G.humans.byRole('photographer')[0]; if (ph) ph.lie = Math.min(1, W.fall.t / 0.35); }
     }
   };
-  const restore = () => { for (const id of ['bubbles', 'rhoda', 'dove']) { const c = G.chars.find(id); if (c) c.always = false; } pose(true); R.release = null; R.wed = null; R.trackDove = null; wedge.mesh.visible = false; bouquet.visible = false; veil.visible = false; battery.visible = false; for (const a of agents()) a.lie = 0; showBasket(); };
+  const restore = () => { standIn(false); if (G.partner?.stage) G.partner.stageAt(G.partner.stage.k, null); for (const id of ['bubbles', 'rhoda', 'dove']) { const c = G.chars.find(id); if (c) c.always = false; } pose(true); R.release = null; R.wed = null; R.trackDove = null; wedge.mesh.visible = false; bouquet.visible = false; veil.visible = false; battery.visible = false; for (const a of agents()) a.lie = 0; showBasket(); };
   restore();
 
   return {

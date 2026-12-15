@@ -15,6 +15,7 @@ const SKIP_DIRS = new Set(['debug']);   // debug/test pilots: never shown to a p
 export const ALLOW = [
   ['systems/crossover.js', 'Knit Knack'],   // the scarf Gus wears at home: Gus specifically
   ['systems/partner.js', 'Gus'],            // the waiting partner's own lines
+  ['setpieces/wedding.js', "name: 'Gus'"],  // #59: the wedding as Dove: Gus on the bridge rail
   ['ui/screens.js', "Who's going out"],
   ['ui/screens.js', 'is out'],              // the save slot says which bird is out: names each bird
   ['ui/screens.js', 'starts again on his lamppost'],   // a replaced save starts a new game, always as Gus

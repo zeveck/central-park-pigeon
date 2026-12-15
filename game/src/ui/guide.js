@@ -158,7 +158,7 @@ export class Guide {
     if (n.flags && !n.flags.every((f) => st.flags[f])) { out.ok = false; out.hard = true; }
     if (n.gear && !st.gear.includes(n.gear)) { out.ok = false; out.hard = true; }
     if (n.flock && derived(st).flock < n.flock) { out.ok = false; out.hard = true; }
-    if (n.dove && !st.crews.includes('swells')) { out.ok = false; out.hard = true; }
+    if (n.dove && !st.crews.includes('swells') && !st.doveLent) { out.ok = false; out.hard = true; }   // #59: or lent to you
     if (n.crumbs && st.crumbs < n.crumbs) { out.ok = false; out.crumbs = n.crumbs; }
     if (n.human && !out.phase && G.humans.isOut && !G.humans.isOut(n.human)) { out.ok = false; out.hard = true; }
     if (n.item) { const c = st.carried; if (!(c && (c.id === n.item || (n.item === 'slice' && c.id.startsWith('slice'))))) out.item = true; }

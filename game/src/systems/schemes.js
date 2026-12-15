@@ -110,7 +110,7 @@ export class SchemeEngine {
     if (needs.gear && !st.gear.includes(needs.gear)) return 'Needs the ' + needs.gear;
     if (needs.crumbs && st.crumbs < needs.crumbs) return `Needs ${needs.crumbs} crumbs`;
     if (needs.flock && derived(st).flock < needs.flock) return `Flock ${needs.flock} needed: you have ${derived(st).flock}`;
-    if (needs.dove && !st.crews.includes('swells')) return 'Needs Dove in your flock';
+    if (needs.dove && !st.crews.includes('swells') && !st.doveLent) return 'Needs Dove in your flock';   // #59: or lent to you (out flying, or waiting at a Nest)
     if (needs.item) {
       const c = st.carried;
       const want = needs.item;
