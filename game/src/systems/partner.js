@@ -152,11 +152,18 @@ export class Partner {
       for (const d of [1.25, 1.6, 1.0]) {
         const x = n.x + Math.sin(a) * d, z = n.z + Math.cos(a) * d;
         const y = G.surfaceY(x, z, y0 + 0.6);
-        if (Math.abs(y - y0) > 0.45 || G.collision.waterAt(x, z) || G.collision.solidAt(x, y + 0.12, z)) continue;
+        if (Math.abs(y - y0) > 0.45 || G.collision.waterAt(x, z) || !this.#clear(x, y, z)) continue;
         return { x, y, z, yaw: Math.atan2(n.x - x, n.z - z), nest: nestId };
       }
     }
     return { x: n.x + 1.2, y: y0, z: n.z, yaw: -Math.PI / 2, nest: nestId };
+  }
+  /** Nothing solid within ~0.9 m (a trunk's drawn flare is much wider than its collision cylinder). */
+  #clear(x, y, z) {
+    const c = this.G.collision;
+    if (c.solidAt(x, y + 0.12, z)) return false;
+    for (const r of [0.5, 0.9]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (c.solidAt(x + Math.sin(a) * r, y + 0.12, z + Math.cos(a) * r)) return false; }
+    return true;
   }
   /** The waiting bird's spot now (null when nobody waits). */
   spotNow() {
@@ -229,7 +236,7 @@ export class Partner {
     const cancel = () => { this.scene = null; if (d) G.chars.goHome(d); this.refresh(); };
     G.cutscene.run('dove-handover', [
       { do: () => { if (d) { G.chars.arrive(d, ds, 'swoop', 2.2); d.here = { x: ds.x, z: ds.z, scripted: true }; } G.audio.play('gang-coo-murmur', { at: at }); } },
-      { cam: { ...G.shot(mid, { dist: 3.4, height: 1.2, yaw: G.gus.yaw + Math.PI + 0.5, lookY: 0.2 }), secs: 1.2 } },
+      { cam: { ...G.shot(mid, { dist: 2.6, height: 0.8, yaw: Math.atan2(at.x - ds.x, at.z - ds.z) + Math.PI / 2, lookY: 0.12 }), secs: 1.2 } },   // side-on to the line Dove-Gus-Duchess
       { until: () => !dove.arrive && !(d?.tween) },
       { do: () => { face(d); G.particles.burst('feathers', at.x, at.y + 0.2, at.z, 8, { color: [1, 1, 1] }); } },
       { wait: 0.5 },
@@ -258,7 +265,7 @@ export class Partner {
     const G = this.G, a = Math.atan2(at.x - n.x, at.z - n.z) + Math.PI;
     for (const off of [0, 0.6, -0.6, 1.2, -1.2]) {
       const x = n.x + Math.sin(a + off) * 1.3, z = n.z + Math.cos(a + off) * 1.3, y = G.surfaceY(x, z, at.y + 0.6);
-      if (!G.collision.waterAt(x, z) && !G.collision.solidAt(x, y + 0.12, z) && Math.abs(y - at.y) < 0.6) return { x, y, z };
+      if (!G.collision.waterAt(x, z) && this.#clear(x, y, z) && Math.abs(y - at.y) < 0.6) return { x, y, z };
     }
     return { x: n.x - (at.x - n.x), y: at.y, z: n.z - (at.z - n.z) };
   }
