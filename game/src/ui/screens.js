@@ -109,7 +109,8 @@ export function slotsScreen(G) {
         if (r.empty) return `<div class="slot empty"><button type="button" class="btn slot-main" data-act="pick" data-id="${r.id}"><span class="slot-n">${n}</span><span class="slot-l1">Empty</span><span class="slot-l2">${mode === 'new' ? 'Start here' : 'Start a new game here'}</span></button></div>`;
         if (r.broken) return `<div class="slot broken"><div class="slot-main dis"><span class="slot-n">${n}</span><span class="slot-l1">This save can't be read</span><span class="slot-l2">Delete it to use the slot again</span></div><button type="button" class="btn slot-del" data-act="del" data-id="${r.id}" aria-label="Delete ${n}">${icon('close')}<span>Delete</span></button></div>`;
         const u = r.summary || {};
-        const l1 = u.won ? `${icon('shiny')}Park won · all 17 crews` : `${PHASE_LABEL[u.phase] || 'Morning'} · ${u.crews ?? 0} of 17 crews · ${u.parts ?? 0} of 8 parts`;
+        const l1 = (u.won ? `${icon('shiny')}Park won · all 17 crews` : `${PHASE_LABEL[u.phase] || 'Morning'} · ${u.crews ?? 0} of 17 crews · ${u.parts ?? 0} of 8 parts`)
+          + (u.lent ? ` · ${u.player === 'dove' ? 'Dove' : 'Gus'} is out` : '');   // #59: who's out (once Dove is lent)
         return `<div class="slot${r.id === last ? ' last' : ''}"><button type="button" class="btn slot-main" data-act="pick" data-id="${r.id}"><span class="slot-n">${n}${r.id === last ? ' <em>last played</em>' : ''}</span><span class="slot-l1">${l1}</span><span class="slot-l2">${played(u.time || 0)} played · ${ago(r.savedAt)}</span></button><button type="button" class="btn slot-del" data-act="del" data-id="${r.id}" aria-label="Delete ${n}">${icon('close')}<span>Delete</span></button></div>`;
       }).join('');
     },
@@ -404,7 +405,9 @@ export function nestScreen(G) {
       list.innerHTML = `<button type="button" class="btn${full || poor ? ' dis' : ''}" data-act="feather">${icon('featherOn')}<span>Feather Up</span><span class="right">${full ? 'feathers full' : '15 crumbs'}</span></button>`
         + btn('save', 'Save', 'save')
         + `<button type="button" class="btn${G.napBlocked() ? ' dis' : ''}" data-act="nap">${icon('zzz')}<span>Nap until…</span></button>`
-        + btn('scarf', (st.hats || []).length ? 'Scarf & hat' : 'Scarf', 'scarf') + btn('close', 'Back to the park', 'play');   // #57: the Santa hat
+        + btn('scarf', (st.hats || []).length ? 'Scarf & hat' : 'Scarf', 'scarf')   // #57: the Santa hat
+        + (st.doveLent && G.switchBlocked ? `<button type="button" class="btn" data-act="who">${icon('pigeon')}<span>Who's going out?</span><span class="right">${G.playerName()} is out</span></button>` : '')   // #59 (only once Dove is lent: a replay's menu presses never meet it)
+        + btn('close', 'Back to the park', 'play');
       G.menus.refreshHints();
     },
     back() { G.menus.closeAll(); G.resume(); },
@@ -414,7 +417,33 @@ export function nestScreen(G) {
     save: (b) => { const mid = G.midScene?.(), ok = !mid && G.saveNow(); b.querySelector('span').textContent = ok ? 'Saved' : mid ? 'Not mid-scene' : 'Could not save'; },   // Fixes-1
     nap: () => G.menus.push('nap'),
     scarf: () => G.menus.push('scarf'),
+    who: () => G.menus.push('who'),
     close: () => s.back(),
+  });
+  return s;
+}
+
+// ------------------------------------------------------------------ #59: who's going out? (Gus or Dove)
+export function whoScreen(G) {
+  const el = overlay('who', `<h2>Who's going out?</h2><p class="muted">The other one waits here at the Nest. Whatever you carry is handed across, and called allies carry on.</p><div class="list"></div>${hints()}`);
+  const list = el.querySelector('.list'), note = el.querySelector('p.muted');
+  const s = {
+    id: 'who', el,
+    open() { s.render(); },
+    reopen() { s.render(); },
+    render() {
+      const st = G.state, why = G.switchBlocked();
+      note.textContent = why ? `${why}: you can swap birds at a Nest when nothing else is going on.` : 'The other one waits here at the Nest. Whatever you carry is handed across, and called allies carry on.';
+      list.innerHTML = ['gus', 'dove'].map((id) => {
+        const out = st.player === id, pic = out ? G.gusPortrait() : (G.birdPortrait?.(id) || id);
+        return `<button type="button" class="btn${out ? ' primary' : why ? ' dis' : ''}" data-act="go" data-id="${id}"><img src="assets/portraits/${pic}.webp" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span>${G.playerName(id)}</span><span class="right">${out ? 'Out now' : 'Waiting at the Nest'}</span></button>`;
+      }).join('') + btn('back', 'Back', 'back');
+    },
+    back() { G.menus.pop(); },
+  };
+  wire(el, {
+    go: (b) => { if (b.dataset.id === G.state.player) { G.menus.pop(); return; } if (G.switchBird(b.dataset.id)) G.menus.pop(); else s.render(); },
+    back: () => G.menus.pop(),
   });
   return s;
 }
@@ -433,9 +462,14 @@ export const SCARVES = [
   { id: 'bread-print', name: 'Bread-print (the FEED THE BIRDS scarf)', how: 'All 30 signs PERMANENT' },
   { id: 'everything-bagel', name: 'Everything bagel', how: "Mama Mask's thank-you" },   // #44: The Jumbo Order
 ];
+// #59: the birds' own scarves (not Ledger's: the Completionist counts SCARVES). Dove's is the cream mohair knit, tinted
+// rose (tex + tint: main.js G.scarfLook). It's in the wardrobe once she's lent, for either bird.
+export const BIRD_SCARVES = [
+  { id: 'rose-mohair', name: "Dove's rose mohair", how: "Dove's own", tex: 'cream-mohair', tint: [1.0, 0.5, 0.62] },
+];
 export function scarfScreen(G) {
   // #57: the Santa hat row (shown once Gus has it, or in December, when the statues wear them)
-  const el = overlay('scarf', `<h2>Scarf</h2><p class="muted">Ledger's Scarf Stash. Pick one and Gus swaps it with a twirl.</p><div class="hats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px"></div><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
+  const el = overlay('scarf', `<h2>Scarf</h2><p class="muted sub">Ledger's Scarf Stash. Pick one and Gus swaps it with a twirl.</p><div class="hats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px"></div><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
   const list = el.querySelector('.list'), hats = el.querySelector('.hats'), h2 = el.querySelector('h2');
   const s = {
     id: 'scarf', el,
@@ -443,6 +477,8 @@ export function scarfScreen(G) {
       const st = G.state;
       const own = (st.hats || []).includes('santa'), show = own || (G.santa?.december && !G.santa.scripted);   // a replay's menu presses never meet the row
       h2.textContent = own ? 'Scarf & hat' : 'Scarf';
+      el.querySelector('.sub').textContent = `Ledger's Scarf Stash. Pick one and ${G.playerName()} swaps it with a twirl.`;   // #59
+      const dove = st.player === 'dove';
       hats.style.display = show ? 'grid' : 'none';
       hats.innerHTML = !show ? '' : `<button type="button" class="btn small${own ? '' : ' dis'}${st.hat === 'santa' ? ' primary' : ''}" data-act="hat" data-id="santa"><img src="assets/textures/hat-santa.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Santa hat</span><small style="display:block;opacity:.75">${own ? (st.hat === 'santa' ? 'Wearing (it snows)' : 'Owned') : 'Some statues wear one this December'}</small></span></button>`
         + (own ? `<button type="button" class="btn small${st.hat ? '' : ' primary'}" data-act="hat" data-id=""><span><span style="display:block">No hat</span><small style="display:block;opacity:.75">${st.hat ? 'Take it off (the snow melts)' : 'Wearing'}</small></span></button>` : '');
@@ -451,7 +487,10 @@ export function scarfScreen(G) {
         return `<button type="button" class="btn small${own ? '' : ' dis'}${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><img src="assets/textures/scarf-${sc.id}.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${own ? (st.scarf === sc.id ? 'Wearing' : 'Owned') : sc.how}</small></span></button>`;
       }).join('')
         // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one
-        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
+        // #59: the birds' own scarves (Dove's rose mohair, once she's lent: the cream mohair thumbnail, tinted)
+        + (st.doveLent ? BIRD_SCARVES.map((sc) => `<button type="button" class="btn small${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><span style="display:inline-block;flex:none;width:34px;height:34px;border-radius:8px;background:url(assets/textures/scarf-${sc.tex}.jpg) center/cover,rgb(${sc.tint.map((v) => Math.round(Math.min(1, v) * 255)).join(',')});background-blend-mode:multiply"></span><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${st.scarf === sc.id ? 'Wearing' : sc.how}</small></span></button>`).join('') : '')
+        // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one (#59: it's Gus's)
+        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}${dove ? ' dis' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${dove ? 'Knit for Gus' : st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
     },
     back() { G.menus.pop(); },
   };

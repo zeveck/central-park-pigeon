@@ -602,7 +602,7 @@ import { Hud, metersFor } from './ui/hud.js';
 import { Dialogue } from './ui/dialogue.js';
 import { Bubbles } from './ui/bubbles.js';
 import { Menus } from './ui/menu.js';
-import { titleScreen, pauseScreen, settingsScreen, controlsScreen, creditsScreen, confirmScreen, slotsScreen, napScreen, nestScreen, scarfScreen, grateScreen } from './ui/screens.js';
+import { titleScreen, pauseScreen, settingsScreen, controlsScreen, creditsScreen, confirmScreen, slotsScreen, napScreen, nestScreen, scarfScreen, grateScreen, whoScreen } from './ui/screens.js';
 import { boardScreen } from './ui/board.js';
 import { mapScreen, renderMapImage, FogOfWar } from './ui/map.js';
 import { rosterScreen } from './ui/roster.js';
@@ -619,7 +619,8 @@ import { SchemeEngine } from './systems/schemes.js';
 import { Cutscene } from './systems/cutscene.js';
 import { Humans } from './entities/humans.js';
 import { FLEES } from './data/people.js';
-import { SCARVES } from './ui/screens.js';   // fun pass: a Gus portrait per scarf
+import { SCARVES, BIRD_SCARVES } from './ui/screens.js';
+import { Partner } from './systems/partner.js';   // #59 Dove   // fun pass: a Gus portrait per scarf
 const SCARF_PORTRAITS = new Set(SCARVES.map((s) => s.id).filter((id) => id !== 'slice-orange'));   // Fixes-3 (R2): who a swarm can mob
 import { Crowds } from './entities/crowds.js';
 import { Characters } from './entities/characters.js';
@@ -1013,6 +1014,7 @@ async function boot() {
   G.mods.push(new Crossover(G));   // #58: the Knit Knack scarf (systems/crossover.js; sets G.crossover in build)
   G.mods.push(new StatueLand(G));   // statue landing (entities/gus.js STATUE): the ring
   G.mods.push(new Santa(G));   // #57: the December Santa hats and the snow (systems/santa.js; sets G.santa in build)
+  G.mods.push(new Partner(G, { stand, fly, doveStand, doveFly }));   // #59: Dove lent, the switch, the bird waiting at the Nest (systems/partner.js; sets G.partner)
   // UI
   G.hud = new Hud(G);
   G.dialogue = new Dialogue(G);
@@ -1021,7 +1023,7 @@ async function boot() {
   G.guide = new Guide(G);   // guidance (UI only)
   G.openSky = new OpenSky(G);   // Batch-2 (#13)
   G.menus = new Menus(G);
-  for (const f of [titleScreen, pauseScreen, settingsScreen, controlsScreen, creditsScreen, confirmScreen, slotsScreen, napScreen, nestScreen, scarfScreen, grateScreen, boardScreen, mapScreen, rosterScreen]) G.menus.add(f(G));
+  for (const f of [titleScreen, pauseScreen, settingsScreen, controlsScreen, creditsScreen, confirmScreen, slotsScreen, napScreen, nestScreen, scarfScreen, whoScreen, grateScreen, boardScreen, mapScreen, rosterScreen]) G.menus.add(f(G));
   installReport(G);
   installPhoto(G);   // photo mode (#9): the 'photo', 'album' and 'photoview' screens, G.photo
   new TouchControls(input, { onPause: () => G.pause(), blocked: () => G.menus.open || G.screen !== 'play' });
@@ -1226,6 +1228,7 @@ async function boot() {
       if (saved === true) G.toast(`${G.nestName(pr.id)}: saved`);
       else if (saved === 'later') G.toast(`${G.nestName(pr.id)}: saves when this scene is over`);   // Fixes-3 (B1)
       else G.toast(`${G.nestName(pr.id)}: couldn't save (storage full?)`, { kind: 'bad' });
+      G.partner?.maybeHandover(pr.id);   // #59: Dove meets you at the first Nest after the Prologue (never in replays)
     }
     if (pr.kind === 'summit' || (pr.id && pr.id.startsWith('summit'))) summitReveal(pr.id);
     for (const [id, s] of Object.entries(G.summits)) if (Math.hypot(s.x - gus.position.x, s.z - gus.position.z) < 2 && Math.abs(s.y - gus.position.y) < 2) summitReveal(id);
@@ -1405,19 +1408,33 @@ async function boot() {
     }
   };
   G.nestName = (id = G.state.lastNest) => NESTS.find((n) => n.id === id)?.name || 'Nest';
-  G.openNest = (id) => { G.state.lastNest = id; G.autosave('nest', true); G.openMenu('nest'); };
+  G.openNest = (id) => { G.state.lastNest = id; G.autosave('nest', true); if (G.partner?.maybeHandover(id)) return; G.openMenu('nest'); };   // #59
+  G.scarfPortraits = SCARF_PORTRAITS;
   /** Fun pass: Gus's portrait (HUD, dialogue) wears the scarf he's wearing (assets/portraits/gus-<scarf>.webp; gus.webp is the orange). */
   G.gusPortrait = () => {
+    // #59: Dove out: her portrait (one for now; per-scarf portraits of her are a later step)
+    if (G.state?.player === 'dove') return 'dove';
     const p = G.state?.scarf && G.state.scarf !== 'slice-orange' && SCARF_PORTRAITS.has(G.state.scarf) ? 'gus-' + G.state.scarf : 'gus';
     return G.state?.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;   // #57: and the Santa hat when he wears it
   };
+  /** #59: who's out: 'Gus' or 'Dove'. */
+  G.playerName = (id = G.state?.player) => (id === 'dove' ? 'Dove' : 'Gus');
+  /** #59: can this scarf be worn? (Ledger's stash and the Choir's and others' gifts as the save has them; Dove's own rose
+   *  mohair once she's lent; the Knit Knack scarf when this save has one.) */
+  G.scarfOwned = (id) => G.state.scarves.includes(id) || (id === 'rose-mohair' && !!G.state.doveLent) || (id === 'knit-knack' && !!G.crossover?.textureFor());
+  /** A scarf's knit: Promise of [texture, tint] (#59: also for the bird waiting at the Nest, systems/partner.js). */
+  G.scarfLook = (id) => {
+    if (id === 'knit-knack') { const k = G.crossover?.textureFor(); if (k) return Promise.resolve([k, [1, 1, 1]]); id = 'slice-orange'; }   // #58
+    const own = BIRD_SCARVES.find((b) => b.id === id);   // #59: Dove's rose mohair is the cream mohair knit, tinted
+    return store.load(`textures/scarf-${own ? own.tex : id}.jpg`, { maxSize: 512 }).then((t) => [t, own ? own.tint : id === 'slice-orange' ? KNIT_TILE_TINT : [1, 1, 1]]);
+  };
   G.setScarf = (id, { quiet = false } = {}) => {
     const knit = id === 'knit-knack' ? G.crossover?.textureFor() : null;   // #58: the hand-knit scarf from Knit Knack
-    if (!G.state.scarves.includes(id) && !knit) { if (id === 'knit-knack') id = 'slice-orange'; else return; }   // (a save whose Knit Knack scarf is gone)
+    if (!G.scarfOwned(id) && !knit) { if (id === 'knit-knack' || id === 'rose-mohair') id = G.state.player === 'dove' && G.state.doveLent ? 'rose-mohair' : 'slice-orange'; else return; }   // (a save whose Knit Knack scarf is gone)
     const changed = G.state.scarf !== id;
     G.state.scarf = id;
     if (knit) scarf.setTexture(knit, [1, 1, 1]);
-    else store.load(`textures/scarf-${id}.jpg`, { maxSize: 512 }).then((t) => { if (G.state.scarf === id) scarf.setTexture(t, id === 'slice-orange' ? KNIT_TILE_TINT : [1, 1, 1]); });   // #58: not over a scarf picked since
+    else G.scarfLook(id).then(([t, tint]) => { if (G.state.scarf === id) scarf.setTexture(t, tint); });   // #58: not over a scarf picked since
     if (quiet) return;
     gus.twirl();   // the wardrobe swap: a little twirl
     particles.burst('sparkle', gus.position.x, gus.position.y + 0.25, gus.position.z, 14, { spread: 0.35 });

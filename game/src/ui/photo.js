@@ -196,7 +196,7 @@ export function installPhoto(G) {
       <button type="button" class="chip" data-act="pose">${icon('pigeon')}<span>Pose: <b class="pv"></b></span></button>
       <button type="button" class="chip" data-act="look">${icon('sun')}<span>Look: <b class="lv"></b></span></button>
       <button type="button" class="chip" data-act="crew">${icon('paw')}<span class="cv">Call the crew</span></button>
-      <button type="button" class="chip tog" data-act="hide"><span>Hide Gus</span></button>
+      <button type="button" class="chip tog" data-act="hide"><span class="hv">Hide Gus</span></button>
       <button type="button" class="chip tog" data-act="grid"><span>Grid</span></button>
       <button type="button" class="chip tog on" data-act="mark"><span>Watermark</span></button>
       <button type="button" class="chip" data-act="album">${icon('album')}<span>Album</span></button>
@@ -214,6 +214,7 @@ export function installPhoto(G) {
     $('.cv').textContent = P.crew ? 'Crew: gathered' : 'Call the crew';
     el.querySelector('[data-act="crew"]').classList.toggle('on', P.crew);
     el.querySelector('[data-act="hide"]').classList.toggle('on', P.hideGus);
+    $('.hv').textContent = `Hide ${G.playerName?.() || 'Gus'}`;   // #59: whoever's out
     el.querySelector('[data-act="grid"]').classList.toggle('on', P.grid);
     el.querySelector('[data-act="mark"]').classList.toggle('on', P.mark);
     el.classList.toggle('g', P.grid);

@@ -34,6 +34,15 @@ export function freshState() {
     hats: [],               // #57: hats Gus has ('santa': taken from a statue in December)
     hat: null,              // #57: the hat he wears (null | 'santa'); it snows while he wears the Santa hat
     hatFrom: null,          // #57: the statue his hat came from (it stays bare)
+    // #59 Dove: who's out ('gus' | 'dove'), whether the Duchess has lent Dove (the hand-over at a Nest, after the
+    // Prologue), where the bird you're not flying waits (a Nest id) and what each bird wears. scarf and hat above are
+    // always the bird who's out; outfits keeps the other one's ({ scarf, hat }; a bird missing here wears its default:
+    // Gus slice-orange, Dove rose-mohair). The wardrobe is shared; there's one Santa hat (it snows while the bird who's
+    // out wears it).
+    player: 'gus',
+    doveLent: false,
+    partnerAt: null,
+    outfits: {},
     kk: null,               // #58: { scarf: the Knit Knack chart last seen (systems/crossover.js) }
     flockFrom: {},          // gang id → birds (strays: 'stray:<id>' → 1)
     carried: null,          // { id, kind, born (game time a slice left the oven), uid, origin }

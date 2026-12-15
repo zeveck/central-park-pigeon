@@ -84,6 +84,7 @@ export function installDebug(G) {
         simTime: round(G.simTime, 2),
         updates: G.updates,
         player: {
+          bird: G.state?.player || 'gus', doveLent: !!G.state?.doveLent, partner: G.partner?.debug?.() || null,   // #59
           x: round(p.x, 2), y: round(p.y, 2), z: round(p.z, 2), yaw: round(g.yaw), mode: g.mode, model: g.activeMesh.name,
           speed: round(g.speed, 2), vy: round(g.vy, 2), stamina: round(g.stamina), boosting: g.boostT > 0, sprinting: g.sprinting,
           perch: g.mode === 'perch' ? (g.perch?.id || g.perch?.perch?.id || g.perch?.kind || 'perch') : null, inCanopy: g.inCanopy, lastHit: g.lastHit,

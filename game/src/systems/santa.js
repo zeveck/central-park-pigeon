@@ -111,7 +111,8 @@ function crowns(gus) {
 export const GUS_HAT = { s: 0.045, sink: 0.03, back: -0.02, tilt: -0.28, yaw: 0.35, side: 0, flySink: 0.022, flyBack: 0, flyTilt: 0.4 };   // brim radius (m), set down into the crown, tipped back
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 
-function poseGusHat(gus, hat) {
+/** Put a hat on a bird's head: Gus or Dove, flying or not (#59: systems/partner.js poses the waiting bird's with it). */
+export function poseGusHat(gus, hat) {
   const C = crowns(gus), flying = gus.flyPose.visible;
   const parent = flying ? gus.flyMesh : gus.standMesh;
   if (hat.parent !== parent) parent.add(hat);
@@ -231,6 +232,8 @@ export class Santa {
     if (id && !(st.hats || []).includes(id)) return;
     const changed = (st.hat || null) !== (id || null);
     st.hat = id || null;
+    // #59: there's one Santa hat: put on by the bird who's out, it comes off the one waiting at the Nest
+    if (st.hat) for (const o of Object.values(st.outfits || {})) if (o?.hat === st.hat) { o.hat = null; G.partner?.refresh(); }
     this.gusHat.visible = !!st.hat;
     if (st.hat && !this.cover.on) this.#firstSnow();
     if (quiet || !changed) return;

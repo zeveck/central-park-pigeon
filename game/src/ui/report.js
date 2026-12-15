@@ -57,7 +57,7 @@ export function installReport(G) {
     try { s = window.__game?.state?.({ measure: false }) ?? {}; } catch (e) { s = { error: e.message }; }
     const p = s.player || {};
     const state = s.screen === 'loading' ? `loading ${Math.round((s.progress || 0) * 100)}%`
-      : [s.screen, s.menu && `menu ${s.menu}`, s.zone, s.time, p.x != null && `Gus ${r1(p.x)},${r1(p.y)},${r1(p.z)} ${p.mode}${p.vehicle ? ' in ' + p.vehicle : ''}`,
+      : [s.screen, s.menu && `menu ${s.menu}`, s.zone, s.time, p.x != null && `${p.bird === 'dove' ? 'Dove' : 'Gus'} ${r1(p.x)},${r1(p.y)},${r1(p.z)} ${p.mode}${p.vehicle ? ' in ' + p.vehicle : ''}`,
         s.crews && `crews ${s.crews.length}/17`, s.parts && `parts ${s.parts.length}/8`, s.feathers != null && `feathers ${s.feathers}`, s.crumbs != null && `crumbs ${s.crumbs}`,
         s.flock != null && `flock ${s.flock}`, s.tracked && `tracking ${s.tracked}`, s.goal && `step ${s.goal.key}: ${s.goal.goal || ''}`,
         s.cutscene && `cutscene ${s.cutscene}`, G.finale?.stage && `finale ${G.finale.stage}`, s.preset && `graphics ${s.preset.id}${s.preset.auto ? ' (auto)' : ''}`].filter(Boolean).join(' · ');

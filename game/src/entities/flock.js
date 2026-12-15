@@ -190,7 +190,7 @@ export class Flock {
     const n = Math.min(this.capacity, total);
     const rnd = rngFor('flock-roster:' + total);
     const members = [];
-    const hasDove = (flockFrom.swells || 0) > 0;
+    const hasDove = (flockFrom.swells || 0) > 0 && !this.noDove;   // #59: not while she's lent (systems/partner.js sets noDove)
     // proportional picks per gang
     const pools = [];
     for (const [k, v] of Object.entries(flockFrom)) {

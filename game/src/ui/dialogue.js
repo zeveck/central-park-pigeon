@@ -65,7 +65,7 @@ export class Dialogue {
     }
     const L = this.line;
     const c = CHARACTERS[L.who] || { name: L.name || L.who, portrait: L.who };
-    this.nameEl.textContent = L.name || c.name;
+    this.nameEl.textContent = L.name || (L.who === 'gus' && this.G.playerName ? this.G.playerName() : c.name);   // #59: the player's lines are whoever's out
     const src = this.#picFor(L);
     if (src && src !== this.picSrc) {
       this.picSrc = src;
@@ -75,7 +75,7 @@ export class Dialogue {
     }
     this.panel.classList.toggle('noportrait', !src);
     this.#setText(L.text, 0);
-    const who = L.name || c.name;
+    const who = this.nameEl.textContent;
     this.srEl.textContent = who ? `${who}: ${L.text}` : L.text;   // (a narrator line has no name)
     this.shown = 0;
     this.age = 0;
@@ -115,6 +115,7 @@ export class Dialogue {
   // Polish-1: narrators and unnamed humans (who: null, or no portrait on file) get no frame at all
   #picFor(L) {
     if (!L?.who) return null;
+    if (L.pic) return `assets/portraits/${L.pic}.webp`;   // #59: a portrait of its own (Gus waiting at the Nest while Dove's out)
     const c = CHARACTERS[L.who];
     const pic = c ? (c.portrait || L.who) : L.who;
     if (!PORTRAITS.has(pic)) return null;

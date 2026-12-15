@@ -50,6 +50,8 @@ export function summaryOf(st) {
     parts: (st.parts || []).length,
     time: Math.round(st.time || 0),
     won: !!st.flags?.won,
+    player: st.player === 'dove' ? 'dove' : 'gus',   // #59: who's out (the Load screen says so once Dove is lent)
+    lent: !!st.doveLent,
   };
 }
 
@@ -110,6 +112,10 @@ export function migrate(data) {
   // #43: progress recomputed from what's done, so older saves show counts that can complete
   out.truces = [...(out.truces || [])];
   if (out.flags?.['den-rhoda'] && !out.truces.includes('hawks-pigeons')) out.truces.push('hawks-pigeons');   // den-rhoda now gives the 4th truce
+  // #59: who's out (a save from before Dove, or a broken value, plays as Gus)
+  if (out.player !== 'dove' || !out.doveLent) out.player = 'gus';
+  out.doveLent = !!out.doveLent;
+  if (!out.outfits || typeof out.outfits !== 'object') out.outfits = {};
   out.v = SAVE_VERSION;
   delete out.settings;
   return out;

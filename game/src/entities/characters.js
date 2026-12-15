@@ -196,7 +196,10 @@ export class Characters {
 
   // ------------------------------------------------------------ queries
   find(id) { return this.byId[id] || null; }
-  out(c) { return phaseList(c.def.out).includes(this.G.state.phase) || !!c.here; }
+  out(c) {
+    if (c.id === 'dove' && this.G.state.doveLent && !c.here && !c.script) return false;   // #59: lent to Gus (systems/partner.js): off the Swells' roof; a scene that needs her (the wedding) still moves her
+    return phaseList(c.def.out).includes(this.G.state.phase) || !!c.here;
+  }
 
   talk(id) {
     const G = this.G;
