@@ -97,8 +97,10 @@ function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x 
 
 export class GusSkin {
   /** stand / fly: { geometry, makeMaterial } from loadBakedModel; flyMat already carries the Wingbeat patch. */
-  constructor(stand, standMat, fly, flyMat) {
-    const S = GUS_STAND.skin;
+  constructor(stand, standMat, fly, flyMat, R = { STAND: GUS_STAND, FLY: GUS_FLY }) {   // #59: R is the bird's rig (Gus's, or Dove's)
+    const S = R.STAND.skin;
+    // #59: step sizes per bird (Dove's legs are shorter): the defaults are Gus's
+    this.gait = { reach: REACH, drag: DRAG, lift: LIFT, toe: TOE, headRange: HEAD_RANGE, ...(R.STAND.gait || {}) };
     const legJ = S.legs.flatMap((l, k) => [
       { name: 'leg' + k, parent: 'root', at: l.hip },
       { name: 'foot' + k, parent: 'leg' + k, at: l.ankle },
@@ -114,7 +116,7 @@ export class GusSkin {
     this.stand.patch = () => {};   // the scarf calls patch() on its rig (NeckBend's interface); skinning needs none
     this.standMesh = this.stand.makeMesh(stand.geometry, standMat);
 
-    const F = GUS_FLY.skin;
+    const F = R.FLY.skin;
     this.fly = new SkinRig([
       { name: 'root', parent: null, at: [0, 0, 0] },
       ...F.legs.map((l, k) => ({ name: 'leg' + k, parent: 'root', at: l.hip })),
@@ -196,9 +198,9 @@ export class GusSkin {
     this.prevS = s;
 
     // -------- feet
-    const D = THREE.MathUtils.clamp(REACH / sl, 0.15, 0.72);   // stance share of a stride (Flight hint / scarf: min 0.3 → 0.15, so a long step never drags a planted foot past its reach)
+    const D = THREE.MathUtils.clamp(this.gait.reach / sl, 0.15, 0.72);   // stance share of a stride (Flight hint / scarf: min 0.3 → 0.15, so a long step never drags a planted foot past its reach)
     const sw = 2 * (1 - D);                                       // swing length, in steps
-    const ahead = REACH * Math.min(1, o.speed / (0.5 * o.walkSpeed));
+    const ahead = this.gait.reach * Math.min(1, o.speed / (0.5 * o.walkSpeed));
     let idleSwing = false;
     for (let k = 0; k < 2; k++) {
       const f = this.feet[k];
@@ -226,17 +228,17 @@ export class GusSkin {
         f.yawOff = (f.yawOff0 || 0) * (1 - e);   // the heading comes back round in the air
         f.local.x = lerp(f.from.x, f.to.x, e);
         f.local.z = lerp(f.from.z, f.to.z, e);
-        const lift = (stepping ? LIFT * (0.55 + 0.45 * walkK) : LIFT * 0.6) * Math.sin(Math.PI * Math.min(1, f.u));
+        const lift = (stepping ? this.gait.lift * (0.55 + 0.45 * walkK) : this.gait.lift * 0.6) * Math.sin(Math.PI * Math.min(1, f.u));
         f.local.y = lift;
-        // toes curl down in the air, never into the ground (toe tip ~TOE m ahead of the ankle)
-        f.curl = Math.min(0.8 * Math.sin(Math.PI * Math.min(1, f.u * 1.15)), Math.asin(Math.min(1, Math.max(0, (f.ankle.y + lift - 0.009) / TOE))));
+        // toes curl down in the air, never into the ground (toe tip ~this.gait.toe m ahead of the ankle)
+        f.curl = Math.min(0.8 * Math.sin(Math.PI * Math.min(1, f.u * 1.15)), Math.asin(Math.min(1, Math.max(0, (f.ankle.y + lift - 0.009) / this.gait.toe))));
       } else {
         this.#toLocal(f, root, f.local);
         f.local.y = 0;
         f.curl = 0;
         f.yawOff = Math.atan2(Math.sin(f.wyaw - root.rotation.y), Math.cos(f.wyaw - root.rotation.y));
         // dragged too far (a hard turn, a shove): a quick re-plant
-        if (Math.hypot(f.local.x - f.neutral.x, f.local.z - f.neutral.z) > DRAG || Math.abs(f.yawOff) > 0.9) { f.local.copy(f.neutral); this.#toWorld(f, root); }
+        if (Math.hypot(f.local.x - f.neutral.x, f.local.z - f.neutral.z) > this.gait.drag || Math.abs(f.yawOff) > 0.9) { f.local.copy(f.neutral); this.#toWorld(f, root); }
       }
     }
     // standing: shuffle a foot that isn't on its rest spot (after stopping or turning on the spot)
@@ -265,7 +267,7 @@ export class GusSkin {
 
     // -------- head: thrust while walking (locked in space, then a snap forward), peck, idle
     const u = ((s % 1) + 1) % 1;
-    const hold = Math.min(0.6, (2 * HEAD_RANGE) / sl);
+    const hold = Math.min(0.6, (2 * this.gait.headRange) / sl);
     const A = (sl * hold) / 2;
     let dz = u < hold ? A - sl * u : -A + 2 * A * ease((u - hold) / (1 - hold));
     dz *= Math.min(1, o.speed / 0.25);

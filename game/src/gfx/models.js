@@ -20,6 +20,8 @@ const BASE = './assets/models/';
 export const MODEL_TABLE = {
   'gus-stand': { size: [0.2, 0.32, 0.35], shape: 'capsule', color: 0x7a8597, core: true },
   'gus-fly': { size: [0.6, 0.32, 0.35], shape: 'capsule', color: 0x7a8597, core: true },
+  'dove-stand': { size: [0.17, 0.31, 0.34], shape: 'capsule', color: 0xf1ece6, core: true },   // #59
+  'dove-fly': { size: [0.46, 0.3, 0.11], shape: 'capsule', color: 0xf1ece6, core: true },
   'pigeon-plain': { size: [0.2, 0.32, 0.35], shape: 'capsule', color: 0x8a95a7, core: true },
   'pigeon-plain-fly': { size: [0.6, 0.32, 0.35], shape: 'capsule', color: 0x8a95a7, core: true },
   'bench': { size: [1.8, 0.85, 0.65], fit: 'width', shape: 'box', color: 0x3e5b3a, core: true },

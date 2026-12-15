@@ -16,7 +16,6 @@
 // frame (G.santa.pose() from render()), so photo mode and every model swap keep it on.
 
 import * as THREE from 'three';
-import { GUS_STAND, GUS_FLY } from '../entities/gus-rig.js';
 import { SnowCover, Snowfall, setSnowTexture, snowU } from '../gfx/snow.js';
 import { compileQuiet } from '../gfx/warm.js';
 import { Footprints } from '../gfx/footprints.js';   // footprints in the snow
@@ -103,8 +102,8 @@ function crowns(gus) {
     return out;
   };
   gus.hatCrowns = {
-    stand: top(gus.standMesh.geometry, GUS_STAND.skin.head[2] - 0.04, GUS_STAND.skin.head[1]),
-    fly: top(gus.flyMesh.geometry, -1, GUS_FLY.bodyCenter.y + 0.04),   // the top of his head (y 0.32, z ~0.02): the beak is ahead of it, lower
+    stand: top(gus.standMesh.geometry, gus.R.STAND.skin.head[2] - 0.04, gus.R.STAND.skin.head[1]),
+    fly: top(gus.flyMesh.geometry, -1, gus.R.FLY.bodyCenter.y + 0.04),   // the top of his head (y 0.32, z ~0.02): the beak is ahead of it, lower
   };
   return gus.hatCrowns;
 }
@@ -116,14 +115,14 @@ function poseGusHat(gus, hat) {
   const C = crowns(gus), flying = gus.flyPose.visible;
   const parent = flying ? gus.flyMesh : gus.standMesh;
   if (hat.parent !== parent) parent.add(hat);
-  const H = GUS_HAT;
+  const H = gus.R.HAT || GUS_HAT;   // #59: Dove's head is smaller (dove-rig.js DOVE_HAT)
   let tilt = H.tilt;
   if (flying) {
     // the flight model is upright in its own space; its pitch comes from flyPose. Tip it back the same way.
     _m.makeTranslation(C.fly.x + H.side, C.fly.y - H.flySink, C.fly.z - H.flyBack);
-    tilt -= GUS_FLY.flightPitch * H.flyTilt;   // his head leans forward with the cruise pitch: the hat leans with it, a little less
+    tilt -= gus.R.FLY.flightPitch * H.flyTilt;   // his head leans forward with the cruise pitch: the hat leans with it, a little less
   } else {
-    const hb = gus.skin.stand.bones.head, h0 = GUS_STAND.skin.head;
+    const hb = gus.skin.stand.bones.head, h0 = gus.R.STAND.skin.head;
     _m.copy(hb.matrixWorld).multiply(_m2.makeTranslation(C.stand.x + H.side - h0[0], C.stand.y - h0[1] - H.sink, C.stand.z - h0[2] - H.back));
   }
   _q.setFromEuler(_e.set(tilt, H.yaw, 0, 'XYZ'));   // spin it on its own axis (where the tip droops), then tip it back: in 'YXZ' the spin turned the tilt sideways and the hat sat off-centre

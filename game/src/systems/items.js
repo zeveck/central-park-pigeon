@@ -13,7 +13,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';   // #43: merged code-built items
 import { SLICE, GRATES, CLUES } from '../world/layout.js';
 import { ruleMaterial } from '../gfx/load-model.js';
-import { GUS_STAND, GUS_FLY } from '../entities/gus-rig.js';
 import { BAGELS, QUEST_BAGEL, SCHMEAR_LOOK } from '../data/bagels.js';   // #44
 
 export const ITEM_DEFS = {
@@ -64,7 +63,7 @@ function beakTips(gus) {
     for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 && Math.abs(p.getX(i)) < 0.03 && p.getZ(i) > best) { best = p.getZ(i); v.set(p.getX(i), p.getY(i), p.getZ(i)); }
     return v;
   };
-  gus.beakTips = { stand: tip(gus.standMesh.geometry, GUS_STAND.skin.neck[1]), fly: tip(gus.flyMesh.geometry, GUS_FLY.bodyCenter.y + 0.03) };
+  gus.beakTips = { stand: tip(gus.standMesh.geometry, gus.R.STAND.skin.neck[1]), fly: tip(gus.flyMesh.geometry, gus.R.FLY.bodyCenter.y + 0.03) };
   return gus.beakTips;
 }
 
@@ -92,11 +91,11 @@ export function poseCarried(gus, mesh, def, heat = null) {
   let tilt;
   if (flying) {
     // the flight model is upright in its own space and pitched forward by flyPose: undo the cruise pitch
-    tilt = (H.heavy ? HOLD_TILT.flyHeavy : HOLD_TILT.flyLight) - GUS_FLY.flightPitch;
+    tilt = (H.heavy ? HOLD_TILT.flyHeavy : HOLD_TILT.flyLight) - gus.R.FLY.flightPitch;
     _hm.makeTranslation(tips.fly.x, tips.fly.y, tips.fly.z - 0.004);
   } else {
-    // the head bone (model space; its rest is GUS_STAND.skin.head), then the beak tip from there
-    const hb = gus.skin.stand.bones.head, h0 = GUS_STAND.skin.head;
+    // the head bone (model space; its rest is gus.R.STAND.skin.head), then the beak tip from there
+    const hb = gus.skin.stand.bones.head, h0 = gus.R.STAND.skin.head;
     _hm.copy(hb.matrixWorld).multiply(_hm2.makeTranslation(tips.stand.x - h0[0], tips.stand.y - h0[1], tips.stand.z - h0[2] - 0.004));
     // a heavy one is dragged: its far end on the ground (the beak is ~0.24 m up)
     tilt = H.heavy ? Math.asin(Math.min(0.95, tips.stand.y / Math.max(0.05, H.depth))) : HOLD_TILT.light;

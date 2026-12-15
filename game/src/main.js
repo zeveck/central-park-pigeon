@@ -767,7 +767,7 @@ async function boot() {
   await registry.init();
 
   // ---------------------------------------------------------------- assets
-  const [tex, bands, stand, fly, knit, treeGlbs, propGlbs, flockFly] = await Promise.all([
+  const [tex, bands, stand, fly, knit, treeGlbs, propGlbs, flockFly, doveStand, doveFly] = await Promise.all([
     loadWorldTextures(store, { facadeMax: preset.facadeMax }),
     Promise.all([
       store.load('bg/sky-clouds-band.png', { maxSize: 2048, wrap: 'mirror' }),
@@ -780,6 +780,8 @@ async function boot() {
     Promise.all(['tree-elm', 'tree-maple', 'tree-oak', 'tree-elm-lod', 'tree-maple-lod', 'tree-oak-lod'].map((id) => registry.baked(id).then((b) => [id.replace('tree-', ''), b]))),
     Promise.all(['lamppost', 'bench'].map((id) => registry.baked(id).then((b) => [id, b]))),
     registry.baked('pigeon-plain-fly'),
+    registry.baked('dove-stand'),   // #59: Dove's own body (entities/dove-rig.js)
+    registry.baked('dove-fly'),
   ]);
   if (!stand || !fly) throw new Error('Gus models are missing from assets/models/');
   const textures = { ...tex, clouds: bands[0], skylineDay: bands[1], skylineNight: bands[2] };
@@ -921,7 +923,7 @@ async function boot() {
   };
   knit.anisotropy = 4;
   const scarf = new Scarf({ texture: knit, tint: KNIT_TILE_TINT });
-  const gus = new Gus({ stand, fly, world: worldApi, input, scarf });
+  const gus = new Gus({ stand, fly, doveStand, doveFly, world: worldApi, input, scarf });
   gus.root.scale.x = -1;
   world.add(gus.root);
   G.gus = gus;

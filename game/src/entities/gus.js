@@ -24,7 +24,7 @@ import { GusSkin } from './gus-skin.js';   // Gus rig
 import { Wingbeat } from '../anim/wingbeat.js';
 import { Scarf } from './scarf.js';
 import { GUS_STAND, GUS_FLY } from './gus-rig.js';
-import { DOVE_LOOK, patchDoveLook } from './dove-look.js';   // #59
+import { DOVE_STAND, DOVE_FLY, DOVE_HAT } from './dove-rig.js';   // #59
 
 const WALK_SPEED = 1.2;         // m/s (design)
 const SPRINT_SPEED = 2.5;       // m/s waddle-sprint
@@ -84,7 +84,7 @@ const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * 
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Gus {
-  constructor({ stand, fly, world, input, scarf = new Scarf() }) {
+  constructor({ stand, fly, doveStand = null, doveFly = null, world, input, scarf = new Scarf() }) {
     this.world = world;
     this.input = input;
     this.root = new THREE.Group();
@@ -92,41 +92,34 @@ export class Gus {
 
     // Gus rig: both models are SkinnedMeshes on procedural skeletons (entities/gus-skin.js); the pose is visual only.
     // Ground model: root → standPose (take-off/landing squash) → standMesh (model space; body, neck, head, tail, legs, feet bones)
-    this.wings = new Wingbeat(GUS_FLY.wings);
-    const flyMat = fly.makeMaterial();
-    this.wings.patch(flyMat);
-    this.skin = new GusSkin(stand, stand.makeMaterial(), fly, flyMat);
-    this.neck = this.skin.stand;    // the scarf follows the neck and head bones through it (deformPoint / makeMesh)
-    this.standMesh = this.skin.standMesh;
-    this.standMesh.name = 'gus-stand';
+    // Flight model: root → flyPose (at the body centre: pitch, bank, stretch) → flyScale → flyMesh (offset so its body centre is the pivot)
+    // #59: one body per bird (Gus's, and Dove's from dove-stand / dove-fly when they're loaded), each with its own rig
+    // data, skin and wingbeat; setLook() shows one and points standMesh, flyMesh, skin, wings, neck and R at it. The two
+    // share the pose groups, so movement, collision and timing never depend on who's out.
     this.standPose = new THREE.Group();
-    this.standPose.add(this.standMesh);
     this.root.add(this.standPose);
-
-    // Flight model: root → flyPose (at the body centre: pitch, bank, stretch) → flyMesh (offset so its body centre is the pivot)
-    this.flyMesh = this.skin.flyMesh;
-    this.flyMesh.name = 'gus-fly';
-    const c = GUS_FLY.bodyCenter;
-    this.flyMesh.position.set(-c.x, -c.y, -c.z);
     this.flyScale = new THREE.Group();
-    this.flyScale.scale.setScalar(GUS_FLY.scale);
-    this.flyScale.add(this.flyMesh);
     this.flyPose = new THREE.Group();
-    this.flyPose.position.y = c.y * GUS_FLY.scale;
     this.flyPose.add(this.flyScale);
     this.root.add(this.flyPose);
-    for (const m of [this.standMesh, this.flyMesh]) { m.castShadow = true; m.receiveShadow = true; }
-    // #59: Dove is Gus's models repainted in the shader (entities/dove-look.js); setLook('dove' | 'gus')
-    this.look = 'gus';
-    this.lookU = { uDove: { value: 0 } };
-    const tip = (geo, y0) => {   // the beak tip (model space): as systems/items.js finds it
-      const p = geo.attributes.position, v = new THREE.Vector3(0, y0, 0);
-      let best = -Infinity;
-      for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 && Math.abs(p.getX(i)) < 0.03 && p.getZ(i) > best) { best = p.getZ(i); v.set(p.getX(i), p.getY(i), p.getZ(i)); }
-      return v;
+    const body = (st, fl, R, name) => {
+      const wings = new Wingbeat(R.FLY.wings);
+      const flyMat = fl.makeMaterial();
+      wings.patch(flyMat);
+      const skin = new GusSkin(st, st.makeMaterial(), fl, flyMat, R);
+      skin.standMesh.name = name + '-stand';
+      skin.flyMesh.name = name + '-fly';
+      const c = R.FLY.bodyCenter;
+      skin.flyMesh.position.set(-c.x, -c.y, -c.z);
+      this.standPose.add(skin.standMesh);
+      this.flyScale.add(skin.flyMesh);
+      for (const m of [skin.standMesh, skin.flyMesh]) { m.castShadow = true; m.receiveShadow = true; }
+      return { R, wings, skin };
     };
-    patchDoveLook(this.standMesh.material, this.lookU, tip(this.standMesh.geometry, GUS_STAND.skin.neck[1]), 'stand');
-    patchDoveLook(this.flyMesh.material, this.lookU, tip(this.flyMesh.geometry, GUS_FLY.bodyCenter.y + 0.03), 'fly');
+    this.bodies = { gus: body(stand, fly, { STAND: GUS_STAND, FLY: GUS_FLY }, 'gus') };
+    if (doveStand && doveFly) this.bodies.dove = body(doveStand, doveFly, { STAND: DOVE_STAND, FLY: DOVE_FLY, HAT: DOVE_HAT }, 'dove');
+    this.look = null;
+    this.#useBody('gus');
 
     this.scarf = scarf;
 
@@ -188,20 +181,33 @@ export class Gus {
     this.standPose.visible = standOn;
     this.flyPose.visible = !standOn;
     this.root.updateMatrixWorld(true);
-    if (standOn) this.scarf.attach(this.standMesh, GUS_STAND.scarf, this.neck);
-    else this.scarf.attach(this.flyMesh, GUS_FLY.scarf, null);
+    if (standOn) this.scarf.attach(this.standMesh, this.R.STAND.scarf, this.neck);
+    else this.scarf.attach(this.flyMesh, this.R.FLY.scarf, null);
     this.onModelSwap?.();   // #41: the carried item moves to the model now showing (systems/items.js; photo mode swaps while paused)
   }
 
-  /** Place Gus (tests, respawn). mode: 'walk' | 'fly' | 'perch'. */
-  /** #59: who's flying, to look at: 'gus' or 'dove' (looks only; moves and collides the same). */
+  /** #59: who's out: 'gus' or 'dove' (looks only: she moves and collides exactly as he does). Returns the bird shown. */
   setLook(id) {
-    this.look = id === 'dove' ? 'dove' : 'gus';
-    this.lookU.uDove.value = this.look === 'dove' ? 1 : 0;
-    const k = this.look === 'dove' ? DOVE_LOOK.scale : 1, sx = Math.sign(this.root.scale.x) || 1;
-    this.root.scale.set(sx * k, k, k);
+    const k = this.bodies[id] ? id : 'gus';
+    if (k !== this.look) { this.#useBody(k); this.bus?.emit?.('lookChanged', { look: k }); }
+    return this.look;
   }
 
+  #useBody(k) {
+    const B = this.bodies[k], onPlant = this.skin?.onPlant;
+    for (const [id, b] of Object.entries(this.bodies)) { b.skin.standMesh.visible = id === k; b.skin.flyMesh.visible = id === k; }
+    this.look = k; this.R = B.R; this.wings = B.wings; this.skin = B.skin;
+    this.neck = B.skin.stand;    // the scarf follows the neck and head bones through it (deformPoint / makeMesh)
+    this.standMesh = B.skin.standMesh; this.flyMesh = B.skin.flyMesh;
+    if (onPlant) this.skin.onPlant = onPlant;   // (the snow's footprints hook)
+    this.skin.replant = true;
+    this.flyScale.scale.setScalar(B.R.FLY.scale);
+    this.flyPose.position.y = B.R.FLY.bodyCenter.y * B.R.FLY.scale;
+    this.beakTips = null; this.hatCrowns = null;   // (systems/items.js and santa.js measure them per body)
+    if (this.scarf) this.useModel(this.flyPose.visible ? 'fly' : 'stand');   // the scarf and a carried item move to the body now showing
+  }
+
+  /** Place Gus (tests, respawn). mode: 'walk' | 'fly' | 'perch'. */
   place({ x = 0, y, z = 0, yaw = 0, mode = 'walk', speed } = {}) {
     this.root.position.set(x, y ?? this.#ground(x, z, 1e9), z);
     this.yaw = yaw;
@@ -676,7 +682,7 @@ export class Gus {
     if (td.off) {
       const k = 1 - ease(u), le = td.off;
       const c = Math.cos(this.yaw), s = Math.sin(this.yaw), sx = this.root.scale.x || 1;
-      ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k / Math.abs(sx); oz = (le.x * s + le.z * c) * k / Math.abs(sx);   // #59: |sx| is Dove's size (1 for Gus)
+      ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k; oz = (le.x * s + le.z * c) * k;
       this.viewOff.set(le.x * k, le.y * k, le.z * k);
     } else this.viewOff.set(0, 0, 0);
     const r = Math.min(1, 14 * dt);
@@ -684,7 +690,7 @@ export class Gus {
     this.bank += (0 - this.bank) * r;
     this.flyPose.rotation.set(this.pitch, 0, this.bank, 'YXZ');
     this.flyPose.scale.set(1, 1, 1);
-    this.flyPose.position.set(ox, GUS_FLY.bodyCenter.y * GUS_FLY.scale + oy + TOUCH.lift * u, oz);
+    this.flyPose.position.set(ox, this.R.FLY.bodyCenter.y * this.R.FLY.scale + oy + TOUCH.lift * u, oz);
     // wings: the flare's back-beat, then still and raised in a V as the feet touch (the stand model's folded wings snap shut)
     const fold = td.hop ? u : THREE.MathUtils.smoothstep(u, TOUCH.foldAt, 1);
     const a = this.flyAnim;
@@ -849,7 +855,7 @@ export class Gus {
       const climb = THREE.MathUtils.clamp(this.vy * 0.07, -0.35, 0.3);
       // Gus rig: in the landing flare he pitches up a little and reaches down with his feet (looks only)
       this.flareK = approach(this.flareK || 0, this.flare ? 1 : 0, 8, dt);
-      this.pitch = approach(this.pitch, GUS_FLY.flightPitch - climb - this.flareK * 0.45, 6, dt);
+      this.pitch = approach(this.pitch, this.R.FLY.flightPitch - climb - this.flareK * 0.45, 6, dt);
       this.flyPose.rotation.set(this.pitch, 0, this.bank, 'YXZ');
       const stretch = this.mode === 'hop' ? 0 : Math.max(0, 1 - this.modeT / 0.25) * 0.15;
       this.flyPose.scale.set(1 - stretch * 0.4, 1 + stretch, 1 - stretch * 0.4);
@@ -877,7 +883,7 @@ export class Gus {
       else {
         // data-space offset → root space (root: yaw about y, then its x mirror)
         const c = Math.cos(this.yaw), s = Math.sin(this.yaw), sx = this.root.scale.x || 1;
-        ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k / Math.abs(sx); oz = (le.x * s + le.z * c) * k / Math.abs(sx);   // #59: |sx| is Dove's size (1 for Gus)
+        ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k; oz = (le.x * s + le.z * c) * k;
         this.viewOff.set(le.x * k, le.y * k, le.z * k);   // #47
       }
     }
