@@ -24,6 +24,7 @@ import { GusSkin } from './gus-skin.js';   // Gus rig
 import { Wingbeat } from '../anim/wingbeat.js';
 import { Scarf } from './scarf.js';
 import { GUS_STAND, GUS_FLY } from './gus-rig.js';
+import { DOVE_LOOK, patchDoveLook } from './dove-look.js';   // #59
 
 const WALK_SPEED = 1.2;         // m/s (design)
 const SPRINT_SPEED = 2.5;       // m/s waddle-sprint
@@ -115,6 +116,17 @@ export class Gus {
     this.flyPose.add(this.flyScale);
     this.root.add(this.flyPose);
     for (const m of [this.standMesh, this.flyMesh]) { m.castShadow = true; m.receiveShadow = true; }
+    // #59: Dove is Gus's models repainted in the shader (entities/dove-look.js); setLook('dove' | 'gus')
+    this.look = 'gus';
+    this.lookU = { uDove: { value: 0 } };
+    const tip = (geo, y0) => {   // the beak tip (model space): as systems/items.js finds it
+      const p = geo.attributes.position, v = new THREE.Vector3(0, y0, 0);
+      let best = -Infinity;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 && Math.abs(p.getX(i)) < 0.03 && p.getZ(i) > best) { best = p.getZ(i); v.set(p.getX(i), p.getY(i), p.getZ(i)); }
+      return v;
+    };
+    patchDoveLook(this.standMesh.material, this.lookU, tip(this.standMesh.geometry, GUS_STAND.skin.neck[1]), 'stand');
+    patchDoveLook(this.flyMesh.material, this.lookU, tip(this.flyMesh.geometry, GUS_FLY.bodyCenter.y + 0.03), 'fly');
 
     this.scarf = scarf;
 
@@ -182,6 +194,14 @@ export class Gus {
   }
 
   /** Place Gus (tests, respawn). mode: 'walk' | 'fly' | 'perch'. */
+  /** #59: who's flying, to look at: 'gus' or 'dove' (looks only; moves and collides the same). */
+  setLook(id) {
+    this.look = id === 'dove' ? 'dove' : 'gus';
+    this.lookU.uDove.value = this.look === 'dove' ? 1 : 0;
+    const k = this.look === 'dove' ? DOVE_LOOK.scale : 1, sx = Math.sign(this.root.scale.x) || 1;
+    this.root.scale.set(sx * k, k, k);
+  }
+
   place({ x = 0, y, z = 0, yaw = 0, mode = 'walk', speed } = {}) {
     this.root.position.set(x, y ?? this.#ground(x, z, 1e9), z);
     this.yaw = yaw;
@@ -656,7 +676,7 @@ export class Gus {
     if (td.off) {
       const k = 1 - ease(u), le = td.off;
       const c = Math.cos(this.yaw), s = Math.sin(this.yaw), sx = this.root.scale.x || 1;
-      ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k; oz = (le.x * s + le.z * c) * k;
+      ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k / Math.abs(sx); oz = (le.x * s + le.z * c) * k / Math.abs(sx);   // #59: |sx| is Dove's size (1 for Gus)
       this.viewOff.set(le.x * k, le.y * k, le.z * k);
     } else this.viewOff.set(0, 0, 0);
     const r = Math.min(1, 14 * dt);
@@ -857,7 +877,7 @@ export class Gus {
       else {
         // data-space offset → root space (root: yaw about y, then its x mirror)
         const c = Math.cos(this.yaw), s = Math.sin(this.yaw), sx = this.root.scale.x || 1;
-        ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k; oz = (le.x * s + le.z * c) * k;
+        ox = (le.x * c - le.z * s) * k / sx; oy = le.y * k / Math.abs(sx); oz = (le.x * s + le.z * c) * k / Math.abs(sx);   // #59: |sx| is Dove's size (1 for Gus)
         this.viewOff.set(le.x * k, le.y * k, le.z * k);   // #47
       }
     }

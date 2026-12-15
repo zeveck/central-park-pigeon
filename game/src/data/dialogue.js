@@ -26,7 +26,7 @@ export const TALK = {
   monty: [['Have you HEARD? The rangers have a new cart. Electric. Silent. Sinister.']],
   bunting: [['One does not eat crumbs off the GROUND, dear. One waits for a bench.']],
   tuppence: [['Don\'t tell Mother, but I hate hats. HATE them.']],
-  dove: [['Shh. Everyone thinks I\'m a dove.', 'Forty weddings, darling. Not ONE person checked.']],
+  dove: [['Every \'dove\' you\'ve ever seen at a wedding? Pigeon. Don\'t tell the brides.', 'Forty weddings, darling. Not ONE person checked.']],
   nutmeg: [['Eleven hundred and four acorns. Eleven hundred and FIVE. Don\'t talk to me, I\'m counting.'], ['Hazel buries, I count. It\'s a system. It mostly works.'], ['Hazel\'s caches are on Sheep Meadow. I\'d count them, but she moves them. Every time.'], ['Plumes only show from up high, Gus. Up. Higher. There.']],
   twitch: [['Gus-hi-Gus-bye-Gus-hi-'], ['Saw-a-plume-saw-a-dog-saw-a-HAWK-'], ['Up-up-UP-Gus-dust-you-see-it-from-up-']],
   pecan: [['In 1974 I buried something on Cherry Hill. Something BIG.'], ['Back in my day the rangers walked. WALKED. On their feet.'], ['The dogs and us? Never got on. Not since \'74. Long story. Involves a frisbee.']],
@@ -83,7 +83,7 @@ export const PROLOGUE_LINES = {
     { who: 'duchess', text: 'Well, well. A feeding frenzy, on MY Pond. And it\'s all yours, little pigeon?', voice: 'duchess-frenzy' },
     { who: 'gus', text: 'Coo.' },
     { who: 'duchess', text: 'Three signs, three piles, and not a ranger in sight. The Plaza Swells are impressed. Barely.' },
-    { who: 'dove', text: 'Shh. Everyone thinks I\'m a dove.' },
+    { who: 'dove', text: 'Dove, darling. I do weddings.' },   // #59: her trade (wedding doves really are white pigeons); short: the prologue replay's presses fit it
     { who: 'duchess', text: 'The Swells are with you, darling. Coo, and we come. Hold it, and we SWARM.', voice: 'duchess-join' },
   ],
   ranger: { who: 'ranger', text: 'Who keeps doing this? It says DON\'T. Don\'t feed the birds.' },

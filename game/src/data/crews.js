@@ -103,7 +103,7 @@ export const CHARACTERS = {
   monty: { name: 'Monty', crew: 'swells', role: 'regular', bio: 'Monocle, gossip, more gossip.', at: { x: 99.37, z: -35.54, on: 'roof' }, out: 'any' },
   bunting: { name: 'Lady Bunting', crew: 'swells', role: 'regular', bio: 'Pearls and a pink fascinator. Never eats off the ground.', at: { x: 94.47, z: -35.63, on: 'roof' }, out: 'any' },
   tuppence: { name: 'Tuppence', crew: 'swells', role: 'regular', bio: 'The youngest. Hates hats.', at: { x: 101.14, z: -37.1, on: 'roof' }, out: 'any' },
-  dove: { name: 'Dove', crew: 'swells', role: 'regular', bio: 'Pure white. Everyone assumes she is a dove.', at: { x: 92.72, z: -37.32, on: 'roof' }, out: 'any', voice: 'dove' },
+  dove: { name: 'Dove', crew: 'swells', role: 'regular', bio: 'Pure white. Works weddings as the dove, like every wedding dove does.', at: { x: 92.72, z: -37.32, on: 'roof' }, out: 'any', voice: 'dove' },
   // Acorn Syndicate
   hazel: { name: 'Hazel', crew: 'squirrels', role: 'boss', bio: 'Boss of the Syndicate. Forgets where she put things.', at: { x: -45, z: 160 }, out: 'day', voice: 'hazel' },
   nutmeg: { name: 'Nutmeg', crew: 'squirrels', role: 'regular', bio: 'The accountant. Counts everything.', at: { x: -34, z: 282 }, out: 'day' },
