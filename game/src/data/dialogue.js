@@ -5,20 +5,20 @@
 
 export const TALK = {
   // ---------------------------------------------------------------- bosses
-  duchess: { before: [['Ah. The pigeon with prospects. One does not WALK up.', 'Flip the signs, feed the Plaza, and THEN we may talk.']], after: [['The Swells are yours, darling. Do try to look the part.', 'And do something about that scarf. No, keep it. It\'s a LOOK.']], voice: 'duchess-greeting' },
+  duchess: { before: [['{@Ah. The pigeon with prospects. One does not WALK up.|Dove! My best girl. Turn. Let me SEE you.}', '{@Flip the signs, feed the Plaza, and THEN we may talk.|Divine. Now flip the signs, feed the Plaza, and THEN we gossip.}']], after: [['{@The Swells are yours, darling. Do try to look the part.|Dove, darling! Radiant. The Swells are yours, of course.}', '{@And do something about that scarf. No, keep it. It\'s a LOOK.|That scarf on you? Darling, it\'s couture.}']], voice: 'duchess-greeting' },
   hazel: { before: [['Oh! Hi! Wait… did I bury something here? Something important.', 'It\'ll come to me. Probably.']], after: [['Dig, dig, dig! Call me when you see a plume, {Gus}!'], ['Did I tell you about the caches? I told you. Did I? {Gus}, I\'m SO glad you\'re here.']], voice: 'hazel-greeting' },
   puddles: { before: [['Ahoy! Commodore Puddles. State your business, landlubber.', 'And if it involves BREAD, the answer is no. Do you KNOW what bread does to us?']], after: [['Ducks to stations! The Commodore stands ready, {Gus}.'], ['The Lake is quiet, {Gus}. Too quiet. Somebody fetch me a pea.']], voice: 'puddles-greeting' },
-  vesper: { before: [['The Exchange doesn\'t talk to walk-ins, kid.', 'Bring something shiny and we\'ll see.']], after: [['Trades are ten crumbs, kid. Ledger writes them all down.'], ['Check the Wanted board after a nap, kid. Humans lose things on a schedule.']], voice: 'vesper-greeting' },
+  vesper: { before: [['The Exchange doesn\'t talk to walk-ins, kid.', 'Bring something shiny and we\'ll see.']], after: [['{@Trades are ten crumbs, kid. Ledger writes them all down.|Trades are ten crumbs, kid. Yes, even for wedding royalty.}'], ['Check the Wanted board after a nap, kid. Humans lose things on a schedule.']], voice: 'vesper-greeting' },
   eldest: { before: [['Mmm... a pigeon. On our pond.', 'Something... is on our rock.']], after: [['Ask us... anything. Slowly.']], voice: 'eldest-greeting' },
-  biscuit: { before: [['Ooh! A bird! Hi! HI! Ball? BALL? No?', '*sad dog noises*']], after: [['FRIEND! Big thing to carry? I CARRY IT!']], voice: 'biscuit-greeting' },
+  biscuit: { before: [['{@Ooh! A bird! Hi! HI! Ball? BALL? No?|Ooh! A bird! Hi! HI! A WHITE one! Are you a ball? No?}', '*sad dog noises*']], after: [['FRIEND! Big thing to carry? I CARRY IT!']], voice: 'biscuit-greeting' },
   strix: { before: [['Hoo. A pigeon, in my woods, at this hour.', 'I can\'t see you properly. My spectacles are... elsewhere.']], after: [['At Night, dear, nothing hides from me.']], voice: 'strix-greeting' },
   rigby: { before: [['Yeah? Whatcha need fixed? We fix other people\'s things.', 'Can\'t fix nothin\' without a wrench, though.']], after: [['Wheels, latches, carts. Point me at it, boss.'], ['Union\'s solid, boss. Mama Mask says you\'re family. Don\'t make her say it twice.']], voice: 'rigby-greeting' },
-  vibrato: { before: [['Ah! An audience! Bravissimo! …Oh. One. We need one that STAYS.', 'That sax man by the fountain takes ours.']], after: [['Bravo! The Choir is yours. Encore!'], ['Every Afternoon, a full terrace. I could weep. I DO weep.']], voice: 'vibrato-greeting' },
+  vibrato: { before: [['Ah! An audience! Bravissimo! …Oh. One. We need one that STAYS.', 'That sax man by the fountain takes ours.']], after: [['{@Bravo! The Choir is yours. Encore!|Brava, diva! The Choir is yours. ENCORE!}'], ['Every Afternoon, a full terrace. I could weep. I DO weep.']], voice: 'vibrato-greeting' },
   wingate: { before: [['Coach Wingate. Reservoir Racers. No roost, no training.', 'Our gatehouse roost. Ruined.']], after: [['Fly with the team, {Gus}. Draft doubles your boost!']], voice: 'wingate-greeting' },
   sue: { before: [['Subway Sue. I run the grates.', 'You want in? Bring me a whole slice. HOT. Down the grate.']], after: [['Seven grates, one ticket, {Gus}. Express punches it.'], ['Grates are open, {Gus}. Peck one and pick your stop. Express does the rest.']], voice: 'sue-greeting' },
   rhoda: { before: [['Screee. Off my Meer, snack.']], after: [['Need something lifted? I lift.']], voice: 'rhoda-greeting' },
   bigsal: { before: [['Show me your crew, kid. Big Sal. The Meer Mob.', 'Thirty birds. Through the gap. Then we talk.']], after: [['The Mob hauls for you now, kid. Muscle.']], voice: 'bigsal-greeting' },
-  queenie: { before: [['Well, well. A pigeon at my door. Queenie. Of 110th Street.', 'I fancy an anchovy slice. From 72nd. HOT.']], after: [['Need something knocked off a ledge? It\'s what we live for.'], ['My street, my bodega, my pigeon. Don\'t let it go to your head, darling.']], voice: 'queenie-greeting' },
+  queenie: { before: [['Well, well. A pigeon at my door. Queenie. Of 110th Street.', 'I fancy an anchovy slice. From 72nd. HOT.']], after: [['Need something knocked off a ledge? It\'s what we live for.'], ['{@My street, my bodega, my pigeon. Don\'t let it go to your head, darling.|A white one on MY street. Very chic. Don\'t let it go to your head, darling.}']], voice: 'queenie-greeting' },
   clementine: { before: [['Morning, kid. That van\'s parked on our trough again.', 'A horse gets thirsty, pulling tourists all day.']], after: [['Kick it, pull it. Just keep it near a road, kid.']], voice: 'clementine-greeting' },
   mimi: { before: [['*a perfect car chirp* Ha! Gotcha! Mimi, darling.', 'I need a NEW sound for my act. Something nobody else does.']], after: [['Phone ring, car chirp, ranger whistle. Name it, sweetie.']], voice: 'mimi-greeting' },
   gertrude: { before: [['HONK. This arm of the Lake is GOOSE TERRITORY.', 'Unless somebody brings BREAD. Lots of it.']], after: [['The Honk chases anything, pigeon! ANYTHING!']], voice: 'gertrude-greeting' },
@@ -99,7 +99,7 @@ export const PROLOGUE_LINES = {
 // snow line instead (entities/characters.js talk); after that, their usual lines. Not everyone has one, and a boss
 // whose crew hasn't joined keeps their first lines (they say what they want).
 export const SNOW_TALK = {
-  duchess: ['Snow. On the Plaza. How terribly democratic: it falls on EVERYONE.'],
+  duchess: ['{@Snow. On the Plaza. How terribly democratic: it falls on EVERYONE.|Darling, out of the snow! White on white, one simply LOSES you.}'],
   monty: ['Have you HEARD? Snow! I had it from a sparrow, who had it straight from the sky.'],
   bunting: ['Crumbs under SNOW now, dear. One never ate off the ground. One certainly shan\'t DIG.'],
   tuppence: ['Mother says snow means a hat. A HAT. I\'d rather be cold.'],
@@ -113,7 +113,7 @@ export const SNOW_TALK = {
   bubbles: ['I tried to dive through the ice. I did NOT dive through the ice.', 'Don\'t tell anyone.'],
   ensign: ['*salutes a snowflake* *salutes another* …{Sir}, there are a LOT of them, {sir}.'],
   vesper: ['Snow buries things, kid. Come spring, the Lost & Found does very nicely.'],
-  ledger: ['Snow sorts the scarves from the mere neckwear.', 'Yours qualifies. Barely.'],
+  ledger: ['Snow sorts the scarves from the mere neckwear.', '{@Yours qualifies. Barely.|Yours qualifies, madam. With honours.}'],
   glint: ['Snow isn\'t blue. But its shadows are. I\'m allowing it.'],
   cawdry: ['Tracks everywhere. Squirrel, dog, jogger. Pigeon.', 'You, I mean. I can see everywhere you\'ve been.'],
   flicker: ['Snow light! Soft, flat, flattering. Hold still. I\'ll imagine the photo.'],

@@ -620,6 +620,7 @@ import { Cutscene } from './systems/cutscene.js';
 import { Humans } from './entities/humans.js';
 import { FLEES } from './data/people.js';
 import { SCARVES, BIRD_SCARVES } from './ui/screens.js';
+import { DoveTouches } from './systems/dove-touches.js';   // #59 step 6
 import { Partner } from './systems/partner.js';   // #59 Dove   // fun pass: a Gus portrait per scarf
 const SCARF_PORTRAITS = new Set(SCARVES.map((s) => s.id).filter((id) => id !== 'slice-orange'));   // Fixes-3 (R2): who a swarm can mob
 import { Crowds } from './entities/crowds.js';
@@ -1016,6 +1017,7 @@ async function boot() {
   G.mods.push(new StatueLand(G));   // statue landing (entities/gus.js STATUE): the ring
   G.mods.push(new Santa(G));   // #57: the December Santa hats and the snow (systems/santa.js; sets G.santa in build)
   G.mods.push(new Partner(G, { stand, fly, doveStand, doveFly }));   // #59: Dove lent, the switch, the bird waiting at the Nest (systems/partner.js; sets G.partner)
+  G.mods.push(new DoveTouches(G));   // #59 step 6: one-bird touches while Dove is out (the wedding party's "A real dove!", Vinnie, Mimi's coo lesson)
   // UI
   G.hud = new Hud(G);
   G.dialogue = new Dialogue(G);
@@ -1244,7 +1246,7 @@ async function boot() {
 
   function coo() {
     const st = G.state, n = derived(st).flock;
-    audio.play(n ? 'coo-gather' : 'coo', { at: gus.position });
+    audio.play(n ? 'coo-gather' : 'coo', st.player === 'dove' && st.flags['dove.coo'] ? { at: gus.position, rate: 0.9 } : { at: gus.position });   // #59: after Mimi's lesson, Dove's proper dove coo (a touch lower)
     if (n) flock.coo();
     G.bus.emit('coo', { hold: false, x: gus.position.x, z: gus.position.z });
   }

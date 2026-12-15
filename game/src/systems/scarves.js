@@ -36,7 +36,7 @@ export class Scarves {
       // #44: the first time he sees the Everything Bagel scarf
       const eb = this.st.scarves.includes('everything-bagel') && !this.st.flags['ledger.everything'];
       if (eb) this.st.flags['ledger.everything'] = true;
-      G.say([...(eb ? [{ who: 'ledger', text: 'Sesame stitch. From a RACCOON. …It\'s documented.' }] : []), { who: 'ledger', text: this.st.falafel ? `Your account: ${this.st.falafel} falafel. Shall we look at the stash?` : 'The stash is open. Falafel only. It\'s documented.' }], () => G.openMenu('stash'));
+      G.say([...(eb ? [{ who: 'ledger', text: 'Sesame stitch. From a RACCOON. …It\'s documented.' }] : []), { who: 'ledger', text: this.st.falafel ? `{@Your account|Madam. Your account}: ${this.st.falafel} falafel. {@Shall we look at the stash?|Something to flatter the white?}` : '{@The stash is open. Falafel only. It\'s documented.|That knit, on WHITE feathers? Daring. The stash is open, madam.}' }], () => G.openMenu('stash'));
     });
     G.bus.on('schemeDone', (t, e) => { if (['den-choir', 'part-talons', 'part-power'].includes(e.scheme)) G.later(4, () => G.toast('A new scarf for the stash!', { kind: 'stamp' })); });
     G.bus.on('scarf', (t, e) => { this.comment = { id: e.id, t: 0 }; });
@@ -68,7 +68,7 @@ export class Scarves {
     st.falafel -= p;
     st.scarves.push(id);
     G.audio.play('trade-ka-ching', { ui: true });
-    G.toast('Ledger wraps it up. "A fine choice."', { kind: 'stamp' });
+    G.toast('Ledger wraps it up. "{@A fine choice.|It\'ll photograph, madam.}"', { kind: 'stamp' });
     G.autosave('scarf');
     return true;
   }
@@ -81,7 +81,7 @@ export class Scarves {
       const L = G.chars.find('ledger');
       if (L && G.chars.out(L) && Math.hypot(L.x - g.x, L.z - g.z) < 4) {
         st.flags['ledger.met'] = true;
-        G.say([{ who: 'ledger', text: 'Now THAT is a scarf. Hand-knit? Tell me it\'s hand-knit.' }, { who: 'ledger', text: 'I keep a little stash myself. Bring me falafel from the halal cart and we\'ll talk knitwear.' }]);
+        G.say([{ who: 'ledger', text: '{@Now THAT is a scarf. Hand-knit? Tell me it\'s hand-knit.|Knitwear on a WHITE bird. Bold. Hand-knit, I trust?}' }, { who: 'ledger', text: 'I keep a little stash myself. Bring me falafel from the halal cart and we\'ll talk knitwear{@.|, madam.}' }]);
       }
     }
     // the bread-print: all 30 signs permanent (fix-38: Bread Power now counts live flips too)
