@@ -411,3 +411,16 @@ Code-built, no generation: the peas tub, the wire shopping cart, the gold cuffli
 | **Total** | | | | | **≈ $1.55** |
 
 **Running total: ≈ $123.79** (previous $122.24 + $1.55).
+
+## #59 Dove (2026-12-15, the plan on the issue)
+| Asset | File | Tool | Notes | Takes | Cost |
+|---|---|---|---|---|---|
+| Dove's models | assets/models/dove-stand.glb, dove-fly.glb | imagegen2 concept views + meshgen | her own body (design A with C's lashes) | (earlier) | (earlier) |
+| Dove's portrait base | .gamegen/candidates/dove/portraits/dove-scarf-b.png | imagegen2 high, edit of design/mockups/cards/gus-scarf.png + her concept | Gus's card framing, crop [146, 0, 658, 512] like his | 2 | ≈ $0.35 |
+| Dove in each scarf (12) + Gus in the rose mohair | portraits/dove-<scarf>.webp, gus-rose-mohair.webp | imagegen2 medium, complexity low, edit + scarf tile (rose = cream mohair tinted [1, .5, .62]) | | 1 each | ≈ $0.80 |
+| Dove without a scarf (her character portrait) | portraits/dove.webp | imagegen2 medium edit, then saturation 0.55 (it drifted pink) | | 1 | ≈ $0.06 |
+| The Santa hat on all 13 | portraits/*-santa.webp | nanogen 2.1 edits, gus-santa.webp as the hat reference | | 1 each | ≈ $0.65 |
+| Dove's voice (5 lines) | audio/voice/dove-{greeting,frenzy,nest,born-for-this,places-darling}.mp3 | audiogen eleven_v4, library voice "Barb - Proper and Natural" (aUh2Y1PwveGIMtMehG38), stability 0.4 | levelled to the Duchess (mean ≈ -21.5 dB); words not machine-checked (no speech-to-text) | 1 each | ≈ $0.05 |
+| **Total** | | | | | **≈ $1.91** |
+
+**Running total: ≈ $125.70** (previous $123.79 + $1.91; the meshgen models were paid in Meshy credits).
