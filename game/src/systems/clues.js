@@ -822,7 +822,7 @@ export class Clues {
     if (B.item) { G.items.spawn(B.item, at.x + 0.6, at.z + 0.3, { origin: at }); if (ag.spec?.acc) { ag.spec = { ...ag.spec, acc: ag.spec.acc.filter((q) => q !== B.item) }; G.humans.redress(ag); } }
     if (B.van) {
       // Prickett gives up the trough: he climbs in and drives off grumbling (Duke's officer writes a ticket)
-      G.later(2.2, () => { const p = G.street.prickett; if (p) p.out = false; G.van.drive({ ...G.van.pos }, { x: -150, z: -12, yaw: -1.57 }, 7); G.bubbles.add('Grumble grumble…', { at: () => ({ x: G.van.pos.x, y: 2.6, z: G.van.pos.z }), ttl: 2.5 }); });
+      G.later(2.2, () => { const p = G.street.prickett; if (p) p.out = false; G.van.leave(7); G.bubbles.add('Grumble grumble…', { at: () => ({ x: G.van.pos.x, y: 2.6, z: G.van.pos.z }), ttl: 2.5 }); });
     }
     for (const f of B.flags || []) st.flags[f] = true;
     this.#seen(talent);

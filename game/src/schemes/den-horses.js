@@ -62,7 +62,7 @@ export function installDenHorses(G) {
         ? [L('prickett', 'Whoa! Easy, birds! Geese! On Central Park SOUTH!'), L('duke', 'Parked on a horse trough. That\'s a ticket, by the book.')]
         : [L('prickett', 'A TICKET? I was answering my PHONE! …Which nobody was on.'), L('duke', 'Parked on a horse trough. That\'s a ticket, by the book.')] },
       { say: [L('prickett', 'Fine. FINE. I\'ll keep my stock in the rink shed. Rink\'s paying me to keep you lot off the boards anyway!')] },
-      { do: () => { G.van.drive({ ...G.van.pos }, { x: -150, z: -12, yaw: -1.57 }, 7); const p = G.street.prickett; if (p) p.out = false; G.audio.play('engine-loop', { at: V, vol: 0.5, duration: 2 }); } },
+      { do: () => { G.van.leave(7); const p = G.street.prickett; if (p) p.out = false; G.audio.play('engine-loop', { at: V, vol: 0.5, duration: 2 }); } },
       { wait: 2.2 },
       { follow: true },
       { do: () => { if (duke) G.chars.goHome(duke); done(); } },
