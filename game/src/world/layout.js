@@ -305,7 +305,7 @@ export const LANDMARKS = [
   { id: 'bethesda-terrace', name: 'Bethesda Terrace', kind: 'bethesda', ...P(0.53, 72.0) },
   { id: 'bethesda-fountain', name: 'Bethesda Fountain', kind: 'fountain', ...P(0.53, 72.85), r: 6, model: 'bethesda-fountain' },
   { id: 'strawberry-fields', name: 'Strawberry Fields', kind: 'mosaic', ...P(0.10, 72.25), r: 3.2 },
-  { id: 'bow-bridge', name: 'Bow Bridge', kind: 'bow-bridge', ...P(0.355, 74.5), yaw: 0.19, span: 27, width: 3.6, rise: 1.5, model: 'bow-bridge' },
+  { id: 'bow-bridge', name: 'Bow Bridge', kind: 'bow-bridge', ...P(0.355, 74.5), yaw: 0.19, span: 27, width: 3.6, rise: 1.5, model: 'bow-bridge', modelSy: 0.6, modelDy: -1.31 },   // the model's deck on the walk deck (it stood 3.3 m above it: an invisible walkway over the water)
   { id: 'boathouse', name: 'Loeb Boathouse', kind: 'boathouse', ...P(0.655, 74.4), yaw: 0 },
   { id: 'mushroom-statue', name: 'Girl-on-a-mushroom statue', kind: 'statue', ...P(0.85, 74.95), model: 'statue-mushroom', size: [3, 3, 3] },
   { id: 'conservatory-boathouse', name: 'Kerbs Boathouse', kind: 'kiosk', ...P(0.85, 73.1), w: 8, d: 4, h: 4 },

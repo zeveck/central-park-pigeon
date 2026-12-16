@@ -742,7 +742,7 @@ function crenels(ctx, { x, z, y, w, d }) {
 /** If the landmark's GLB exists, queue it for streaming and return true (the caller skips its code visual). */
 function glb(ctx, L, y) {
   if (!L.model || !ctx.registry?.has(L.model)) return false;
-  ctx.streams.push({ id: L.id, model: L.model, x: L.x, y, z: L.z, yaw: L.yaw || 0, size: L.size || null, zone: L.zone });
+  ctx.streams.push({ id: L.id, model: L.model, x: L.x, y: y + (L.modelDy || 0), z: L.z, yaw: L.yaw || 0, size: L.size || null, zone: L.zone, sy: L.modelSy || 1 });
   return true;
 }
 
@@ -962,6 +962,7 @@ export class Streamer {
           obj.position.set(s.x, s.y, s.z);
           obj.rotation.y = s.yaw;
           obj.scale.x = -1;   // counter-mirror (see main.js): the model reads as modelled
+          obj.scale.y *= s.sy || 1;   // Bow Bridge: squashed onto its walk deck (layout.js modelSy)
           if (!this.shadows) obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
           // perf pass: a distance LOD per mesh (a third of the triangles, UV-aware; see gfx/simplify.js)
           s.lods = [];

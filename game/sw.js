@@ -42,7 +42,10 @@ function stampedCopy(res, path) {
 
 async function fetchInto(cache, path) {
   const key = path === '' ? './' : path;   // '' is the page itself
-  const res = await fetch(new Request(key, { cache: 'reload' }));
+  // Revalidated, not reloaded: what the page already downloaded (everything up to the title, ~28 MB on a first visit)
+  // costs a 304 and comes from the HTTP cache; with 'reload' every such file was downloaded a second time. The server
+  // still decides, so nothing stale is stored (a deploy changes every file's ETag on Pages).
+  const res = await fetch(new Request(key, { cache: 'no-cache' }));
   if (!res.ok) throw new Error(key + ' ' + res.status);
   await cache.put(key, stampedCopy(res, path));
 }
