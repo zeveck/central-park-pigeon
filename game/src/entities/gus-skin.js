@@ -191,6 +191,9 @@ export class GusSkin {
     this.replant = false;
     this.lastPos.copy(root.position);
 
+    // #65/#66: afloat: no gait; the feet tuck up under the belly and paddle in turn (under the water), the body rocks a
+    // little with each stroke, the head stays steady
+    if (o.float) return this.#poseFloat(o, R, B);
     const s = o.stepPhase;
     const sl = o.stepLen;
     const walkK = Math.min(1, o.speed / o.walkSpeed);
@@ -294,6 +297,42 @@ export class GusSkin {
 
     // -------- legs: each ankle to its foot target
     for (let k = 0; k < 2; k++) this.#solveLeg(B['leg' + k], B['foot' + k], this.feet[k]);
+    R.update();
+  }
+
+  /** #65/#66: the float pose. o.float = { paddle: stroke phase (cycles), k: 0..1 how hard he paddles }. */
+  #poseFloat(o, R, B) {
+    const ph = o.float.paddle * Math.PI * 2, k = o.float.k;
+    for (let i = 0; i < 2; i++) {
+      const f = this.feet[i], kick = Math.sin(ph + i * Math.PI);
+      f.swinging = false; f.u = 0; f.yawOff = 0;
+      f.local.set(f.neutral.x * 0.8, 0.035 + 0.008 * Math.max(0, kick) * k, f.neutral.z - 0.012 + kick * 0.03 * k);
+      f.curl = 0.35 + 0.25 * Math.max(0, -kick) * k;
+      this.#toWorld(f, o.root);
+    }
+    this.idle.hold = 0;
+    const id = this.#idle(o.dt, { ...o, speed: 0 }, false);
+    const rock = Math.sin(ph) * 0.045 * k;
+    B.body.position.y += Math.abs(Math.cos(ph)) * 0.003 * k;
+    B.body.quaternion.setFromEuler(_e.set(-0.03, 0, rock + id.shift * 0.03, 'YXZ'));
+    B.tail.quaternion.setFromEuler(_e.set(0.1, -rock * 1.5, 0, 'YXZ'));   // the tail lifts clear of the water
+    this.headDz = 0;
+    const peck = o.peck >= 0 ? Math.sin(Math.PI * Math.min(1, o.peck / 0.8)) : 0;
+    const bend = PECK_ANGLE * peck;
+    const hd = _v.copy(this.head0).sub(this.neck0).applyAxisAngle(_X, bend * 0.75).add(this.neck0);
+    hd.y += id.lift;
+    _q.setFromEuler(_e.set(bend, id.look, id.tilt, 'YXZ'));
+    R.update();
+    const neckBase = _v2.setFromMatrixPosition(B.neck.matrixWorld);
+    const dir = _s.subVectors(hd, neckBase);
+    _q2.copy(B.body.quaternion).invert();
+    dir.applyQuaternion(_q2).normalize();
+    B.neck.quaternion.setFromUnitVectors(this.neckVec0, dir);
+    B.neck.updateMatrixWorld(true);
+    _m.compose(hd, _q, _one);
+    _m2.copy(B.neck.matrixWorld).invert().multiply(_m);
+    _m2.decompose(B.head.position, B.head.quaternion, _s);
+    for (let i = 0; i < 2; i++) this.#solveLeg(B['leg' + i], B['foot' + i], this.feet[i]);
     R.update();
   }
 

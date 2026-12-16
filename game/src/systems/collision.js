@@ -107,12 +107,12 @@ export class Collision {
   /** fix-27: `margin` widens the outline to the drawn water's (water.js waterMargin); together with the ground-below-level
    *  test in waterAt it puts the shore where the terrain rises through the drawn water. (The plain outline left a strip up
    *  to ~3 m wide outside it where the ground was under the drawn water but counted as dry: Gus walked on the lake bed.) */
-  addWater({ outline, level, id, name, margin = 0 }) {
+  addWater({ outline, level, id, name, margin = 0, reach = null }) {
     const core = outline;
     if (margin > 0) outline = offsetClosed(outline, margin);
     const b = polyBounds(outline);
     this.count.water++;
-    return this.#insert({ t: 'water', outline, core, level, id, name, b }, b.x0, b.z0, b.x1, b.z1);
+    return this.#insert({ t: 'water', outline, core, reach, level, id, name, b }, b.x0, b.z0, b.x1, b.z1);   // (#62 reach: a body with steps: geo.js waterReach)
   }
 
   /** Perch point: Gus snaps to (x, y, z). r: how far he can walk before he steps off. */
@@ -177,7 +177,7 @@ export class Collision {
       else if (it.t === 'cyl') { if (it.walkable && it.y1 <= lim && (x - it.x) ** 2 + (z - it.z) ** 2 <= it.r * it.r) { top = it.y1; kind = it.tag; } }
       else if (it.t === 'rock') { top = Collision.rockTop(it, x, z); if (top > lim + 1.5) top = -Infinity; kind = 'rock'; }
       else if (it.t === 'water') {
-        if (it.level <= lim && x >= it.b.x0 && x <= it.b.x1 && z >= it.b.z0 && z <= it.b.z1 && pointInPoly(x, z, it.outline) && this.heightAt(x, z) < it.level - 0.02) { top = it.level; kind = 'water'; }   // (fix-27: the same waterline as waterAt)
+        if (it.level <= lim && x >= it.b.x0 && x <= it.b.x1 && z >= it.b.z0 && z <= it.b.z1 && (it.reach ? it.reach(x, z) : pointInPoly(x, z, it.outline)) && this.heightAt(x, z) < it.level - 0.02) { top = it.level; kind = 'water'; }   // (fix-27: the same waterline as waterAt)
       }
       if (top > out.y) { out.y = top; out.kind = kind; out.item = it; }
     });
@@ -304,7 +304,7 @@ export class Collision {
     let res = null;
     this.#near(x, z, 0, (it) => {
       // fix-27: water is where the drawn water is AND the ground is under its surface (the shore is the waterline)
-      if (it.t === 'water' && pointInPoly(x, z, it.outline) && this.heightAt(x, z) < it.level - 0.02) { res = it; return false; }
+      if (it.t === 'water' && (it.reach ? it.reach(x, z) : pointInPoly(x, z, it.outline)) && this.heightAt(x, z) < it.level - 0.02) { res = it; return false; }   // (#62: a body with steps: its own reach)
     });
     return res;
   }

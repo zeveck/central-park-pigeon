@@ -94,6 +94,11 @@ export const WATER = [
   },
 ];
 
+/** #62: where one body steps down into the next (upstream body, downstream body). Each body's drawn water and its wet
+ *  reach stop at the step, across the stream (shapes.js cuts), so the higher water no longer runs on 2.5 m past its end
+ *  as a flat slab over the lower reach and its banks; a small waterfall fills each step (water.js). */
+export const WATER_STEPS = [['pool', 'loch-1'], ['loch-1', 'loch-2'], ['loch-2', 'loch-3'], ['loch-3', 'loch-4'], ['loch-4', 'meer']];
+
 /** The Loch's waterfall at Glen Span (Pool → first reach). */
 export const WATERFALLS = [{ id: 'glen-span', ...P(0.245, 101.72), yaw: 0.6, top: 2.2, bottom: 1.2, width: 3.5 }];
 

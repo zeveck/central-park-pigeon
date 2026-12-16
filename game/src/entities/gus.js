@@ -71,13 +71,15 @@ const LAND_EASE = 0.24;
 // gus.mode is 'walk' / 'perch' from the landing frame, and every rule lands exactly as before. Moving cuts it to half,
 // and a peck, take-off, vehicle or place() ends it at once.
 const TOUCH = { dur: 0.32, short: 0.2, hop: 0.12, pitch: 0.3, fold: 0.9, foldAt: 0.45, lift: 0 };
+// #66 (2026-12-14): now every arrival on the water floats him (a fast one splashes as he settles), and on foot he waddles
+// in off a low bank (a high stone rim is still a wall); only the Rhoda fight (noFloat) still splash-bounces. Before:
 // Batch-3 (#1): Gus and the water. On foot the water's edge is a low wall (a small splash, he stops). A gentle arrival on
 // the water floats him: walk mode with gus.floating (a tapped Land, or a near-stall touch at up to FLOAT.speed m/s across
 // and FLOAT.sink down); any faster touch (a glide, a carry, skimming at cruise, a dive) keeps the old splash-bounce, and
 // gus.noFloat (main.js: the Rhoda fight, where floating counts as "over water" and he couldn't paddle out) never floats. Floating: a slow paddle (FLOAT.paddle m/s; the owner asked for no moving at all, the review chose a
 // slow paddle so a bank is always reachable), turning, Peck and Drop as on the ground (main.js shows "Flap to take off";
 // characters.js reaches 4.5 m), and Flap is a strong take-off (FLOAT.vy, FLOAT.go) that ignores the water for FLOAT.grace s.
-const FLOAT = { speed: 3, sink: 7, paddle: 0.5, vy: 5.2, go: 5.5, grace: 1.2, edgeEvery: 0.9 };
+const FLOAT = { speed: 3, sink: 7, paddle: 1.0, vy: 5.2, go: 5.5, grace: 1.2, edgeEvery: 0.9 };
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
@@ -302,8 +304,12 @@ export class Gus {
     } else if (wl != null) {
       const w0 = this.#waterFloor(ox, oz, this.#surface(ox, oz, p.y + 0.05));
       if (w0 != null) { this.floating = true; surf = { y: w0, kind: 'float' }; p.x = ox; p.z = oz; this.speed = 0; }   // placed on the water (or an old save on its bed): up and afloat
-      else {
-        // the water's edge: a low wall, with a small splash
+      else if (!this.noFloat && wl >= p.y - 0.4 && wl <= p.y + 0.3) {
+        // #66: the water's edge is no wall: he waddles in and floats (a small splash); the far side's bank lets him out
+        this.floating = true; surf = { y: wl, kind: 'float' }; this.speed = Math.min(this.speed, FLOAT.paddle);
+        this.events.push({ type: 'edge', x: p.x, y: wl, z: p.z });
+      } else {
+        // the water's edge: a low wall, with a small splash (a drop to it: a stone basin's high rim)
         p.x = ox; p.z = oz; this.speed = 0;
         if (this.edgeT <= 0) { this.edgeT = FLOAT.edgeEvery; this.events.push({ type: 'edge', x: p.x + Math.sin(this.yaw) * 0.3, y: wl, z: p.z + Math.cos(this.yaw) * 0.3 }); }
         surf = { y: p.y, kind: 'terrain' };
@@ -319,6 +325,10 @@ export class Gus {
       // walked off an edge: flutter into the air
       this.#startFly(0.4, Math.max(2, this.speed));
       return;
+    } else if (surf.kind === 'water' && !this.noFloat) {
+      // #66: walked onto the water: afloat (a small splash at the edge)
+      p.y = surf.y; this.floating = true; this.speed = Math.min(this.speed, FLOAT.paddle);
+      this.events.push({ type: 'edge', x: p.x, y: p.y, z: p.z });
     } else if (surf.kind === 'water') {
       this.#splash();
       this.#startFly(3, 2.5);
@@ -426,6 +436,7 @@ export class Gus {
     this.wings.advance(dt, a.freq);
     this.wings.setStroke(a.amp, a.offset);
     if (this.vy <= 0 && p.y <= surf.y + 0.01) {
+      if (surf.kind === 'water' && !this.noFloat) { p.y = surf.y; this.#floatDown(); return; }   // #66: a hop onto the water: afloat
       if (surf.kind === 'water') {
         // never into the water and never into flight: a splash and back where he hopped from
         this.#splash();
@@ -637,14 +648,18 @@ export class Gus {
   launch(vy = 3.2, speed = 4.5) { this.#startFly(vy, speed); }
 
   /** Batch-3 (#1, review): a touch on the water that floats him: a tapped Land, or a near-stall; never with noFloat. */
-  #gentle(landing) { return !this.noFloat && (landing || (this.speed <= FLOAT.speed && this.vy > -FLOAT.sink)); }
+  // #66: every arrival on the water floats him now (it was only a tapped Land or a touch under FLOAT.speed; anything faster
+  // splash-bounced him back into the air, so players only ever saw him skip). The Rhoda fight (noFloat) still bounces.
+  #gentle() { return !this.noFloat; }
 
   /** Batch-3 (#1): settle on the water (walk mode, floating). Not a 'land' event: nothing that waits for a landing counts it. */
   #floatDown() {
+    const hard = this.speed > FLOAT.speed || this.vy < -FLOAT.sink;   // #66: a fast arrival splashes as it settles
     this.#land('walk', null);
     this.floating = true;
     this.events.pop();
     const p = this.root.position;
+    if (hard) this.#splash();
     this.events.push({ type: 'float', x: p.x, y: p.y, z: p.z });
   }
 
@@ -891,7 +906,15 @@ export class Gus {
       sq = Math.max(sq, Math.sin(this.landSquash * Math.PI) * 0.18);
       this.landSquash = Math.max(0, this.landSquash - dt / 0.18);
     }
-    if (this.floating && this.mode === 'walk') oy += -0.035 + Math.sin((this.bobT = (this.bobT || 0) + dt) * 2.4) * 0.018;   // Batch-3: a gentle bob, low in the water (looks only)
+    // #65/#66: afloat he sits in the water to the belly (the waterline ~7.5 cm up a 0.32 m bird), with a gentle bob;
+    // the float pose (gus-skin.js) tucks his feet and paddles them (looks only). It looked like walking on the water.
+    const afloat = this.floating && this.mode === 'walk';
+    if (afloat) {
+      this.bobT = (this.bobT || 0) + dt;
+      const pk = Math.min(1, this.speed / FLOAT.paddle);
+      this.paddleT = (this.paddleT || 0) + dt * (0.35 + 1.6 * pk);
+      oy += -0.075 + Math.sin(this.bobT * 2.4) * 0.01 + Math.abs(Math.sin(this.paddleT * Math.PI * 2)) * 0.006 * pk;
+    }
     this.standPose.position.set(ox, oy, oz);
     this.standPose.rotation.set(0, 0, 0);
     this.standPose.scale.set(1 + sq * 0.45, 1 - sq, 1 + sq * 0.45);
@@ -899,6 +922,7 @@ export class Gus {
     this.skin.poseGround({
       dt, root: this.root, speed: this.mode === 'drive' ? 0 : this.speed, walkSpeed: WALK_SPEED, stepPhase: this.stepPhase, stepLen,
       peck: this.peckT >= 0 ? Math.min(1, this.peckT / PECK_TIME) : -1, spin: this.twirlT > 0, ride: this.mode === 'drive',
+      float: afloat ? { paddle: this.paddleT, k: 0.35 + 0.65 * Math.min(1, this.speed / FLOAT.paddle) } : null,
     });
   }
 }
