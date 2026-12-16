@@ -127,15 +127,14 @@ export class Crossover {
     // them); switching away sticks until Knit Knack's scarf changes again. Only the toast waits for a quiet moment.
     const first = !st.kk.scarf;
     st.kk.scarf = sc.key;
-    // #59: the scarf is Gus's. Dove out: it goes on Gus, waiting at the Nest
+    // #59: it goes on whichever bird is out (either can wear it: Knit Knack's "A Scarf for Gus/Dove")
     const dove = st.player === 'dove';
-    if (dove) { st.outfits = { ...(st.outfits || {}), gus: { scarf: 'knit-knack', hat: st.outfits?.gus?.hat || null } }; G.partner?.refresh(); }
-    else G.setScarf('knit-knack', { quiet: true });
+    G.setScarf('knit-knack', { quiet: true });
     G.autosave?.('scarf');
     const say = () => {
-      if (this.st !== st || (dove ? st.outfits?.gus?.scarf : st.scarf) !== 'knit-knack') return;
+      if (this.st !== st || st.scarf !== 'knit-knack') return;
       if (G.screen !== 'play' || G.menus?.open || G.cutscene?.locked || G.dialogue?.open) { G.later(2, say); return; }
-      if (dove) G.toast(`${first ? 'Gus has the scarf you knit him in Knit Knack on' : 'Gus has your new scarf from Knit Knack on'}! He's waiting at the ${G.nestName(st.partnerAt)}.`, { kind: 'stamp' });
+      if (dove) G.toast(first ? 'Dove is wearing the scarf you knit in Knit Knack! (Gus can wear it too: any Nest\'s wardrobe.)' : 'Dove is wearing your new scarf from Knit Knack!', { kind: 'stamp' });
       else G.toast(first ? 'Gus is wearing the scarf you knit him in Knit Knack! (His others are in any Nest\'s wardrobe.)' : 'Gus is wearing your new scarf from Knit Knack!', { kind: 'stamp' });
     };
     G.later(quiet ? 3 : 0.5, say);

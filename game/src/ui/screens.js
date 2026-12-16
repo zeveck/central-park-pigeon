@@ -489,8 +489,8 @@ export function scarfScreen(G) {
         // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one
         // #59: the birds' own scarves (Dove's rose mohair, once she's lent: the cream mohair thumbnail, tinted)
         + (st.doveLent ? BIRD_SCARVES.map((sc) => `<button type="button" class="btn small${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><span style="display:inline-block;flex:none;width:34px;height:34px;border-radius:8px;background:url(assets/textures/scarf-${sc.tex}.jpg) center/cover,rgb(${sc.tint.map((v) => Math.round(Math.min(1, v) * 255)).join(',')});background-blend-mode:multiply"></span><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${st.scarf === sc.id ? 'Wearing' : sc.how}</small></span></button>`).join('') : '')
-        // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one (#59: it's Gus's)
-        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}${dove ? ' dis' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${dove ? 'Knit for {Gus}' : st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
+        // #58: the scarf knitted for Gus in Knit Knack (systems/crossover.js), when this save has one (#59: either bird can wear it)
+        + (G.crossover?.scarf && !G.crossover.scripted ? `<button type="button" class="btn small${st.scarf === 'knit-knack' ? ' primary' : ''}" data-act="pick" data-id="knit-knack"><img src="${G.crossover.thumbUrl()}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Hand-knit in Knit Knack</span><small style="display:block;opacity:.75">${st.scarf === 'knit-knack' ? 'Wearing' : 'Owned'}</small></span></button>` : '');
     },
     back() { G.menus.pop(); },
   };
