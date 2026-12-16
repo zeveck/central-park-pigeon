@@ -187,7 +187,7 @@ export class Partner {
     if (this.told || !this.promised || this.scripted) return;
     if (G.screen !== 'play' || G.menus?.open || G.cutscene.locked || G.dialogue.open || G.schemes.isOpen?.('prologue')) { G.later(4, () => this.#tell()); return; }
     this.told = true;
-    G.toast('Dove wants to fly with you! She\'ll meet you at your Nest: land on any Nest.', { kind: 'stamp', seconds: 6 });
+    G.toast('Dove wants in on Feed the Birds! She\'ll meet you at your Nest: land on any Nest.', { kind: 'stamp', seconds: 6 });
   }
 
   // ------------------------------------------------------------------ the hand-over (a Nest visit after the Prologue)
@@ -221,7 +221,7 @@ export class Partner {
       { wait: 0.5 },
       { say: [
         { who: 'duchess', text: 'There you are, darling. The Swells look after their own, and you are ours now.' },
-        { who: 'duchess', text: 'And Dove has asked to fly with you. Do look after her, darling.' },
+        { who: 'duchess', text: 'And Dove wants in on your little revolution. Feed the Birds! She says it\'s the best show in the park.' },
         { who: 'dove', text: 'Every \'dove\' you\'ve ever seen at a wedding? Pigeon. Don\'t tell the brides.', voice: 'dove-greeting' },
         { who: 'dove', text: 'I\'ll wait here at the Nest, darling. It\'s where you nap, change your scarf, and send me out instead of you.', voice: 'dove-nest' },
         { who: 'gus', text: 'Coo.' },
