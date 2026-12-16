@@ -139,8 +139,17 @@ export class Rangers {
       // the ranger walks to the sign (his human agent does the walking)
     }
     c.y = G.surfaceY(c.x, c.z, G.terrain.heightAt(c.x, c.z) + 0.4);
+    // drawn facing the way it's actually going: the cart heads straight for each waypoint while its logical yaw turns at
+    // 3 rad/s (the ranger's seat and stops use that), so at a sharp corner the body slid sideways. Looks only: the
+    // drawn heading follows the motion (quickly, smoothly) and settles on the logical yaw when the cart stops.
+    const mx = c.x - (c.px ?? c.x), mz = c.z - (c.pz ?? c.z), moved = Math.hypot(mx, mz);
+    c.px = c.x; c.pz = c.z;
+    const want = moved > 1e-4 ? Math.atan2(mx, mz) : c.yaw;
+    if (c.viewYaw == null || moved > 2) c.viewYaw = want;   // (placed, or a jump)
+    const dv = Math.atan2(Math.sin(want - c.viewYaw), Math.cos(want - c.viewYaw));
+    c.viewYaw += Math.sign(dv) * Math.min(Math.abs(dv), (moved > 1e-4 ? 9 : 3) * dt);
     c.holder.position.set(c.x, c.y, c.z);
-    c.holder.rotation.y = c.yaw;
+    c.holder.rotation.y = c.viewYaw;
   }
 
   #arrive(c) {
