@@ -913,7 +913,7 @@ export class Gus {
       this.bobT = (this.bobT || 0) + dt;
       const pk = Math.min(1, this.speed / FLOAT.paddle);
       this.paddleT = (this.paddleT || 0) + dt * (0.35 + 1.6 * pk);
-      oy += -0.075 + Math.sin(this.bobT * 2.4) * 0.01 + Math.abs(Math.sin(this.paddleT * Math.PI * 2)) * 0.006 * pk;
+      oy += -(this.R.STAND.gait?.sink ?? 0.075) + Math.sin(this.bobT * 2.4) * 0.01 + Math.abs(Math.sin(this.paddleT * Math.PI * 2)) * 0.006 * pk;
     }
     this.standPose.position.set(ox, oy, oz);
     this.standPose.rotation.set(0, 0, 0);

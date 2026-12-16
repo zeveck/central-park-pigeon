@@ -17,7 +17,7 @@ export const DOVE_STAND = {
     headY: [0.225, 0.25],
   },
   // her legs are 0.061 m hip to ankle, Gus's 0.086: his step sizes (gus-skin.js) scaled by 0.71
-  gait: { reach: 0.053, drag: 0.094, lift: 0.02, toe: 0.05, headRange: 0.03 },
+  gait: { reach: 0.053, drag: 0.094, lift: 0.02, toe: 0.05, headRange: 0.03, sink: 0.053, tuck: 0.025 },   // sink/tuck: afloat (Gus 0.075/0.035)
   skin: {
     body: [0, 0.05, 0.07],                 // low, near the feet: the waddle roll and the peck lean
     neck: [0, 0.185, 0.11],

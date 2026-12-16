@@ -100,7 +100,7 @@ export class GusSkin {
   constructor(stand, standMat, fly, flyMat, R = { STAND: GUS_STAND, FLY: GUS_FLY }) {   // #59: R is the bird's rig (Gus's, or Dove's)
     const S = R.STAND.skin;
     // #59: step sizes per bird (Dove's legs are shorter): the defaults are Gus's
-    this.gait = { reach: REACH, drag: DRAG, lift: LIFT, toe: TOE, headRange: HEAD_RANGE, ...(R.STAND.gait || {}) };
+    this.gait = { reach: REACH, drag: DRAG, lift: LIFT, toe: TOE, headRange: HEAD_RANGE, tuck: 0.035, ...(R.STAND.gait || {}) };   // tuck: afloat, the feet's height under the belly (#65)
     const legJ = S.legs.flatMap((l, k) => [
       { name: 'leg' + k, parent: 'root', at: l.hip },
       { name: 'foot' + k, parent: 'leg' + k, at: l.ankle },
@@ -306,7 +306,7 @@ export class GusSkin {
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i], kick = Math.sin(ph + i * Math.PI);
       f.swinging = false; f.u = 0; f.yawOff = 0;
-      f.local.set(f.neutral.x * 0.8, 0.035 + 0.008 * Math.max(0, kick) * k, f.neutral.z - 0.012 + kick * 0.03 * k);
+      f.local.set(f.neutral.x * 0.8, this.gait.tuck + 0.008 * Math.max(0, kick) * k, f.neutral.z - 0.012 + kick * 0.03 * k);
       f.curl = 0.35 + 0.25 * Math.max(0, -kick) * k;
       this.#toWorld(f, o.root);
     }
