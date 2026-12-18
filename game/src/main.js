@@ -794,7 +794,10 @@ async function boot() {
   // ---------------------------------------------------------------- world
   // Boot fix: a frame BEFORE the new label too. Work a stage defers to the next frame (a 2D canvas is rasterised when the
   // page paints, textures upload at a render) then lands under that stage's own label, never under the next one.
-  const stage = async (label, f) => { await nextFrame(); setLoading(0.6 + f * 0.4, label); await nextFrame(); };
+  // boot timing: how long each stage took, logged once the title is up (console: "Boot …")
+  const bootT = [['downloads', performance.now()]];
+  G.bootTimes = bootT;
+  const stage = async (label, f) => { bootT.push([label, performance.now()]); await nextFrame(); setLoading(0.6 + f * 0.4, label); await nextFrame(); };
   await stage('Laying out the park', 0);
   const terrain = await buildTerrain({ textures });   // boot fix: async (world/terrain.js paintMasks yields)
   const collision = new Collision({ heightAt: terrain.heightAt });
@@ -1970,6 +1973,11 @@ async function boot() {
   loadingEl?.classList.add('done');
   setTimeout(() => loadingEl?.remove(), 600);
   G.ready = true;
+  {
+    bootT.push(['title', performance.now()]);
+    const parts = [`downloads ${(bootT[0][1] / 1000).toFixed(1)}s`, ...bootT.slice(1, -1).map(([l, t], i) => `${l} ${((bootT[i + 2][1] - t) / 1000).toFixed(1)}s`)];
+    console.info(`Boot ${(performance.now() / 1000).toFixed(1)}s on ${preset.label}: ` + parts.join(' · '));
+  }
   if (resume && hasSave()) G.continueGame();
 
   // Land/perf: Auto's step-down tells the player (a toast now, and another after the reload)
