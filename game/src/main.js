@@ -563,7 +563,7 @@
 //   - debug only: src/debug/goals-photo.js (sf-run.mjs record finds it); tools/check-schemes.mjs leaves "leaf" schemes
 //     (they open or close nothing) out of the completion-order walk; data/fixtures/say-cheese.json (= sf-base).
 import * as THREE from 'three';
-import { choosePreset, PRESETS, AutoProbe, savePreset } from './presets.js';
+import { choosePreset, PRESETS, AutoProbe, savePreset, capAuto, autoNextUp } from './presets.js';
 import { Progress, TextureStore } from './gfx/textures.js';
 import { loadWorldTextures, createMaterials, U, LOW_FLATTEN } from './gfx/materials.js';
 import { ModelRegistry } from './gfx/models.js';
@@ -1986,8 +1986,20 @@ async function boot() {
     console.info(`Auto graphics: ${Math.round(fps || 0)} fps on ${preset.label}, stepping down to ${label}`);
     G.toast(`Running slowly: graphics to ${label}…`);
     try { sessionStorage.setItem('cpp-autodrop', label); } catch { /* */ }
+    capAuto(next);   // the ladder never climbs back to the level that ran slowly
     G.setGraphics(next, { auto: true });
-  });
+  }, autoNextUp(preset.id) ? (fps) => {
+    // the ladder: smooth for a while, so the next load starts one level up (nothing changes now: no reload mid-play)
+    const up = autoNextUp(preset.id);
+    console.info(`Auto graphics: ${Math.round(fps || 0)} fps on ${preset.label}, ${PRESETS[up].label} from the next load`);
+    savePreset('auto-' + up);
+    try { localStorage.setItem('cpp-autoraise', PRESETS[up].label); } catch { /* */ }
+  } : null);
+  try {
+    const raised = localStorage.getItem('cpp-autoraise');
+    if (raised && raised === preset.label) G.later(1.5, () => G.toast(`Running smoothly: graphics raised to ${raised} (Settings to change).`, { seconds: 5 }));
+    localStorage.removeItem('cpp-autoraise');
+  } catch { /* */ }
   try {
     const dropped = sessionStorage.getItem('cpp-autodrop');
     if (dropped) { sessionStorage.removeItem('cpp-autodrop'); G.later(1.5, () => G.toast(`Graphics set to ${dropped} to keep things smooth (Settings to change).`, { seconds: 5 })); }
@@ -2079,6 +2091,7 @@ function bootFailed(e, lost = false) {
   if (lost && next && !forced && tries < 2) {
     try { sessionStorage.setItem('cpp-lost-tries', String(tries + 1)); sessionStorage.setItem('cpp-autodrop', PRESETS[next].label); } catch { /* */ }
     savePreset(G.presetAuto ? 'auto-' + next : next);
+    if (G.presetAuto) capAuto(next);   // the ladder never climbs back to a level that failed to load
     if (labelEl) labelEl.textContent = 'Graphics reset: trying ' + PRESETS[next].label + '…';
     setTimeout(() => location.reload(), 600);
     return;
