@@ -704,7 +704,7 @@ const setLoading = (f, label) => {
   // report their own, lower fractions, which used to make the bar jump back and forth.
   loadingShown = Math.max(loadingShown, Math.max(0.03, Math.min(1, f)));
   if (barEl) barEl.style.width = (loadingShown * 100).toFixed(1) + '%';   // polish: a plain bar (index.html)
-  if (labelEl && label) labelEl.textContent = label;
+  if (labelEl && label && !bootFailedOnce) labelEl.textContent = label;   // a failed boot keeps its message
 };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
@@ -733,6 +733,10 @@ async function boot() {
   renderer.setSize(G.view.w, G.view.h, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // The graphics driver reset while loading (seen on Windows in a fresh browser on the auto preset: a shadow program
+  // failed to link, then CONTEXT_LOST, and the page hung). Before the title is up, step down one preset and load
+  // again; on Low (or after two tries) say so instead of hanging.
+  renderer.domElement.addEventListener('webglcontextlost', () => { if (!G.ready) bootFailed(null, true); });
   installShadowOnly(renderer);   // perf pass: shadow-only casters (gfx/shadow-only.js)
   renderer.autoClear = false;
   renderer.info.autoReset = false;
@@ -2054,9 +2058,25 @@ async function boot() {
   installOffline(G);
 }
 
-boot().catch((e) => {
-  console.error(e);
-  if (labelEl) labelEl.textContent = 'Failed to load: ' + e.message;
-});
+let bootFailedOnce = false;
+function bootFailed(e, lost = false) {
+  if (bootFailedOnce) return;
+  bootFailedOnce = true;
+  if (e !== null) console.error(e);
+  lost = lost || !!G.renderer?.getContext?.()?.isContextLost?.();
+  const next = { high: 'medium', medium: 'low' }[G.preset?.id];
+  let tries = 0;
+  try { tries = +(sessionStorage.getItem('cpp-lost-tries') || 0); } catch { /* */ }
+  const forced = new URLSearchParams(location.search).has('preset');
+  if (lost && next && !forced && tries < 2) {
+    try { sessionStorage.setItem('cpp-lost-tries', String(tries + 1)); sessionStorage.setItem('cpp-autodrop', PRESETS[next].label); } catch { /* */ }
+    savePreset(G.presetAuto ? 'auto-' + next : next);
+    if (labelEl) labelEl.textContent = 'Graphics reset: trying ' + PRESETS[next].label + '…';
+    setTimeout(() => location.reload(), 600);
+    return;
+  }
+  if (labelEl) labelEl.textContent = lost ? 'Failed to load: the graphics card reset. Close other tabs and reload.' : 'Failed to load: ' + (e?.message || String(e));
+}
+boot().then(() => { try { sessionStorage.removeItem('cpp-lost-tries'); } catch { /* */ } }, (e) => bootFailed(e));
 
 export { G, PRESETS, zoneAt };
