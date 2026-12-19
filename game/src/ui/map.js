@@ -120,7 +120,7 @@ export async function renderMapImage(G, { w = 384, h = 1200 } = {}) {
  *  preset; older keys are deleted. Unstamped (local) copies always draw it. */
 export async function cachedMapImage(G) {
   let ver = null;
-  try { ver = /const VERSION = '([^']+)'/.exec(await (await fetch('sw.js')).text())?.[1]; } catch { /* offline, no sw.js */ }
+  try { ver = /const VERSION = ['"]([^'"]+)['"]/.exec(await (await fetch('sw.js')).text())?.[1]; } catch { /* offline, no sw.js */ }
   if (!ver || ver.startsWith('__') || !self.caches) return renderMapImage(G);
   const key = `map/${ver}/${G.preset.id}.png`;
   try {
