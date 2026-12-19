@@ -776,9 +776,9 @@ async function boot() {
   const [tex, bands, stand, fly, knit, treeGlbs, propGlbs, flockFly] = await Promise.all([
     loadWorldTextures(store, { facadeMax: preset.facadeMax }),
     Promise.all([
-      store.load('bg/sky-clouds-band.png', { maxSize: 2048, wrap: 'mirror' }),
-      store.load('bg/far-skyline.png', { maxSize: 2048 }),
-      store.load('bg/far-skyline-night.png', { maxSize: 2048 }),
+      store.load('bg/sky-clouds-band.webp', { maxSize: 2048, wrap: 'mirror' }),
+      store.load('bg/far-skyline.webp', { maxSize: 2048 }),
+      store.load('bg/far-skyline-night.webp', { maxSize: 2048 }),
     ]),
     registry.baked('gus-stand'),
     registry.baked('gus-fly'),
