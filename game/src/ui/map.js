@@ -115,6 +115,37 @@ export async function renderMapImage(G, { w = 384, h = 1200 } = {}) {
   return c;
 }
 
+/** Load speed (2026-12-19): the map picture from the browser's cache when this build and preset drew it before
+ *  (~9 s of boot on Low); otherwise drawn (renderMapImage) and stored. Keyed by the deploy's version (sw.js) and the
+ *  preset; older keys are deleted. Unstamped (local) copies always draw it. */
+export async function cachedMapImage(G) {
+  let ver = null;
+  try { ver = /const VERSION = '([^']+)'/.exec(await (await fetch('sw.js')).text())?.[1]; } catch { /* offline, no sw.js */ }
+  if (!ver || ver.startsWith('__') || !self.caches) return renderMapImage(G);
+  const key = `map/${ver}/${G.preset.id}.png`;
+  try {
+    const cache = await caches.open('cpp-map');
+    const hit = await cache.match(key);
+    if (hit) {
+      const bmp = await createImageBitmap(await hit.blob());
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      bmp.close?.();
+      return c;
+    }
+    const c = await renderMapImage(G);
+    c.toBlob(async (b) => {
+      try {
+        if (!b) return;
+        for (const k of await cache.keys()) if (!k.url.endsWith(key)) await cache.delete(k);
+        await cache.put(key, new Response(b, { headers: { 'content-type': 'image/png' } }));
+      } catch { /* storage full: draw it next time */ }
+    }, 'image/png');
+    return c;
+  } catch { return renderMapImage(G); }
+}
+
 /** polish (P13): where a zone's name goes on the map: on its namesake water (THE POND sat on the grass), else mid-zone. */
 const ZONE_WATER = { south: 'pond', reservoir: 'reservoir' };
 function zoneAnchor(zn) {

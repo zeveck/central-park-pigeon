@@ -606,7 +606,7 @@ import { Bubbles } from './ui/bubbles.js';
 import { Menus } from './ui/menu.js';
 import { titleScreen, pauseScreen, settingsScreen, controlsScreen, creditsScreen, confirmScreen, slotsScreen, napScreen, nestScreen, scarfScreen, grateScreen } from './ui/screens.js';
 import { boardScreen } from './ui/board.js';
-import { mapScreen, renderMapImage, FogOfWar } from './ui/map.js';
+import { mapScreen, cachedMapImage, FogOfWar } from './ui/map.js';
 import { rosterScreen } from './ui/roster.js';
 import { Wheel } from './ui/wheel.js';
 import { Guide } from './ui/guide.js';
@@ -1960,7 +1960,7 @@ async function boot() {
   G.food.mesh.count = 0;
   for (const o of warm) o.visible = false;
   await stage('Drawing the map', 0.92);
-  G.mapImage = await renderMapImage(G);   // Boot fix: async (no synchronous shader links or readPixels; ui/map.js)
+  G.mapImage = await cachedMapImage(G);   // Boot fix: async (no synchronous shader links or readPixels; ui/map.js)
   await streamer.ready();
   setLoading(1, 'Ready');
 
