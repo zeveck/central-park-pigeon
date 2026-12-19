@@ -5,10 +5,10 @@
 // what the shader deformers' rigs are written in (animating.md, step 1).
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeLoader, floatify } from './gltf.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const loader = new GLTFLoader();
+const loader = makeLoader();   // meshopt geometry (gfx/gltf.js)
 
 export const MATERIAL_RULE = { roughness: 0.85, metalness: 0 };
 
@@ -21,6 +21,7 @@ export function ruleMaterial(params = {}) {
  */
 export async function loadBakedModel(url, { onProgress } = {}) {
   const gltf = await loader.loadAsync(url, onProgress);
+  floatify(gltf.scene);
   gltf.scene.updateMatrixWorld(true);
   const geos = [];
   let map = null;

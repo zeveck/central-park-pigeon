@@ -28,7 +28,7 @@
 
 import * as THREE from 'three';
 import { patch as dogGait, DogGait } from '../anim/dog-gait.js';   // batch-3 (#11): the dogs' coded trot
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeLoader, floatify } from '../gfx/gltf.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PEOPLE, FLEES, AMBIENT } from '../data/people.js';
@@ -104,10 +104,11 @@ export class Humans {
   }
 
   async load(preset) {
-    const loader = new GLTFLoader();
+    const loader = makeLoader();   // meshopt geometry (gfx/gltf.js)
     await Promise.all(MODELS.map(async (m) => {
       if (!this.G.registry.has(m)) return;
       this.gltf[m] = await loader.loadAsync('./assets/models/' + m + '.glb');
+      floatify(this.gltf[m].scene);
       this.G.progress?.finish(0);
     }));
     // perf pass: a distance LOD per model (about a third of the triangles, same skeleton), so the presets draw their
