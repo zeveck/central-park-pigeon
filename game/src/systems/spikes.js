@@ -26,6 +26,10 @@ const EDGES = {
   P8: { y0: 2.2, y1: 3.2 }, P9: { at: [[44, 25.05, 465.6, 0.4]] }, P10: { y0: 3, y1: 4.5 },
 };
 
+/** Sites whose point is on the ground, where people stand and walk (the bride by Bow Bridge, the garden gate's path):
+ *  the strip there stays small (0.34 m, as before #64); the big ones are on the rails and posts above. */
+const GROUND = new Set(['P7', 'P10']);
+
 /** One strip's spikes (along x, splayed left and right like the real thing), merged. */
 function spikesGeometry() {
   const geos = [];
@@ -100,6 +104,8 @@ export class Spikes {
     this.cones = new THREE.InstancedMesh(spikesGeometry(), steelMaterial(), total);
     this.bases = new THREE.InstancedMesh(new THREE.BoxGeometry(STRIP, 0.06, 0.2).translate(0, 0.03, 0), red, total);
     for (const m of [this.cones, this.bases]) { m.frustumCulled = false; m.castShadow = this.G.preset?.id !== 'low'; this.group.add(m); }   // perf pass: no shadows on Low
+    // a lone strip (one dropping on, or knocked off) draws with a program of its own: a hidden one has it compiled at boot
+    const warm = this.#strip(); warm.visible = false; this.group.add(warm);
     this.refresh();
   }
 
@@ -109,7 +115,8 @@ export class Spikes {
     if (s.big) return s.points.map((p, pi) => ({ pi, m: this.#bigFrame(p) }));
     // a lamppost: two strips crossed on its cap, a crown of spikes from every side
     if (s.perches) return s.points.flatMap((p, pi) => [0.5, 0.5 + Math.PI / 2].map((yaw) => ({ pi, m: at(p.x, p.y, p.z, yaw, 0.8) })));
-    const out = s.points.map((p, pi) => ({ pi, m: at(p.x, p.y, p.z, 0) })), E = EDGES[s.id];
+    const low = GROUND.has(s.id) ? 0.3 : 1;
+    const out = s.points.map((p, pi) => ({ pi, m: at(p.x, p.y, p.z, 0, low) })), E = EDGES[s.id];
     if (!E) return out;
     if (E.at) return [...out, ...E.at.map(([x, y, z, yaw]) => ({ pi: null, m: at(x, y, z, yaw) }))];
     const C = this.G.collision, STEP = 0.5, N = Math.ceil(s.r / STEP), top = (x, z) => C.surface(x, z, 400).y, edges = [], flat = [];
