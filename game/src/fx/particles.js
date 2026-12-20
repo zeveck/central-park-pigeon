@@ -71,9 +71,10 @@ export class Particles {
     this.kind[i] = kind;
   }
 
-  leafBurst(x, y, z, n = 18) {
+  /** leaves: the season's four colours (gfx/season.js), or null for autumn's. */
+  leafBurst(x, y, z, n = 18, leaves = null) {
     const R = this.rnd;
-    const pal = [[0.91, 0.64, 0.24], [0.77, 0.29, 0.18], [0.88, 0.48, 0.22], [0.72, 0.55, 0.2]];
+    const pal = leaves || [[0.91, 0.64, 0.24], [0.77, 0.29, 0.18], [0.88, 0.48, 0.22], [0.72, 0.55, 0.2]];
     for (let k = 0; k < n; k++) {
       const c = pal[Math.floor(R() * pal.length)];
       this.#spawn(1, x, y, z, (R() - 0.5) * 3, R() * 1.5, (R() - 0.5) * 3, 1.4 + R(), 0.09 + R() * 0.05, ...c);

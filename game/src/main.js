@@ -652,6 +652,7 @@ import { PHASE_LABEL, CHARACTERS } from './data/crews.js';
 import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
 import { Santa } from './systems/santa.js';   // #57
+import { Season } from './gfx/season.js';   // #68
 import { Crossover } from './systems/crossover.js';   // #58
 import { StatueLand } from './systems/statue-land.js';   // statue landing: the ring on the statue top a tapped Land swoops to
 import { installPhoto } from './ui/photo.js';   // photo mode (#9)
@@ -845,11 +846,14 @@ async function boot() {
   const trees = placed.filter((t) => !onWalkway(terrain.deckRamps, terrain, t.x, t.z));   // batch-3: no trunk on a bridge approach's walkway (after placement: no random draw moves)
   G.treesOffWalkways = placed.length - trees.length;   // (debug: the bridge checks report it)
   addTreeCollision(trees, collision);
+  const season = G.season = new Season();   // #68: the month's season: the trees' colours, then the shaders' and the far layer's
+  season.plant(trees);
   terrain.finish(trees);
   terrain.lodDistance = { high: 130, medium: 85, low: 15 }[preset.id];   // perf pass: was 130 / 100 / 60
   const water = buildWater(terrain.shapes, createWaterMaterial(), terrain.heightAt);   // (heightAt: where the banks are, for the snow's ice rim)
   const treeSys = new TreeSystem({ trees, textures, caps: { ...preset.trees, casters: preset.casters.trees }, fullModel: preset.fullTreeModel, lodModel: preset.lodTreeModel || 'glb', glb: Object.fromEntries(treeGlbs.filter(([, b]) => b)), lowDetail: preset.blobDetail === 0 });
   G.trees = treeSys;
+  season.onColours.push(() => treeSys.recolour());
   G.props = props;
   G.propsData = propsData;
   treeSys.shadowRadius = preset.shadowBox / 2;
@@ -878,7 +882,7 @@ async function boot() {
   G.snowRoots = [terrain.mesh, staticGroup, dynamic, props, treeSys.group];   // #57: what the snow settles on (gfx/snow.js; not the water)
   G.scene = scene; G.world = world;
 
-  const far = buildFarLayer({ terrain, trees, masses: city.masses, waterBodies: water.bodies, textures, detail: preset.farDetail });
+  const far = buildFarLayer({ terrain, trees, masses: city.masses, waterBodies: water.bodies, textures, detail: preset.farDetail, season });
   far.scene.fog = new THREE.Fog(0xe6dccb, preset.fog[0], preset.fog[1]);
   const farRoot = new THREE.Group();
   farRoot.name = 'far (mirrored root)';
@@ -1215,7 +1219,7 @@ async function boot() {
     if (gus.mode === 'fly' && input.held('flap') && gus.stamina > 0) { flapT -= dt; if (flapT <= 0) { audio.play('flap', { at: p, vol: 0.45 }); flapT = 0.32; } }
     if (gus.mode === 'walk' && gus.speed > 0.3) { footT -= dt * gus.speed; if (footT <= 0) { audio.play('footstep', { at: p, vol: 0.25 }); footT = 0.22; } }
     for (const e of gus.takeEvents()) {
-      if (e.type === 'leaves') { particles.leafBurst(e.x, e.y, e.z); audio.play('leaves-crunch', { at: e, vol: 0.6 }); }
+      if (e.type === 'leaves') { particles.leafBurst(e.x, e.y, e.z, 18, G.season.leaves); audio.play('leaves-crunch', { at: e, vol: 0.6 }); }
       else if (e.type === 'splash') { particles.splash(e.x, e.y, e.z); audio.play('splash-hop', { at: e }); const w = collision.waterAt(e.x, e.z); if (w) ripples.add(e.x, w.level, e.z, 0.8, 1.6, 0.6); }
       else if (e.type === 'edge') { particles.splash(e.x, e.y, e.z, 6); audio.play('splash-hop', { at: e, vol: 0.35 }); ripples.add(e.x, e.y, e.z, 0.5, 1.3, 0.5); }   // Batch-3 (#1): the water's edge stops him
       else if (e.type === 'float') { particles.splash(e.x, e.y, e.z, 14); audio.play('splash-hop', { at: e, vol: 0.7 }); ripples.settle(e.x, e.y, e.z, e.hard); }   // Batch-3 (#1): he settles on the water

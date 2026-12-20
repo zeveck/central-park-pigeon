@@ -19,7 +19,7 @@ const RING_R = 1500, TILES = 6, SPIRE_U = 0.4456, SPIRE_V = 1 - 29 / 1024;
 
 export const farUniforms = { uNight: { value: 0 }, uRingTint: { value: new THREE.Color(1, 1, 1) } };
 
-export function buildFarLayer({ terrain, trees, masses, waterBodies, textures, detail = 'full' }) {
+export function buildFarLayer({ terrain, trees, masses, waterBodies, textures, detail = 'full', season = null }) {
   const low = detail === 'low';
   const scene = new THREE.Scene();
   scene.name = 'far';
@@ -34,9 +34,11 @@ export function buildFarLayer({ terrain, trees, masses, waterBodies, textures, d
   const world = new THREE.Group();
   world.name = 'far-world';
   scene.add(world);
-  world.add(farGround(terrain, low));
+  const ground = farGround(terrain, low, season), canopy = farCanopy(trees, low, detail);
+  season?.onColours.push(ground.userData.recolour, canopy.userData.recolour);   // #68
+  world.add(ground);
   world.add(farWater(waterBodies));
-  world.add(farCanopy(trees, low, detail));
+  world.add(canopy);
   world.add(farCity(masses, low, detail));
   return { scene, followers, ring };
 }
@@ -97,22 +99,26 @@ function skylineRing(day, night) {
 // ------------------------------------------------------------------ the park and the city, low poly
 function vcolMat() { return new THREE.MeshStandardMaterial({ ...RULE, vertexColors: true }); }
 
-function farGround(terrain, low = false) {
+function farGround(terrain, low = false, season = null) {
   // a coarse copy of the height grid (8 m) coloured from the masks, plus a city plain out to 2 km
   const g = terrain.grid, md = terrain.maskData;
   const step = low ? 8 : 4; // grid samples (8 m; perf pass: 16 m on Low)
   const nx = Math.floor((g.NX - 1) / step) + 1, nz = Math.floor((g.NZ - 1) / step) + 1;
   const pos = [], col = [], idx = [];
   const grass = new THREE.Color(0x6f9a4a), path = new THREE.Color(0xd9c8a0), asphalt = new THREE.Color(0x56575a), pavers = new THREE.Color(0x8d8a86), woods = new THREE.Color(0x8a6a3a);
-  const c = new THREE.Color();
+  const c = new THREE.Color(), green = new THREE.Color(0x5f8f3e);
+  const colourAt = (gi, gj, o) => {   // #68: the woods' floor is leaf litter in autumn, green in spring and summer
+    c.copy(terrain.woodsId[gj * g.NX + gi] ? woods.clone().lerp(grass, 0.4).lerp(green, season?.weight || 0) : grass);
+    return c.lerp(path, md.A[o] / 255).lerp(asphalt, md.A[o + 2] / 255).lerp(pavers, md.A[o + 1] / 255);
+  };
+  const cells = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const gi = Math.min(g.NX - 1, i * step), gj = Math.min(g.NZ - 1, j * step);
     const x = g.x0 + gi * g.STEP, z = g.z0 + gj * g.STEP;
     pos.push(x, g.h[gj * g.NX + gi] - 0.3, z);
     const px = Math.min(md.w - 1, Math.round((x - WORLD.xMin) * MASK_RES)), pz = Math.min(md.h - 1, Math.round((z - WORLD.zMin) * MASK_RES));
     const o = (pz * md.w + px) * 4;
-    c.copy(terrain.woodsId[gj * g.NX + gi] ? woods.clone().lerp(grass, 0.4) : grass);
-    c.lerp(path, md.A[o] / 255).lerp(asphalt, md.A[o + 2] / 255).lerp(pavers, md.A[o + 1] / 255);
+    colourAt(gi, gj, o); cells.push(gi, gj, o);
     col.push(c.r, c.g, c.b);
   }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -126,6 +132,7 @@ function farGround(terrain, low = false) {
   geo.computeVertexNormals();
   const group = new THREE.Group();
   group.name = 'far-ground';
+  group.userData.recolour = () => { const a = geo.attributes.color; for (let i = 0; i < a.count; i++) { colourAt(cells[i * 3], cells[i * 3 + 1], cells[i * 3 + 2]); a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; };
   group.add(new THREE.Mesh(geo, vcolMat()));
   // Manhattan's streets beyond the ring, and the rivers either side
   const plain = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ ...RULE, color: 0x5f5e5c }));
@@ -157,7 +164,7 @@ function farCanopy(trees, low, detail) {
   const base = low ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, 0);
   const bp = base.attributes.position, bn = base.attributes.normal;
   // perf pass: one mesh per 320 m tile (frustum- and distance-culled), not one for the whole park
-  return chunked('far-canopy', trees, { low: 1200, medium: 640 }[detail] ?? 320, bp.count, vcolMat(), (t, pos, nor, col, o) => {
+  const group = chunked('far-canopy', trees, { low: 1200, medium: 640 }[detail] ?? 320, bp.count, vcolMat(), (t, pos, nor, col, o) => {
     const cy = t.y + t.h * 0.66;
     for (let i = 0; i < bp.count; i++) {
       pos[o] = t.x + bp.getX(i) * t.crown; pos[o + 1] = cy + bp.getY(i) * t.crown * 0.85; pos[o + 2] = t.z + bp.getZ(i) * t.crown;
@@ -167,6 +174,9 @@ function farCanopy(trees, low, detail) {
     }
     return o;
   });
+  // #68: the trees' tints changed (gfx/season.js)
+  group.userData.recolour = () => { for (const m of group.children) { const a = m.geometry.attributes.color; let i = 0; for (const t of m.userData.items) for (let k = 0; k < bp.count; k++) a.setXYZ(i++, t.tint.r * 0.9, t.tint.g * 0.9, t.tint.b * 0.9); a.needsUpdate = true; } };
+  return group;
 }
 
 /**
@@ -205,6 +215,7 @@ function chunked(name, items, tile, vertsPer, mat, write) {
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat);
     m.name = `${name}@${k}`;
+    m.userData.items = list;
     m.matrixAutoUpdate = false;
     m.intersectsFrustum = farChunkVisible;
     group.add(m);

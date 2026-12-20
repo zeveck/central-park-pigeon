@@ -33,7 +33,7 @@ You run **five schemes at once**: the Sign War against the rangers, the Slice Ru
   - **Pigeon colour morphs.** The park's pigeons come in 13 real morphs (blue bar, blue and dark checker, mostly black, mostly white, ash-red, red checker, pied and splashed, silver-dun, grizzle, brown pied, mealy, and Dove's pure white, with all sorts of neck sheens), mixed through every gang and the strays. The named pigeons' cards set the colours.
   - **The character cards are the portraits.** The accepted card pictures (65 in `design/mockups/cards/`, plus the 7 mocks used as cards: Gus, the ranger, Hazel, Puddles, Vesper, Rigby, Biscuit) are each character's portrait everywhere in the game. The in-game models are dressed to match them (see "Who wears what").
   - **"Maybe the world"** is a post-credits sting (one painted still), not a third map.
-  - **Season.** Late autumn: gold and red trees, skaters at Wollman, warblers migrating through the Ramble and geese flying over in V's.
+  - **Season.** The park follows the player's month (`?month=N` to test; `game/src/gfx/season.js`, #68): pink and white blossom March to May, full green June to August, gold and red September to February (bare winter trees are #69). The Santa hat brings winter and its snow over any of them. Looks only: no rule, timer or random draw knows the season. The rest of this design pictures the park it was made for, late autumn: gold and red trees, skaters at Wollman, warblers migrating through the Ramble and geese flying over in V's.
   - **Real places and life, original characters.** Real landmarks and real kinds of park and city life (carriage horses, slice joints, doormen, birders). No real people, brands or famous individual animals. The park's famous birds are *evoked* only: an owl who "flew out of the zoo years ago" and a Fifth Avenue hawk couple that birdwatchers follow.
 
 ## The player's fantasy
@@ -830,7 +830,7 @@ Nice:
 - **Built in code:**
   - terrain (a height map with the park's hills, rocks and lake basins), with paths and drives **painted into the terrain material** (a path mask);
   - water (a stylized shader);
-  - far trees (low-poly trunks with clustered blobs in autumn colours; about 2,500 trees in all; the nearest ones draw from per-instance pools as the ★ `tree-elm`, `tree-maple` and `tree-oak` models and their 600-tri LODs, tinted per instance, and the rest as per-cell canopy blobs for autumn variety);
+  - far trees (low-poly trunks with clustered blobs in autumn colours; about 2,500 trees in all; the nearest ones draw from per-instance pools as the ★ `tree-elm`, `tree-maple` and `tree-oak` models and their 600-tri LODs, tinted per instance, and the rest as per-cell canopy blobs for autumn variety; spring and summer are other tints on the same trees, #68);
   - buildings (boxes with facade textures, plus hand-built shapes for the spiral museum, the twin towers, the gabled apartment house, the obelisk, the ESB, Wollman Rink, the Boathouse, the Blockhouse, the Delacorte; the ESB's facade uses its own generated art-deco texture for the climb), rooftop water towers, fire escapes, awnings, steam stacks, scaffolding and the sidewalk shed;
   - **Gapstow Bridge** and the transverse bridges; Bow Bridge's collision, deck and perch rail (its visual is a ★ model);
   - Wollman Rink (ice, boards, garage, yard and shed; the shed's door has a code fold animation), the strip pallets and heap, the training cones' stack (instanced `traffic-cone`);

@@ -3,7 +3,7 @@
 // Each body is a flat grid mesh at its level, a little wider than its outline
 // so the shore hides the edge. A vertex attribute carries the distance to the
 // shore: the shader shades shallow to deep, draws a lapping foam line and
-// floating autumn leaves, ripples the normal and mixes in the sky by fresnel.
+// floating leaves (petals in spring), ripples the normal and mixes in the sky by fresnel.
 // While it snows (#57's snowU.uSnow) every body freezes at its edges: a rim of
 // frosted ice, snow-dusted and cracked, grows in from the shore; open water stays
 // in the middle for the ducks. Looks only: the water is still water.
@@ -16,6 +16,7 @@ import { addShaderPatch } from '../anim/shader-patch.js';
 import { U } from '../gfx/materials.js';
 import { WATERFALLS } from './layout.js';
 import { snowU } from '../gfx/snow.js';
+import { seasonU } from '../gfx/season.js';
 
 export const waterUniforms = {
   uSkyTint: { value: new THREE.Color(0x9fd0f0) },
@@ -27,11 +28,11 @@ export function createWaterMaterial() {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0 });
   addShaderPatch(mat, {
     key: 'water',
-    uniforms: { uTime: U.uTime, uSnow: snowU.uSnow, ...waterUniforms },
+    uniforms: { uTime: U.uTime, uSnow: snowU.uSnow, ...seasonU, ...waterUniforms },
     vertexHeader: 'attribute float aShore; attribute vec2 aIce; attribute vec2 aDry; varying float vShore; varying vec2 vIce; varying vec3 vWWPos; varying vec2 vDry;',
     vertex: 'vShore = aShore; vIce = aIce; vWWPos = transformed; vDry = aDry;',
     fragmentHeader: /* glsl */ `
-      uniform float uTime, uSnow; uniform vec3 uSkyTint, uWaterDeep, uWaterShallow;
+      uniform float uTime, uSnow; uniform vec2 uSeason; uniform vec3 uSkyTint, uWaterDeep, uWaterShallow;
       varying float vShore; varying vec2 vIce; varying vec3 vWWPos; varying vec2 vDry;
       float wIce = 0.0;   // the frozen rim (set after the map, read by the normal and light chunks)
       float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -55,12 +56,15 @@ export function createWaterMaterial() {
       float lap = 0.5 + 0.5 * sin(t * 1.4 - vShore * 3.0 + wNoise(wp * 0.6) * 4.0);
       float foam = (1.0 - smoothstep(0.15, 0.9 + 0.35 * lap, vShore)) * step(0.0, vShore);
       wcol = mix(wcol, vec3(0.93, 0.95, 0.9), foam * 0.75);
-      // floating leaves (late autumn)
+      // floating leaves (late autumn); #68: petals in spring, more of them; a few green leaves in summer
       vec2 lc = floor(wp * 1.6 + vec2(t * 0.05, t * 0.02));
       float lh = wHash(lc);
       vec2 lf = fract(wp * 1.6 + vec2(t * 0.05, t * 0.02)) - 0.5;
-      float leaf = step(0.985, lh) * (1.0 - smoothstep(0.08, 0.16, length(lf * vec2(1.0, 1.7))));
-      wcol = mix(wcol, mix(vec3(0.91, 0.64, 0.24), vec3(0.77, 0.29, 0.18), fract(lh * 37.0)), leaf);
+      float leaf = step(0.985 - 0.035 * uSeason.x + 0.008 * uSeason.y, lh) * (1.0 - smoothstep(0.08, 0.16, length(lf * vec2(1.0, 1.7))));
+      vec3 leafC = mix(vec3(0.91, 0.64, 0.24), vec3(0.77, 0.29, 0.18), fract(lh * 37.0));
+      leafC = mix(leafC, mix(vec3(0.95, 0.6, 0.72), vec3(0.98, 0.88, 0.91), fract(lh * 37.0)), uSeason.x);
+      leafC = mix(leafC, mix(vec3(0.2, 0.42, 0.1), vec3(0.36, 0.55, 0.17), fract(lh * 37.0)), uSeason.y);
+      wcol = mix(wcol, leafC, leaf);
       // the frozen rim while it snows: grows in from the shore over the snow's fade-in, its edge wobbling
       if (uSnow > 0.001) {
         float iceK = smoothstep(0.1, 0.9, uSnow);

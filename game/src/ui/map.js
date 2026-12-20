@@ -117,12 +117,12 @@ export async function renderMapImage(G, { w = 384, h = 1200 } = {}) {
 
 /** Load speed (2026-12-19): the map picture from the browser's cache when this build and preset drew it before
  *  (~9 s of boot on Low); otherwise drawn (renderMapImage) and stored. Keyed by the deploy's version (sw.js) and the
- *  preset; older keys are deleted. Unstamped (local) copies always draw it. */
+ *  preset (and spring or summer, #68); older keys are deleted. Unstamped (local) copies always draw it. */
 export async function cachedMapImage(G) {
   let ver = null;
   try { ver = /const VERSION = ['"]([^'"]+)['"]/.exec(await (await fetch('sw.js')).text())?.[1]; } catch { /* offline, no sw.js */ }
   if (!ver || ver.startsWith('__') || !self.caches) return renderMapImage(G);
-  const key = `map/${ver}/${G.preset.id}.png`;
+  const key = `map/${ver}/${G.preset.id}${{ spring: '-spring', summer: '-summer' }[G.season?.id] || ''}.png`;   // #68: drawn in the season's colours
   try {
     const cache = await caches.open('cpp-map');
     const hit = await cache.match(key);

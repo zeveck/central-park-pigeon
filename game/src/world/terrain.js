@@ -16,6 +16,7 @@ import { shapes } from './shapes.js';
 import { fbm } from '../core/rng.js';
 import { pointInPoly, distToPolyline, offsetClosed, polyBounds, cutDist, shoreDist, waterReach, smoothstep, lerp, clamp } from '../core/geo.js';
 import { snowU } from '../gfx/snow.js';
+import { seasonU } from '../gfx/season.js';   // #68
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { sideStreets } from './city.js';
 import { RULE, TEX } from '../gfx/materials.js';
@@ -473,6 +474,7 @@ export function createTerrainMaterial(tex, maskTexA, maskTexB) {
     tMaskA: { value: maskTexA }, tMaskB: { value: maskTexB },
     uWorld: { value: new THREE.Vector4(WORLD.xMin, WORLD.zMin, 1 / W, 1 / H_WORLD) },
     uTiles: { value: new THREE.Vector4(TEX.grass.tile, TEX.path.tile, TEX.pavers.tile, TEX.leaves.tile) },
+    ...seasonU,   // #68: spring and summer (gfx/season.js)
     ...snowU,   // #57: the snow (gfx/snow.js); the terrain does its own, so the paths stay trodden and readable
   };
   mat.userData.noSnow = true;
@@ -485,7 +487,8 @@ export function createTerrainMaterial(tex, maskTexA, maskTexB) {
     fragmentHeader: /* glsl */ `
       uniform sampler2D tGrass, tPath, tPavers, tSchist, tLeaves, tMaskA, tMaskB;
       uniform vec4 uWorld, uTiles;
-      uniform float uSnow; uniform sampler2D tSnow;
+      uniform float uSnow; uniform sampler2D tSnow; uniform vec2 uSeason;
+      float petalHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       varying vec3 vTWPos; varying vec3 vTWNorm;`,
     fragmentAfterMap: /* glsl */ `
       vec2 wp = vTWPos.xz;
@@ -497,10 +500,29 @@ export function createTerrainMaterial(tex, maskTexA, maskTexB) {
       float macroA = texture2D(tGrass, wp / 47.0 + 0.31).g;
       float macroB = texture2D(tLeaves, wp / 83.0).r;
       grass *= mix(0.86, 1.1, macroA);
-      grass = mix(grass, grass * vec3(1.12, 1.04, 0.8), smoothstep(0.55, 0.85, macroB) * 0.25);
+      grass = mix(grass, grass * vec3(1.12, 1.04, 0.8), smoothstep(0.55, 0.85, macroB) * 0.25 * (1.0 - uSeason.x - uSeason.y));
       vec3 path = texture2D(tPath, wp / uTiles.y).rgb;
       vec3 pav = texture2D(tPavers, wp / uTiles.z).rgb;
       vec3 leaves = texture2D(tLeaves, wp / uTiles.w).rgb;
+      // #68: spring and summer: the leaf litter under the trees as a grass version of itself (its leaf shapes in greens,
+      // over the lawn's own grass), with fallen petals in spring; the lawns a little fresher
+      float green = uSeason.x + uSeason.y;
+      if (green > 0.001) {
+        float ll = dot(leaves, vec3(0.3, 0.59, 0.11));
+        vec3 lush = mix(grass * vec3(0.8, 0.94, 0.8), mix(vec3(0.035, 0.095, 0.015), vec3(0.2, 0.36, 0.07), smoothstep(0.03, 0.5, ll)), 0.5);
+        grass *= mix(vec3(1.0), vec3(1.02, 1.1, 0.92), green);
+        if (uSeason.x > 0.001) {
+          vec2 pc = wp * 7.0, pf = fract(pc) - 0.5;
+          float ph = petalHash(floor(pc));
+          vec2 po = (vec2(fract(ph * 17.0), fract(ph * 31.0)) - 0.5) * 0.66;
+          float drift = 0.5 + 0.5 * sin(wp.x * 0.83 + 2.0 * sin(wp.y * 0.61)) * sin(wp.y * 1.07 + 1.7 * sin(wp.x * 0.47));   // they gather in drifts
+          float near = 1.0 - smoothstep(9.0, 26.0, length(vViewPosition));   // single petals near by, a pink wash far off (no shimmer)
+          float spot = step(0.86 - 0.5 * drift, ph) * (1.0 - smoothstep(0.1, 0.17, length((pf - po) * (ph > 0.8 ? vec2(1.0, 1.7) : vec2(1.6, 1.0)))));
+          vec3 petal = mix(vec3(0.87, 0.42, 0.56), vec3(0.95, 0.82, 0.86), fract(ph * 53.0));
+          lush = mix(lush, petal, uSeason.x * mix(0.05 + 0.2 * drift, spot * 0.92, near));
+        }
+        leaves = mix(leaves, lush, green);
+      }
       vec3 rockX = texture2D(tSchist, vTWPos.zy / 5.0).rgb;
       vec3 rockZ = texture2D(tSchist, vTWPos.xy / 5.0).rgb;
       vec3 rockY = texture2D(tSchist, wp / 5.0).rgb;

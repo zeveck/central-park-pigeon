@@ -120,6 +120,10 @@ zoom around Gus, strike a pose, pick a look (Film, Black & White, a postcard
 frame), call your crew into the shot, and snap. Photos go to an album in your
 browser, where you can download or share them.
 
+**Seasons.** The park follows your calendar: pink and white blossom in spring,
+full green in summer, gold and red in autumn and winter. Add `?month=4` to the
+address to peek at April.
+
 **The Santa hat (a December special).** In December, five of the park's
 statues wear Santa hats: the Sled Dog, the girl on the mushroom, the Bethesda
 angel and two statues on the Mall. Fly toward one and a gold ring glows on
