@@ -20,7 +20,9 @@
 // with the title's Continue, the way a player picks the game up again.
 //
 //   node game/tools/whole-game.mjs [--port 8191] [--out design/solutions/whole-game.json] [--shots dir]
-//                                   [--resume save.json --from <scheme>] [--raw]
+//                                   [--resume save.json --from <scheme>] [--until <scheme>] [--raw]
+//   node game/tools/whole-game.mjs --replay design/solutions/whole-game.json   (feed a recorded run back raw, autopilot off:
+//                                   every segment in order from New Game; each scheme it finished must finish again)
 //
 // The server must be running: python3 -m http.server 8191 --bind 127.0.0.1 --directory game
 
@@ -37,6 +39,8 @@ const port = opt('port', '8191');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const OUT = path.resolve(ROOT, opt('out', 'design/solutions/whole-game.json'));
 const RAW = args.includes('--raw');   // also try each recorded solution raw after a bridge (they drift: see the header)
+const REPLAY = opt('replay') ? JSON.parse(fs.readFileSync(path.resolve(ROOT, opt('replay')), 'utf8')) : null;
+const UNTIL = opt('until');   // the last scheme to play (a leg of the game)
 const SHOTS = opt('shots') ? path.resolve(ROOT, opt('shots')) : null;
 
 // A valid completion order (every scheme's opensWhen holds when it starts; check-schemes.mjs).
@@ -63,12 +67,15 @@ async function main() {
     await page.waitForFunction(() => window.__game && window.__game.state().screen === 'title', null, { timeout: 900000, polling: 2000 });
     await page.evaluate(() => window.__game.ready());
     log('title up; save present:', await page.evaluate(() => window.__game && !!document.querySelector('#title button[data-act=continue]')));
+    // the clock stands still and the random streams start fresh from here, as goToScheme has them: the few live frames
+    // between the click and the first step made the Prologue's recording start late, and it drifted
+    await page.evaluate(() => { window.__sfG.frozen = true; window.__sfG.reseed(); });
     // New Game (or, resuming a save this run made, Continue) with a real click
     await page.click(resume ? '#title button[data-act=continue]' : '#title button[data-act=new]', { timeout: 60000 });
     if (resume) { run.continuedFrom = opt('resume'); log('Continue from', opt('resume')); }
     await page.waitForFunction(() => window.__game.state({ measure: false }).screen !== 'title', null, { timeout: 60000 });
     await page.evaluate(async () => {
-      window.__game.step(0);
+      window.__sfG.update(0); window.__game.step(0);   // (goToScheme's own first update)
       const [a, b, c, d] = await Promise.all(['goals.js', 'goals-ssf.js', 'goals-sf.js', 'goals-finale.js'].map((f) => import('/src/debug/' + f)));
       const { PILOT_EXT } = await import('/src/debug/pilot-ext.js');
       // { wgStray: id }: fly to a stray, come down beside it and Peck it (Talk to the stray); done when it has joined
@@ -125,6 +132,24 @@ async function main() {
       note: 'The whole game in one run from New Game (game/tools/whole-game.mjs): segments in order, each [frames, held actions, stick x, stick y] per fixed 1/60 s update. "bridge" and "pilot" segments were pressed by the autopilot; "replay" segments are the recorded solutions fed back raw. A replay that failed was rolled back to the autosave before it (rolledBack) and its scheme played by its goal script instead.',
       ...run, wallSecs: Math.round((Date.now() - t0) / 1000),
     }));
+
+    if (REPLAY) {
+      for (const sg of REPLAY.segments) {
+        if (sg.rolledBack) { log('skipped', sg.id, '(rolled back when it was recorded)'); continue; }
+        if (sg.kind === 'replay') { const sol = JSON.parse(fs.readFileSync(path.join(ROOT, sg.file), 'utf8')); await replay(sol.inputs, sol.version || 0); }
+        else {
+          await page.evaluate(([f, v]) => window.__game.replay(f.map(([n, h, x, y]) => ({ n, h, x, y })), { version: v }), [sg.inputs, REPLAY.version || 0]);
+          await stepUntil('(G) => !G.replayStatus().active');
+        }
+        const s = await st(), want = REPLAY.schemes.find((q) => q.id === sg.id), last = REPLAY.segments.filter((q) => q.id === sg.id).at(-1) === sg;
+        const ok = !last || want?.done === false || s.flags.includes(sg.id);
+        log(ok ? 'ok  ' : 'FAIL', sg.id, sg.kind, 't', s.t, 'at', s.x, s.z, s.phase, 'done', s.flags.includes(sg.id));
+        if (!ok) process.exitCode = 1;
+      }
+      const s = await st();
+      log('REPLAYED', JSON.stringify({ t: s.t, x: s.x, z: s.z, crumbs: s.crumbs, flock: s.flock, crews: s.crews }), 'recorded', JSON.stringify(REPLAY.end), 'errors', errors.length);
+      return;
+    }
 
     const CKPT = path.join(ROOT, 'scratchpad/playtest/wg');
     fs.mkdirSync(CKPT, { recursive: true });
@@ -269,6 +294,7 @@ async function main() {
       save();
       await checkpoint((entry.done ? 'after-' : 'failed-') + String(ORDER.indexOf(id)).padStart(2, '0') + '-' + id);
       if (!entry.done) { log('STOPPING: scheme not finished'); break; }
+      if (id === UNTIL) break;
     }
     // after the finale: the credits and the sting, back to free roam
     await stepUntil('(G) => G.state({ measure: false }).screen === "play" && !G.state({ measure: false }).finale?.running', 600);

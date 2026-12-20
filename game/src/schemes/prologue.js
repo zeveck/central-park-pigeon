@@ -7,8 +7,8 @@
 //         fountain and the Prologue card appears
 // Step 2: flip S2 and S3 while S1 is live → the Duchess flies in to judge the feeding frenzy; the
 // Swells join (+6 flock, Coo; Dove introduces herself).
-// Step 3 (auto): a ranger reverts S1 on camera; Prickett's van pulls up and spikes P1–P4; the
-// Board opens with its first three lanes.
+// Step 3 (auto): a ranger reverts S1 on camera; Prickett's van pulls up; on the Plaza he puts spike strips on the
+// lampposts (P1–P4 go up) and the Duchess boings off hers: this means war (#64). The Board opens with its first three lanes.
 
 import { PROLOGUE } from '../world/layout.js';
 import { PROLOGUE_LINES } from '../data/dialogue.js';
@@ -208,7 +208,10 @@ export function installPrologue(G) {
     const s = S1();
     let reverted = false;
     const off = G.bus.on('revert', (t, e) => { if (e.sign === 'S1') reverted = true; });
-    const van = G.van;
+    const van = G.van, d = G.chars.find('duchess');
+    const post = G.spikes.sites.find((q) => q.id === 'P1').points[0];   // #64: the lamppost nearest the van
+    const land = { x: post.x + 3.4, z: post.z - 3.5 }, cam2 = { x: post.x + 5.1, z: post.z - 4.9 };   // where the Duchess comes down, the camera on her and the post behind
+    let sparkK = -1;
     G.cutscene.run('prologue-end', [
       { wait: 1.5 },
       { do: () => { G.tutor(null); G.rangers.revertNow('S1'); } },
@@ -221,13 +224,48 @@ export function installPrologue(G) {
       { do: () => van.prickettOut() },
       { wait: 1.5 },
       { say: [PROLOGUE_LINES.prickett[0], PROLOGUE_LINES.prickett[1]] },
-      { do: () => { G.spikes.install(['P1', 'P2', 'P3', 'P4']); G.audio.play('spray-hiss', { at: van.pos }); G.particles.burst('dust', 97, 4.5, -34, 20, { spread: 6, color: [0.85, 0.85, 0.9] }); } },
-      { cam: { ...G.shot({ x: 97, y: 0.15, z: -34 }, { dist: 13, height: 5, yaw: -0.4, lookY: 3 }), secs: 1.2 } },
-      { wait: 1.6 },
+      // #64: the spikes go up on screen. Cut to the Plaza, the nearest of the four sites and the Swells' home: Prickett up
+      // his ladder at the first lamppost (clank, drill), then the other three (clank, clank, clank)
+      { do: () => {
+        G.spikes.install(['P1', 'P2', 'P3', 'P4']); G.spikes.stage('P1');
+        G.street.prickettUp(post);
+        G.cutscene.onCancel(() => { G.spikes.unstage('P1'); G.street.prickettUp(null); });
+      } },
+      { cam: { pos: [post.x + 4.3, post.y + 0.75, post.z - 3.1], look: [post.x, post.y - 0.35, post.z + 0.35], fov: 52, secs: 0.01 } },
+      { wait: 0.7 },
+      { do: () => G.spikes.place('P1', 0) },
+      { wait: 0.55 },
+      { do: () => { G.audio.play('spike-drill', { vol: 0.6 }); G.sfTween(1.2, (k) => { if (Math.floor(k * 9) !== sparkK) { sparkK = Math.floor(k * 9); G.particles.burst('sparkle', post.x, post.y + 0.08, post.z + 0.1, 3, { spread: 0.22, color: [1, 0.72, 0.3] }); } }); } },
+      { wait: 1.35 },
+      { cam: { pos: [post.x + 8.5, post.y + 4.2, post.z - 29], look: [post.x + 4, post.y - 1.3, post.z - 8], fov: 55, secs: 0.01 } },   // from the south: all four posts, the park behind
+      { wait: 0.5 },
+      { do: () => G.spikes.place('P1', 1) }, { wait: 0.35 },
+      { do: () => G.spikes.place('P1', 3, { vol: 0.8 }) }, { wait: 0.35 },
+      { do: () => G.spikes.place('P1', 2, { vol: 0.8 }) }, { wait: 0.9 },
+      // ...and the Duchess comes home to her lamppost: the spikes' one rule, shown on her. Boing.
+      { do: () => {
+        G.spikes.unstage('P1'); G.street.prickettUp(null);
+        d.here = { x: post.x, z: post.z, scripted: true }; d.script = true;
+        Object.assign(d, { x: post.x - 7.5, y: post.y + 4, z: post.z - 5, act: null });
+        G.chars.moveTo(d, { x: post.x, y: post.y + 0.3, z: post.z }, { kind: 'fly', secs: 1.7 });
+        G.audio.play('flap', { vol: 0.8 });
+      } },
+      { cam: { pos: [post.x + 3.6, post.y + 0.5, post.z - 3.2], look: [post.x - 0.3, post.y + 0.45, post.z], fov: 55, secs: 0.01 } },
+      { wait: 1.7 },
+      { do: () => {
+        G.audio.synth('boing');
+        G.particles.burst('feathers', post.x, post.y + 0.4, post.z, 18);
+        G.bubbles.add('EEK!', { at: () => ({ x: d.x, y: d.y + 0.5, z: d.z }), ttl: 1.1, range: 200 });
+        const a0 = d.yaw, y0 = post.y + 0.3, y1 = G.surfaceY(land.x, land.z, 1);
+        G.sfTween(1.25, (k) => { d.x = post.x + (land.x - post.x) * k; d.z = post.z + (land.z - post.z) * k; d.y = y0 + (y1 - y0) * k * k + 1.5 * 4 * k * (1 - k) * (1 - k * 0.5); d.yaw = a0 + k * Math.PI * 4; }, () => { d.yaw = Math.atan2(cam2.x - land.x, cam2.z - land.z); G.audio.play('landing'); G.chars.animate(d, 'hiss', 0.9); });
+      } },
+      { wait: 0.35 },
+      { cam: { pos: [cam2.x, G.surfaceY(cam2.x, cam2.z, 1) + 0.45, cam2.z], look: [post.x + 0.4, 1.75, post.z], fov: 60, secs: 0.8 } },
+      { wait: 1.2 },
       { say: [PROLOGUE_LINES.prickett[2]] },
       { follow: true },
       // fun pass (P2): the Board tracks Sue first, so the swarm (just taught) is learnt cleanly on her slice before the ducks twist it
-      { do: () => { const d = G.chars.find('duchess'); G.chars.goHome(d); done(); if (G.schemes.isOpen('den-rats')) G.state.tracked = 'den-rats'; G.later(0.4, () => G.openMenu('board', { intro: 'pending' })); G.later(4, () => { G.tutor('coo', 'to gather your flock, hold it to swarm'); G.cooTutor = true; G.cooTutorT = 0; }); } },
+      { do: () => { G.chars.goHome(d); done(); if (G.schemes.isOpen('den-rats')) G.state.tracked = 'den-rats'; G.later(0.4, () => G.openMenu('board', { intro: 'pending' })); G.later(4, () => { G.tutor('coo', 'to gather your flock, hold it to swarm'); G.cooTutor = true; G.cooTutorT = 0; }); } },
     ]);
   });
 }

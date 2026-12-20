@@ -146,7 +146,7 @@ export const LOOKS = {
   nightcap: { species: 'heron', model: 'night-heron', acc: ['head-plume'] },
   // humans
   walter: { species: 'human', model: 'human-walter', acc: ['cap-braid'] },
-  prickett: { species: 'human', model: 'human-prickett', acc: ['spray-tank', 'wand', 'clipboard'] },
+  prickett: { species: 'human', model: 'human-prickett', acc: ['toolbox', 'strip-bundle', 'clipboard'] },
   vinnie: { species: 'human', model: 'human-vendor', acc: [] },
   dolores: { species: 'human', model: 'human-park', tint: [0.75, 0.6, 0.7], acc: ['shawl', 'felt-hat'] },
   ranger: { species: 'human', model: 'human-ranger', acc: [] },

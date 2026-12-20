@@ -411,3 +411,15 @@ Code-built, no generation: the peas tub, the wire shopping cart, the gold cuffli
 | **Total** | | | | | **≈ $1.55** |
 
 **Running total: ≈ $123.79** (previous $122.24 + $1.55).
+
+## Fix #64 (Prickett's spikes), 2026-12-20
+
+| Asset | File | Made with | Notes | Tries | Cost |
+|---|---|---|---|---|---|
+| Spike strip going on | audio/sfx/spike-clank.mp3 (1.2 s) | audiogen sfx | "a single heavy metal strip dropped onto an iron post, one solid bright metallic clank…"; raised 5.5 dB to sit with its neighbours | 1 | $0.12 |
+| Prickett's drill | audio/sfx/spike-drill.mp3 (1.6 s) | audiogen sfx | "a cordless power drill driving one screw into metal…"; played at 0.35-0.6 | 1 | $0.12 |
+| Prickett's portrait, without the sprayer | game/assets/portraits/prickett.webp | code (Pillow): his card's crop tightened to [274, 0, 648, 374], the corner of the tank painted out with the background | the backpack strap left in is his bundle of strips' | - | $0 |
+| Toolbox, bundle of strips, drill, stepladder, the strips | code (entities/humans.js, entities/street.js, systems/spikes.js) | code | the spray tank, its wand and spray-hiss.mp3 are gone | - | $0 |
+| **Total** | | | | | **$0.24** |
+
+**Running total: ≈ $124.03** (previous $123.79 + $0.24).

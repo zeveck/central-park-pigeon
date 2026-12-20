@@ -34,7 +34,7 @@ export class SpikeRounds {
     if (!fresh.length) return [];
     G.spikes.install(fresh);
     for (const id of fresh) st.flags['spikes.' + id] = true;
-    G.audio.play('spray-hiss', { vol: 0.6 });
+    G.audio.play('spike-clank', { vol: 0.6 }); G.later(0.4, () => G.audio.play('spike-drill', { vol: 0.35 }));   // #64: was a spray's hiss
     const note = `Prickett spiked ${fresh.map((id) => NAME[id]).join(' and ')} ${when}.`;
     G.toast(note, { kind: 'bad', seconds: 5 });
     G.bus.emit('spikesInstalled', { ids: fresh });
