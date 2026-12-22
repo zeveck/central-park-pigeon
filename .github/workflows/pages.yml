@@ -15,11 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # Two jobs (gamegen 2026.12.15): the artifact is uploaded in one job and deployed in the next. With both in one job,
+  # deploy-pages sometimes didn't see the upload yet ("No artifacts named github-pages") and the run needed a rerun.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       # Only the game folder is published. Stamp the service worker with this
@@ -31,9 +30,17 @@ jobs:
         run: |
           node game/tools/stamp-sw.mjs game "${GITHUB_SHA::12}"
           ! grep -q -e __FILES__ -e "'__BUILD__'" game/sw.js
+          node --check game/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: game
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

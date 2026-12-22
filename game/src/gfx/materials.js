@@ -30,7 +30,7 @@ export const TEX = {
   leaves: { url: 'textures/tex-leaves.jpg', tile: 1.5 },
   ice: { url: 'textures/tex-ice.jpg', tile: 4 },
   stone: { url: 'textures/tex-stone-arch.jpg', tile: 2.4 },
-  rail: { url: 'textures/tex-iron-rail.png', tile: 1.5 },
+  rail: { url: 'textures/tex-iron-rail.webp', tile: 1.5 },
   brick: { url: 'textures/tex-facade-brick.jpg', tile: FACADE_TILE, mask: 'textures/win-mask-brick.png' },
   limestone: { url: 'textures/tex-facade-limestone.jpg', tile: FACADE_TILE, mask: 'textures/win-mask-limestone.png' },
   glass: { url: 'textures/tex-facade-glass.jpg', tile: FACADE_TILE, mask: 'textures/win-mask-glass.png' },

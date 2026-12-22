@@ -8,7 +8,7 @@
 //             st.hatFrom: that statue is bare from then on). One hat is all he needs; once he has it the others
 //             aren't offered. Never in a replay or a goal-script run (a recorded Peck on a statue top stays a Peck).
 //   wear      the Nest's wardrobe (ui/screens.js) has a hat row: Santa hat / No hat. The hat stays his after December.
-//   snow      while he wears it, it snows and the park goes white (gfx/snow.js, the terrain's own snow, the
+//   snow      while he wears it, it snows and the park goes white, in any month (over the month's season, gfx/season.js) (gfx/snow.js, the terrain's own snow, the
 //             winter sky in systems/timeofday.js, a snowy hush for the park's ambience bed). Looks only.
 //
 // The hat is code-built (a soft bent cone, a fur brim, a pompom) with felt and fur textures. Gus's rides his head
@@ -20,6 +20,7 @@ import { SnowCover, Snowfall, setSnowTexture, snowU } from '../gfx/snow.js';
 import { compileQuiet } from '../gfx/warm.js';
 import { Footprints } from '../gfx/footprints.js';   // footprints in the snow
 import { LANDMARKS } from '../world/layout.js';
+import { monthNow } from '../gfx/season.js';
 
 /** Statues that wear one in December. perch: the collision perch on its top (where Gus takes it). The hat's spot
  *  is the perch plus `off` (m, data space), `s` its size (the brim's radius), `yaw` where the drooping tip points. */
@@ -35,12 +36,6 @@ export const HAT_STATUES = [
 const hatSpot = (h, p) => h.at || [p.x + h.off[0], p.y + h.off[1], p.z + h.off[2]];
 
 const FADE = 4;   // s: the snow comes in (and thaws) over this long
-
-/** The month (1-12): the player's clock, or ?month=N. */
-export function monthNow() {
-  const q = Number(new URLSearchParams(location.search).get('month'));
-  return q >= 1 && q <= 12 ? q : new Date().getMonth() + 1;
-}
 
 // ------------------------------------------------------------------ the hat (unit size: brim radius 1, ~1.75 tall)
 let HAT = null;
@@ -312,6 +307,7 @@ export class Santa {
   #apply() {
     const G = this.G, k = this.amount * this.amount * (3 - 2 * this.amount);
     snowU.uSnow.value = k;
+    G.season?.winter(k);   // #68: the hat's winter over the month's season
     const w = Math.round(k * 50) / 50;   // the sky and light, in small steps
     if (w !== this.lastWinter && G.tod) { this.lastWinter = w; G.tod.winter = w; G.setPhase(G.tod.phase); }
   }

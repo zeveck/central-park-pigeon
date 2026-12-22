@@ -13,6 +13,7 @@
 //   { sfFlyThrough: {x,y,z}, from }    fly low through a point (the Blockhouse arch) from a side
 //   { sfFollow: role, d }              walk up to the nearest out human with that role
 import { PILOT_EXT, wrap } from './pilot-ext.js';
+import './pilot-ssf.js';   // #67: part-legs uses its landNear (a recording that loaded only this file failed: "unknown goal")
 import { CHARACTERS } from '../data/crews.js';
 import { ask } from './pilot-3a.js';
 import { NESTS, RINK, PLACES, SPIKE_SITES, SIGNS, FLYPAST, PEDICAB_RACE, PROLOGUE, CLUES } from '../world/layout.js';

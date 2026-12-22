@@ -563,7 +563,7 @@
 //   - debug only: src/debug/goals-photo.js (sf-run.mjs record finds it); tools/check-schemes.mjs leaves "leaf" schemes
 //     (they open or close nothing) out of the completion-order walk; data/fixtures/say-cheese.json (= sf-base).
 import * as THREE from 'three';
-import { choosePreset, PRESETS, AutoProbe, savePreset } from './presets.js';
+import { choosePreset, PRESETS, AutoProbe, savePreset, capAuto, autoNextUp } from './presets.js';
 import { Progress, TextureStore } from './gfx/textures.js';
 import { loadWorldTextures, createMaterials, U, LOW_FLATTEN } from './gfx/materials.js';
 import { ModelRegistry } from './gfx/models.js';
@@ -593,6 +593,7 @@ import { FLOCK_FLY } from './entities/gus-rig.js';
 import { Flock, VISIBLE_MAX } from './entities/flock.js';
 import { Wingbeat } from './anim/wingbeat.js';
 import { Particles } from './fx/particles.js';
+import { Ripples } from './fx/ripples.js';
 import { TouchControls } from './ui/touch.js';
 import { installDebug } from './debug.js';
 // milestone 2
@@ -605,7 +606,7 @@ import { Bubbles } from './ui/bubbles.js';
 import { Menus } from './ui/menu.js';
 import { titleScreen, pauseScreen, settingsScreen, controlsScreen, creditsScreen, confirmScreen, slotsScreen, napScreen, nestScreen, scarfScreen, grateScreen, whoScreen } from './ui/screens.js';
 import { boardScreen } from './ui/board.js';
-import { mapScreen, renderMapImage, FogOfWar } from './ui/map.js';
+import { mapScreen, cachedMapImage, FogOfWar } from './ui/map.js';
 import { rosterScreen } from './ui/roster.js';
 import { Wheel } from './ui/wheel.js';
 import { Guide } from './ui/guide.js';
@@ -654,6 +655,7 @@ import { fill, setBirdSource } from './data/bird.js';
 import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
 import { Santa } from './systems/santa.js';   // #57
+import { Season } from './gfx/season.js';   // #68
 import { Crossover } from './systems/crossover.js';   // #58
 import { StatueLand } from './systems/statue-land.js';   // statue landing: the ring on the statue top a tapped Land swoops to
 import { installPhoto } from './ui/photo.js';   // photo mode (#9)
@@ -706,7 +708,7 @@ const setLoading = (f, label) => {
   // report their own, lower fractions, which used to make the bar jump back and forth.
   loadingShown = Math.max(loadingShown, Math.max(0.03, Math.min(1, f)));
   if (barEl) barEl.style.width = (loadingShown * 100).toFixed(1) + '%';   // polish: a plain bar (index.html)
-  if (labelEl && label) labelEl.textContent = label;
+  if (labelEl && label && !bootFailedOnce) labelEl.textContent = label;   // a failed boot keeps its message
 };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
@@ -735,6 +737,10 @@ async function boot() {
   renderer.setSize(G.view.w, G.view.h, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // The graphics driver reset while loading (seen on Windows in a fresh browser on the auto preset: a shadow program
+  // failed to link, then CONTEXT_LOST, and the page hung). Before the title is up, step down one preset and load
+  // again; on Low (or after two tries) say so instead of hanging.
+  renderer.domElement.addEventListener('webglcontextlost', () => { if (!G.ready) bootFailed(null, true); });
   installShadowOnly(renderer);   // perf pass: shadow-only casters (gfx/shadow-only.js)
   renderer.autoClear = false;
   renderer.info.autoReset = false;
@@ -774,9 +780,9 @@ async function boot() {
   const [tex, bands, stand, fly, knit, treeGlbs, propGlbs, flockFly, doveStand, doveFly] = await Promise.all([
     loadWorldTextures(store, { facadeMax: preset.facadeMax }),
     Promise.all([
-      store.load('bg/sky-clouds-band.png', { maxSize: 2048, wrap: 'mirror' }),
-      store.load('bg/far-skyline.png', { maxSize: 2048 }),
-      store.load('bg/far-skyline-night.png', { maxSize: 2048 }),
+      store.load('bg/sky-clouds-band.webp', { maxSize: 2048, wrap: 'mirror' }),
+      store.load('bg/far-skyline.webp', { maxSize: 2048 }),
+      store.load('bg/far-skyline-night.webp', { maxSize: 2048 }),
     ]),
     registry.baked('gus-stand'),
     registry.baked('gus-fly'),
@@ -794,7 +800,10 @@ async function boot() {
   // ---------------------------------------------------------------- world
   // Boot fix: a frame BEFORE the new label too. Work a stage defers to the next frame (a 2D canvas is rasterised when the
   // page paints, textures upload at a render) then lands under that stage's own label, never under the next one.
-  const stage = async (label, f) => { await nextFrame(); setLoading(0.6 + f * 0.4, label); await nextFrame(); };
+  // boot timing: how long each stage took, logged once the title is up (console: "Boot …")
+  const bootT = [['downloads', performance.now()]];
+  G.bootTimes = bootT;
+  const stage = async (label, f) => { bootT.push([label, performance.now()]); await nextFrame(); setLoading(0.6 + f * 0.4, label); await nextFrame(); };
   await stage('Laying out the park', 0);
   const terrain = await buildTerrain({ textures });   // boot fix: async (world/terrain.js paintMasks yields)
   const collision = new Collision({ heightAt: terrain.heightAt });
@@ -842,11 +851,14 @@ async function boot() {
   const trees = placed.filter((t) => !onWalkway(terrain.deckRamps, terrain, t.x, t.z));   // batch-3: no trunk on a bridge approach's walkway (after placement: no random draw moves)
   G.treesOffWalkways = placed.length - trees.length;   // (debug: the bridge checks report it)
   addTreeCollision(trees, collision);
+  const season = G.season = new Season();   // #68: the month's season: the trees' colours, then the shaders' and the far layer's
+  season.plant(trees);
   terrain.finish(trees);
   terrain.lodDistance = { high: 130, medium: 85, low: 15 }[preset.id];   // perf pass: was 130 / 100 / 60
   const water = buildWater(terrain.shapes, createWaterMaterial(), terrain.heightAt);   // (heightAt: where the banks are, for the snow's ice rim)
   const treeSys = new TreeSystem({ trees, textures, caps: { ...preset.trees, casters: preset.casters.trees }, fullModel: preset.fullTreeModel, lodModel: preset.lodTreeModel || 'glb', glb: Object.fromEntries(treeGlbs.filter(([, b]) => b)), lowDetail: preset.blobDetail === 0 });
   G.trees = treeSys;
+  season.onColours.push(() => treeSys.recolour());
   G.props = props;
   G.propsData = propsData;
   treeSys.shadowRadius = preset.shadowBox / 2;
@@ -875,7 +887,7 @@ async function boot() {
   G.snowRoots = [terrain.mesh, staticGroup, dynamic, props, treeSys.group];   // #57: what the snow settles on (gfx/snow.js; not the water)
   G.scene = scene; G.world = world;
 
-  const far = buildFarLayer({ terrain, trees, masses: city.masses, waterBodies: water.bodies, textures, detail: preset.farDetail });
+  const far = buildFarLayer({ terrain, trees, masses: city.masses, waterBodies: water.bodies, textures, detail: preset.farDetail, season });
   far.scene.fog = new THREE.Fog(0xe6dccb, preset.fog[0], preset.fog[1]);
   const farRoot = new THREE.Group();
   farRoot.name = 'far (mirrored root)';
@@ -919,6 +931,9 @@ async function boot() {
   for (const s of city.stacks) particles.addEmitter({ x: s.x, y: s.y + 0.1, z: s.z, rate: 7, spread: 0.4 });
   for (const g of grates) particles.addEmitter({ x: g.x, y: g.y + 0.05, z: g.z, rate: 2.5, spread: 1.2 });
   world.add(particles.points);
+  const ripples = new Ripples();   // after #66: rings on the water (Gus, and the ducks and geese near the camera); looks only
+  world.add(ripples.mesh);
+  G.ripples = ripples;
 
   const worldApi = {
     collision,
@@ -1149,6 +1164,16 @@ async function boot() {
     props.userData.update(dataCam);
     streamer.update(gus.position, dataCam.position);
     particles.update(dt, gus.position);
+    // after #66: afloat, a ring each paddle stroke a little behind him (a soft wake when he moves), now and then when still
+    if (gus.floating && gus.mode === 'walk') {
+      G.gusRipT = (G.gusRipT ?? 0) - dt;
+      if (G.gusRipT <= 0) {
+        const moving = gus.speed > 0.2, b = moving ? 0.14 : 0;
+        ripples.add(gus.position.x - Math.sin(gus.yaw) * b, gus.position.y, gus.position.z - Math.cos(gus.yaw) * b, moving ? 0.55 : 0.4, moving ? 1.5 : 2.2, moving ? 0.5 : 0.35);
+        G.gusRipT = moving ? 0.42 : 1.6;
+      }
+    } else G.gusRipT = 0;
+    ripples.update(dt);
     const P = G.profile ? (G.prof = G.prof || {}) : null;
     const t0 = P ? performance.now() : 0;
     G.items.update(dt);
@@ -1201,10 +1226,10 @@ async function boot() {
     if (gus.mode === 'fly' && input.held('flap') && gus.stamina > 0) { flapT -= dt; if (flapT <= 0) { audio.play('flap', { at: p, vol: 0.45 }); flapT = 0.32; } }
     if (gus.mode === 'walk' && gus.speed > 0.3) { footT -= dt * gus.speed; if (footT <= 0) { audio.play('footstep', { at: p, vol: 0.25 }); footT = 0.22; } }
     for (const e of gus.takeEvents()) {
-      if (e.type === 'leaves') { particles.leafBurst(e.x, e.y, e.z); audio.play('leaves-crunch', { at: e, vol: 0.6 }); }
-      else if (e.type === 'splash') { particles.splash(e.x, e.y, e.z); audio.play('splash-hop', { at: e }); }
-      else if (e.type === 'edge') { particles.splash(e.x, e.y, e.z, 6); audio.play('splash-hop', { at: e, vol: 0.35 }); }   // Batch-3 (#1): the water's edge stops him
-      else if (e.type === 'float') { particles.splash(e.x, e.y, e.z, 14); audio.play('splash-hop', { at: e, vol: 0.7 }); }   // Batch-3 (#1): he settles on the water
+      if (e.type === 'leaves') { particles.leafBurst(e.x, e.y, e.z, 18, G.season.leaves); audio.play('leaves-crunch', { at: e, vol: 0.6 }); }
+      else if (e.type === 'splash') { particles.splash(e.x, e.y, e.z); audio.play('splash-hop', { at: e }); const w = collision.waterAt(e.x, e.z); if (w) ripples.add(e.x, w.level, e.z, 0.8, 1.6, 0.6); }
+      else if (e.type === 'edge') { particles.splash(e.x, e.y, e.z, 6); audio.play('splash-hop', { at: e, vol: 0.35 }); ripples.add(e.x, e.y, e.z, 0.5, 1.3, 0.5); }   // Batch-3 (#1): the water's edge stops him
+      else if (e.type === 'float') { particles.splash(e.x, e.y, e.z, 14); audio.play('splash-hop', { at: e, vol: 0.7 }); ripples.settle(e.x, e.y, e.z, e.hard); }   // Batch-3 (#1): he settles on the water
       else if (e.type === 'boost') { audio.play('whoosh', { at: p, rate: 1.1 }); if (gus.input === input) learnHint('boost'); }
       else if (e.type === 'bump') { audio.synth('tick'); G.rumble(0.2, 0.1, 80); }
       else if (e.type === 'ceiling') { particles.burst('feathers', e.x, e.y + 0.2, e.z, 4); if (!G.saidCeiling) { G.saidCeiling = true; G.toast('Oof. Too heavy to go higher.'); } }   // fun pass (P10)
@@ -1952,6 +1977,7 @@ async function boot() {
   // milestone 3a: every mod's hidden meshes (clue tells, doors, vehicles, fights, rings, collectibles) compile now too
   const warm = [];
   for (const m of G.mods) m.group?.traverse((o) => { if (!o.visible) { o.visible = true; warm.push(o); } });
+  if (!G.ripples.mesh.visible) { G.ripples.mesh.visible = true; warm.push(G.ripples.mesh); }   // after #66: its shader compiles at boot, not at the first splash
   syncCameras();
   terrain.updateLod(dataCam.position);
   // Boot fix: compileAsync (KHR_parallel_shader_compile) instead of compile(), and every GPU step waited for with a fence
@@ -1972,7 +1998,7 @@ async function boot() {
   G.food.mesh.count = 0;
   for (const o of warm) o.visible = false;
   await stage('Drawing the map', 0.92);
-  G.mapImage = await renderMapImage(G);   // Boot fix: async (no synchronous shader links or readPixels; ui/map.js)
+  G.mapImage = await cachedMapImage(G);   // Boot fix: async (no synchronous shader links or readPixels; ui/map.js)
   await streamer.ready();
   setLoading(1, 'Ready');
 
@@ -1985,6 +2011,11 @@ async function boot() {
   loadingEl?.classList.add('done');
   setTimeout(() => loadingEl?.remove(), 600);
   G.ready = true;
+  {
+    bootT.push(['title', performance.now()]);
+    const parts = [`downloads ${(bootT[0][1] / 1000).toFixed(1)}s`, ...bootT.slice(1, -1).map(([l, t], i) => `${l} ${((bootT[i + 2][1] - t) / 1000).toFixed(1)}s`)];
+    console.info(`Boot ${(performance.now() / 1000).toFixed(1)}s on ${preset.label}: ` + parts.join(' · '));
+  }
   if (resume && hasSave()) G.continueGame();
 
   // Land/perf: Auto's step-down tells the player (a toast now, and another after the reload)
@@ -1993,8 +2024,20 @@ async function boot() {
     console.info(`Auto graphics: ${Math.round(fps || 0)} fps on ${preset.label}, stepping down to ${label}`);
     G.toast(`Running slowly: graphics to ${label}…`);
     try { sessionStorage.setItem('cpp-autodrop', label); } catch { /* */ }
+    capAuto(next);   // the ladder never climbs back to the level that ran slowly
     G.setGraphics(next, { auto: true });
-  });
+  }, autoNextUp(preset.id) ? (fps) => {
+    // the ladder: smooth for a while, so the next load starts one level up (nothing changes now: no reload mid-play)
+    const up = autoNextUp(preset.id);
+    console.info(`Auto graphics: ${Math.round(fps || 0)} fps on ${preset.label}, ${PRESETS[up].label} from the next load`);
+    savePreset('auto-' + up);
+    try { localStorage.setItem('cpp-autoraise', PRESETS[up].label); } catch { /* */ }
+  } : null);
+  try {
+    const raised = localStorage.getItem('cpp-autoraise');
+    if (raised && raised === preset.label) G.later(1.5, () => G.toast(`Running smoothly: graphics raised to ${raised} (Settings to change).`, { seconds: 5 }));
+    localStorage.removeItem('cpp-autoraise');
+  } catch { /* */ }
   try {
     const dropped = sessionStorage.getItem('cpp-autodrop');
     if (dropped) { sessionStorage.removeItem('cpp-autodrop'); G.later(1.5, () => G.toast(`Graphics set to ${dropped} to keep things smooth (Settings to change).`, { seconds: 5 })); }
@@ -2073,9 +2116,26 @@ async function boot() {
   installOffline(G);
 }
 
-boot().catch((e) => {
-  console.error(e);
-  if (labelEl) labelEl.textContent = 'Failed to load: ' + e.message;
-});
+let bootFailedOnce = false;
+function bootFailed(e, lost = false) {
+  if (bootFailedOnce) return;
+  bootFailedOnce = true;
+  if (e !== null) console.error(e);
+  lost = lost || !!G.renderer?.getContext?.()?.isContextLost?.();
+  const next = { high: 'medium', medium: 'low' }[G.preset?.id];
+  let tries = 0;
+  try { tries = +(sessionStorage.getItem('cpp-lost-tries') || 0); } catch { /* */ }
+  const forced = new URLSearchParams(location.search).has('preset');
+  if (lost && next && !forced && tries < 2) {
+    try { sessionStorage.setItem('cpp-lost-tries', String(tries + 1)); sessionStorage.setItem('cpp-autodrop', PRESETS[next].label); } catch { /* */ }
+    savePreset(G.presetAuto ? 'auto-' + next : next);
+    if (G.presetAuto) capAuto(next);   // the ladder never climbs back to a level that failed to load
+    if (labelEl) labelEl.textContent = 'Graphics reset: trying ' + PRESETS[next].label + '…';
+    setTimeout(() => location.reload(), 600);
+    return;
+  }
+  if (labelEl) labelEl.textContent = lost ? 'Failed to load: the graphics card reset. Close other tabs and reload.' : 'Failed to load: ' + (e?.message || String(e));
+}
+boot().then(() => { try { sessionStorage.removeItem('cpp-lost-tries'); } catch { /* */ } }, (e) => bootFailed(e));
 
 export { G, PRESETS, zoneAt };

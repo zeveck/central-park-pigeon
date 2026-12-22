@@ -53,7 +53,7 @@ export class Clues {
     const G = this.G;
     this.mats = {
       plume: basic(0xc99a52, 0.6, { side: THREE.DoubleSide }), ring: basic(0xffffff, 0.8, { side: THREE.DoubleSide }), shaft: basic(0xffe58a, 0.42, { side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
-      glint: basic(0xfff6c8), strip: ruleMaterial({ color: 0xc4302b }), net: basic(0x2a2a2a, 0.7, { side: THREE.DoubleSide }), bolt: ruleMaterial({ color: 0x8a9098, metalness: 0.5, roughness: 0.4 }),
+      glint: basic(0xfff6c8), net: basic(0x2a2a2a, 0.7, { side: THREE.DoubleSide }), bolt: ruleMaterial({ color: 0x8a9098, metalness: 0.5, roughness: 0.4 }),
       door: ruleMaterial({ color: 0x8e949a, metalness: 0.3, roughness: 0.6 }), gate: ruleMaterial({ color: 0x2c3229 }), wood: ruleMaterial({ color: 0x6b4a2a }), shed: ruleMaterial({ color: 0x4d6b45 }), roof: ruleMaterial({ color: 0x47423f }),
       hugeRing: basic(0xf2c230, 0.55, { side: THREE.DoubleSide }),
     };
@@ -62,7 +62,6 @@ export class Clues {
       ring: new THREE.RingGeometry(0.38, 0.66, 32).rotateX(-Math.PI / 2),
       shaft: new THREE.CylinderGeometry(0.07, 0.07, 1.8, 6, 1, true).translate(0, 0.9, 0),
       glint: new THREE.OctahedronGeometry(0.06),
-      strip: new THREE.BoxGeometry(0.34, 0.02, 0.06),
       hugeRing: new THREE.RingGeometry(1.15, 1.35, 32).rotateX(-Math.PI / 2),
       spout: new THREE.ConeGeometry(0.5, 1.8, 12, 1, true).translate(0, 0.9, 0),
       bubble: new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -127,16 +126,14 @@ export class Clues {
       case 'glint': case 'hidden': g.userData.shaft = add(this.geo.shaft, this.mats.shaft, 0); g.userData.shaft.scale.set(1.4, 1.1, 1.4); break;
       case 'teeter': {
         const pts = d.points || [{ x: d.x, z: d.z }];
-        // fix-36: big strips (the museum ledge) are themselves the tell (spikes.js draws them tipped over the lip); no
-        // separate rocking strip (it swung through the real ones)
-        if (SPIKE_SITES.find((q) => q.id === d.spikeSite)?.big) { g.userData.wobblers = []; break; }
+        // a spike site's strips are themselves the tell (spikes.js draws them big, #36 and #64): no small rocking strip of
+        // its own (it swung through the real ones, and lay at the foot of the Plaza's lampposts)
+        if (d.spikeSite) { g.userData.wobblers = []; break; }
         g.userData.wobblers = pts.map((p) => {
           let obj;
-          if (d.spikeSite) obj = new THREE.Mesh(this.geo.strip, this.mats.strip);
-          else if (d.prop === 'glass') obj = this.#wineGlass();   // fun pass (P8)
+          if (d.prop === 'glass') obj = this.#wineGlass();   // fun pass (P8)
           else obj = this.G.items.makeMesh(d.does?.item === 'gate-key' ? 'gate-key' : d.does?.item === 'box' ? 'box' : d.does?.item || 'slice');
-          const top = d.spikeSite ? this.G.collision.surface(p.x, p.z, 400).y - c.y + 0.03 : 0;
-          obj.position.set(p.x - c.x, top, p.z - c.z);
+          obj.position.set(p.x - c.x, 0, p.z - c.z);
           g.add(obj);
           return obj;
         });

@@ -399,7 +399,17 @@ export class Crowds {
       if (d > 0.08) {
         const step = Math.min(d, sp * dt);
         const nx = a.x + (dx / d) * step, nz = a.z + (dz / d) * step;
-        if (a.water) { if (pointInPoly(nx, nz, a.water.poly)) { a.x = nx; a.z = nz; } }
+        if (a.water) {
+          if (pointInPoly(nx, nz, a.water.poly)) {
+            a.x = nx; a.z = nz;
+            // after #66: a soft wake behind a swimmer near the camera (looks only; few and cheap: one shared ring pool)
+            const R = this.G.ripples, c = this.G.dataCam?.position;
+            if (R && c && (a.ripT = (a.ripT ?? (a.i % 7) * 0.09) - dt) <= 0) {
+              a.ripT = 0.65;
+              if ((a.x - c.x) ** 2 + (a.z - c.z) ** 2 < 900) { const big = a.group === 'geese'; R.add(a.x - Math.sin(a.yaw) * (big ? 0.25 : 0.15), a.water.level, a.z - Math.cos(a.yaw) * (big ? 0.25 : 0.15), big ? 0.7 : 0.5, 1.6, 0.4); }
+            }
+          }
+        }
         else if (this.#walkable(a, nx, nz)) {
           a.x = nx; a.z = nz;
           // batch-3 (#7): the height every step (the terrain and the bridge decks; it was fixed where it spawned)

@@ -134,8 +134,22 @@
   <div id="fade"><div class="msg"></div></div>
   <div id="polaroid"></div>
   <div id="turn"><div><img src="assets/portraits/gus.webp" alt="">Turn your screen sideways to play.</div></div>
-  <script src="./src/saves.js"></script>
-  <script type="module" src="./src/main.js"></script>
+  <script>
+    // The host now and then refuses a file (a 503, mostly just after an update). If one of the game's code files doesn't
+    // arrive, nothing would start: load the page again (what did arrive is cached), up to 3 times, then say so.
+    window.__codeFailed = function () {
+      if (window.__codeRetry) return;
+      window.__codeRetry = true;
+      var n = 3;
+      try { n = +(sessionStorage.getItem('cpp-code-tries') || 0); sessionStorage.setItem('cpp-code-tries', n + 1); } catch (e) { /* no storage: can't count, so don't loop */ }
+      if (n < 3) { setTimeout(function () { location.reload(); }, 800 * (n + 1)); return; }
+      try { sessionStorage.removeItem('cpp-code-tries'); } catch (e) { /* */ }
+      document.getElementById('loading-label').textContent = "Part of the game didn't arrive. Check your connection, then reload the page.";
+    };
+    window.__codeLoaded = function () { try { sessionStorage.removeItem('cpp-code-tries'); } catch (e) { /* */ } };
+  </script>
+  <script src="./src/saves.js" onerror="__codeFailed()"></script>
+  <script type="module" src="./src/main.js" onerror="__codeFailed()" onload="__codeLoaded()"></script>
   <script type="module" src="vendor/gh-feedback.js"></script>
   <gh-feedback id="report" trigger="none" repo="zeveck/central-park-pigeon" template="bug.yml" heading="Report a bug" types="bug,feature" theme="light" color="#E07B39"></gh-feedback>
 </body>

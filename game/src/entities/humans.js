@@ -28,7 +28,7 @@
 
 import * as THREE from 'three';
 import { patch as dogGait, DogGait } from '../anim/dog-gait.js';   // batch-3 (#11): the dogs' coded trot
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeLoader, floatify } from '../gfx/gltf.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PEOPLE, FLEES, AMBIENT } from '../data/people.js';
@@ -104,10 +104,11 @@ export class Humans {
   }
 
   async load(preset) {
-    const loader = new GLTFLoader();
+    const loader = makeLoader();   // meshopt geometry (gfx/gltf.js)
     await Promise.all(MODELS.map(async (m) => {
       if (!this.G.registry.has(m)) return;
       this.gltf[m] = await loader.loadAsync('./assets/models/' + m + '.glb');
+      floatify(this.gltf[m].scene);
       this.G.progress?.finish(0);
     }));
     // perf pass: a distance LOD per model (about a third of the triangles, same skeleton), so the presets draw their
@@ -916,6 +917,7 @@ const ARM_POSES = {
   both: { upper: [0.1, -1, 0.38], fore: [-0.62, 0.12, 1] },         // both hands together in front (a bouquet, a box, a sax)
   eat: { upper: [0.16, -1, 0.12], fore: [-0.42, 1, 0.42] },         // up to the chin (a slice)
   phone: { upper: [0.08, -1, 0.16], fore: [-0.38, 0.62, 1] },       // at the chest, looked at (a phone, a clipboard)
+  carry: { upper: [0.22, -1, 0.02], fore: [0.1, -1, 0.16] },        // down at the side, with a weight in it (a toolbox)
   selfie: { upper: [0.3, 0.42, 1], fore: [0.22, 0.55, 1] },         // out and up in front (a selfie stick)
 };
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion();
@@ -1201,14 +1203,29 @@ export function makeAccessories() {
   return {
     // ---- in the hand (relative to the grip; the holding arm brings it in front)
     phone: { bone: 'RightHand', pose: 'phone', make: () => mesh(new THREE.BoxGeometry(0.075, 0.15, 0.012), dark, 0, 0.05, 0.01, 0.55, 0, 0) },
-    'phone-left': { bone: 'LeftHand', pose: 'phone', make: () => mesh(new THREE.BoxGeometry(0.075, 0.15, 0.012), dark, 0.03, 0.06, 0.02, 0.6, 0, 0) },   // #43: Prickett "on the phone to nobody" at the van (his wand is in the right hand)
+    'phone-left': { bone: 'LeftHand', pose: 'phone', make: () => mesh(new THREE.BoxGeometry(0.075, 0.15, 0.012), dark, 0.03, 0.06, 0.02, 0.6, 0, 0) },   // #43: Prickett "on the phone to nobody" at the van (his toolbox is in the right hand)
     selfie: { bone: 'RightHand', pose: 'selfie', make: (F, x) => { const d = x.grips.R.dF.clone().add(new THREE.Vector3(0, 1.4, -0.2)).normalize(); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); const s = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 6), dark); s.quaternion.copy(q); s.position.copy(d).multiplyScalar(0.25); const ph = mesh(new THREE.BoxGeometry(0.075, 0.15, 0.012), dark); ph.position.copy(d).multiplyScalar(0.55); ph.rotation.set(0.35, 0, 0); return grp(s, ph); } },
     remote: { bone: 'RightHand', pose: 'front', make: () => grp(mesh(new THREE.BoxGeometry(0.1, 0.03, 0.14), M(0x3a5ab0), 0, 0.015, 0.03, -0.3), mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.18, 4), dark, 0.035, 0.1, 0.05, 0.3)) },
     bouquet: { bone: 'RightHand', pose: 'both', make: (F, x) => { const mid = x.grips.L ? x.grips.L.grip.clone().sub(x.grips.R.grip).multiplyScalar(0.5) : new THREE.Vector3(); const ps = [mesh(new THREE.ConeGeometry(0.035, 0.18, 8).rotateX(Math.PI), green, mid.x, mid.y - 0.03, mid.z + 0.02)]; const cols = [0xfff4f6, 0xf7b8c8, 0xffffff, 0xf2d06b, 0xf7b8c8, 0xffffff, 0xfff4f6]; for (let k = 0; k < 7; k++) { const a = k * 2.4, r = k ? 0.045 : 0; ps.push(mesh(new THREE.SphereGeometry(0.036, 8, 6), M(cols[k]), mid.x + Math.cos(a) * r, mid.y + 0.08 + (k % 2) * 0.012, mid.z + 0.03 + Math.sin(a) * r)); } return grp(...ps); } },
     // the real slice (the anchovy one in its own texture), held by the crust, tip up to the mouth
     slice: { bone: 'RightHand', pose: 'eat', make: (F, x) => { if (!x.items?.makeMesh) return mesh(new THREE.ConeGeometry(0.08, 0.22, 3), yellow, 0, 0.1, 0.02); const m = x.items.makeMesh(/^slice/.test(x.holds || '') ? x.holds : 'slice'); m.userData.items = true; m.rotation.set(-1.8, 0, 0); m.updateMatrix(); const crust = new THREE.Vector3(0, 0.03, -0.12).applyMatrix4(m.matrix); m.position.sub(crust).add(new THREE.Vector3(0, 0, 0.02)); return m; } },   // (the slice model: crust at -z, tip at +z)
     sax: { bone: 'RightHand', pose: 'both', make: (F, x) => { const mid = x.grips.L ? x.grips.L.grip.clone().sub(x.grips.R.grip).multiplyScalar(0.5) : new THREE.Vector3(); return grp(mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.42, 10), gold, mid.x, mid.y + 0.06, mid.z + 0.04, -0.25), mesh(new THREE.CylinderGeometry(0.06, 0.03, 0.08, 12), gold, mid.x, mid.y - 0.16, mid.z + 0.1, -1.2), mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), black, mid.x, mid.y + 0.3, mid.z - 0.02, 0.9)); } },
-    wand: { bone: 'RightHand', pose: 'front', make: () => grp(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), M(0x3a3a3a), 0, -0.06, 0.28, Math.PI / 2 + 0.25), mesh(new THREE.ConeGeometry(0.025, 0.06, 8), M(0x3a3a3a), 0, -0.135, 0.57, Math.PI / 2 + 0.25)) },
+    // #64: Prickett's: a red toolbox, a bundle of spike strips on his back, and the drill he puts them up with
+    toolbox: { bone: 'RightHand', pose: 'carry', make: () => grp(
+      mesh(new THREE.BoxGeometry(0.19, 0.16, 0.42), M(0xd8342c), 0, -0.17, 0), mesh(new THREE.BoxGeometry(0.2, 0.035, 0.43), M(0x9a201b), 0, -0.1, 0),   // the box, its lid's lip
+      mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 8), dark, 0, 0, 0, Math.PI / 2), mesh(new THREE.BoxGeometry(0.022, 0.1, 0.022), dark, 0, -0.045, 0.11), mesh(new THREE.BoxGeometry(0.022, 0.1, 0.022), dark, 0, -0.045, -0.11),
+      mesh(new THREE.BoxGeometry(0.02, 0.05, 0.05), steel, 0.1, -0.12, 0.1), mesh(new THREE.BoxGeometry(0.02, 0.05, 0.05), steel, 0.1, -0.12, -0.1), mesh(new THREE.BoxGeometry(0.02, 0.05, 0.05), steel, -0.1, -0.12, 0.1), mesh(new THREE.BoxGeometry(0.02, 0.05, 0.05), steel, -0.1, -0.12, -0.1)) },
+    drill: { bone: 'RightHand', pose: 'front', make: () => grp(mesh(new THREE.BoxGeometry(0.045, 0.15, 0.055), dark, 0, 0, 0, -0.15), mesh(new THREE.BoxGeometry(0.075, 0.06, 0.1), dark, 0, -0.085, 0.01), mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.2, 12), yellow, 0, 0.1, 0.05, Math.PI / 2), mesh(new THREE.CylinderGeometry(0.018, 0.034, 0.06, 10), dark, 0, 0.1, 0.18, Math.PI / 2), mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.12, 6), steel, 0, 0.1, 0.26, Math.PI / 2)) },
+    'strip-bundle': { bone: 'Spine', make: (F) => {
+      const C = F.chest, y = C.y + 0.02, z = C.surf(0, y, false) - 0.235, parts = [], tilt = 0.5, c = Math.cos(tilt), s = Math.sin(tilt), R = M(0xd8342c), S = M(0xeaf0f5);
+      for (const k of [-1, 0, 1]) {   // three strips strapped together, slung across his back, their spikes out behind
+        const ox = k * 0.085 * c, oy = k * 0.085 * s, oz = k ? 0 : -0.02;
+        parts.push(mesh(new THREE.BoxGeometry(0.075, 0.82, 0.025), R, ox, y + oy, z + oz, 0, 0, tilt));
+        for (let i = 0; i < 6; i++) { const t = (i - 2.5) * 0.135; parts.push(mesh(new THREE.ConeGeometry(0.022, 0.15, 5), S, ox - t * s, y + oy + t * c, z + oz - 0.08, -Math.PI / 2)); }
+      }
+      for (const t of [-0.2, 0.2]) parts.push(mesh(new THREE.BoxGeometry(0.3, 0.045, 0.05), dark, -t * s, y + t * c, z - 0.005, 0, 0, tilt));   // the two straps round them
+      return grp(...parts);
+    } },
     clipboard: { bone: 'LeftHand', pose: 'phone', make: () => grp(mesh(new THREE.BoxGeometry(0.22, 0.3, 0.015), M(0x8a5e30), 0.03, 0.08, 0.02, 0.6), mesh(new THREE.BoxGeometry(0.18, 0.24, 0.005), white, 0.03, 0.08, 0.03, 0.6)) },
     broom: { bone: 'RightHand', pose: 'front', make: () => grp(mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.25, 6), wood, 0, -0.18, 0.12, 0.35), mesh(new THREE.BoxGeometry(0.26, 0.14, 0.06), M(0xc8a24a), 0, -0.76, 0.33, 0.35)) },
     box: { bone: 'RightHand', pose: 'both', make: (F, x) => { const mid = x.grips.L ? x.grips.L.grip.clone().sub(x.grips.R.grip).multiplyScalar(0.5) : new THREE.Vector3(); return mesh(new THREE.BoxGeometry(0.4, 0.07, 0.4), M(0xd9b07a), mid.x, mid.y + 0.045, mid.z + 0.12); } },
@@ -1232,7 +1249,6 @@ export function makeAccessories() {
     camera: { bone: 'Spine', make: (F) => { const p = chestAt(F, 0, -0.1, 0.035); return grp(mesh(new THREE.BoxGeometry(0.12, 0.08, 0.06), black, p.x, p.y, p.z), mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), dark, p.x, p.y, p.z + 0.05, Math.PI / 2), ...strap(F, new THREE.Vector3(p.x, p.y + 0.035, p.z - 0.02), 0.05)); } },
     binoculars: { bone: 'Spine', make: (F) => { const p = chestAt(F, 0, -0.08, 0.04); return grp(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), black, p.x - 0.03, p.y, p.z, 0), mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), black, p.x + 0.03, p.y, p.z, 0), ...strap(F, new THREE.Vector3(p.x, p.y + 0.05, p.z - 0.02), 0.04)); } },
     guitar: { bone: 'Spine', make: (F) => { const p = chestAt(F, -0.3, -0.2, 0.06); return grp(mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 16), M(0x8a5a2a), p.x, p.y, p.z, Math.PI / 2), mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.072, 12), black, p.x, p.y, p.z + 0.001, Math.PI / 2), mesh(new THREE.BoxGeometry(0.05, 0.5, 0.03), M(0x5a3a1a), p.x + 0.2, p.y + 0.2, p.z, 0, 0, -0.9), ...strap(F, new THREE.Vector3(p.x, p.y + 0.15, p.z - 0.04), 0.1)); } },
-    spraytank: { bone: 'Spine', make: (F) => { const C = F.chest, y = C.y - 0.06, z = C.surf(0, y, false) - 0.12; return grp(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.45, 12), steel, 0, y, z), mesh(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), steel, 0, y + 0.225, z)); } },
     apron: { bone: 'Spine02', make: (F) => { const W = F.waist, y = W.y - 0.2, s = W.slab, z = Math.max(W.surf(0, W.y - 0.05), s ? s.z1 - 0.01 : -1) + 0.015; return mesh(new THREE.BoxGeometry(Math.max(0.32, s ? s.rx * 1.5 : 0), 0.5, 0.012), white, 0, y, z, 0.08); } },
   };
 }

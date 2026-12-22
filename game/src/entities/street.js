@@ -6,6 +6,10 @@
 
 import * as THREE from 'three';
 import { PROLOGUE, SLICE } from '../world/layout.js';
+import { ruleMaterial } from '../gfx/load-model.js';
+
+const KIT = ['toolbox', 'strip-bundle'];   // #64: he fits spike strips (was a spray tank and wand: pest spray)
+const LADDER = 2.85;   // m, the step he stands on
 
 // van.glb's cab is at model +z (its roof drops from 3.0 m over the box to 2.1 m over the cab): headings need no turn
 const VAN_FWD = 0;
@@ -39,7 +43,8 @@ export class Street {
     this.carriages = [];
     for (let i = 0; i < 3; i++) { const c = await make('carriage'); if (c) this.carriages.push(c); }
     this.prickett = G.humans.addAgent({ role: 'prickett', model: 'human-prickett', at: { x: PROLOGUE.vanStop.x, z: PROLOGUE.vanStop.z + 2.4, yaw: 0 }, script: true });
-    this.prickett.spec.acc = ['spraytank', 'wand', 'clipboard'];
+    this.prickett.spec.acc = [...KIT, 'clipboard'];
+    this.ladder = this.#ladder();
     this.van = { pos: { ...PROLOGUE.vanStop }, arrived: true, drive: null, mesh: this.vanMesh };
     const self = this;
     G.van = {
@@ -69,16 +74,41 @@ export class Street {
     if (this.prickett) {
       this.prickett.out = vanHere && phase === 'morning';
       // #43: at the van he's "on the phone to nobody" (den-horses): a phone in place of his clipboard
-      const acc = ['spraytank', 'wand', this.prickett.out ? 'phone-left' : 'clipboard'];
+      const acc = [...KIT, this.prickett.out ? 'phone-left' : 'clipboard'];
       if (String(acc) !== String(this.prickett.spec.acc)) { this.prickett.spec.acc = acc; G.humans.redress(this.prickett); }
       this.prickett.x = PROLOGUE.vanStop.x - 1.6; this.prickett.z = PROLOGUE.vanStop.z + 2.2; this.prickett.y = undefined; this.prickett.yaw = Math.PI;
       // Fixes-3: back in his own hands (a Mimic/Bully at the trough, or a scene cut off by a load, left him walking free)
       Object.assign(this.prickett, { script: true, busy: false, mode: 'home', target: null, oneShot: null });
+      this.prickett.seatY = 0; this.ladder.visible = false;   // #64: and down off his ladder
     }
     const gr = SLICE.griddle[phase];
     if (this.halal) { this.halal.visible = !!gr; if (gr) this.#place(this.halal, gr.x, gr.z, gr.yaw); }
     if (this.icecream) { this.icecream.visible = phase === 'afternoon'; this.#place(this.icecream, 78, -13, Math.PI / 2); }   // 3b: by its vendor, at the Plaza (den-songbirds)
     this.carriages.forEach((c, i) => { c.visible = day; this.#place(c, -40 + i * 24, -6.5, Math.PI / 2); });
+  }
+
+  /** #64: Prickett's stepladder (code-drawn), for the Prologue's scene. Its steps face +z; it leans onto what's at -z. */
+  #ladder() {
+    const g = new THREE.Group(), al = ruleMaterial({ color: 0xc9d2d8, metalness: 0.2, roughness: 0.45 }), yel = ruleMaterial({ color: 0xf2b630 });
+    const bar = (w, h, d, m, x, y, z, rx = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.x = rx; g.add(b); };
+    const a = 0.2, H = LADDER, L = H / Math.cos(a), off = Math.tan(a) * H / 2;
+    for (const x of [-0.27, 0.27]) { bar(0.05, L, 0.08, yel, x, H / 2, off, -a); bar(0.045, L, 0.05, al, x, H / 2, -off * 0.55, a * 0.56); }
+    for (let i = 1; i <= 8; i++) bar(0.5, 0.035, 0.1, al, 0, (i / 9) * H, Math.tan(a) * H * (1 - i / 9));
+    bar(0.6, 0.06, 0.34, yel, 0, H - 0.03, 0);
+    g.name = 'ladder'; g.visible = false;
+    this.group.add(g);
+    return g;
+  }
+
+  /** #64: Prickett up his ladder at a post (x, z), on its +z side, with his drill; null: back down by the van. */
+  prickettUp(at) {
+    const G = this.G, p = this.prickett, y = at ? G.surfaceY(at.x, at.z + 0.78, 2) : 0;
+    this.ladder.visible = !!at;
+    if (at) this.ladder.position.set(at.x, y, at.z + 0.78);
+    p.seatY = at ? LADDER : 0;
+    p.x = at ? at.x : this.van.pos.x - 1.6; p.z = at ? at.z + 0.78 : this.van.pos.z + 2.2; p.y = undefined; p.yaw = Math.PI; p.oneShot = null;
+    p.spec.acc = at ? ['drill', 'strip-bundle'] : [...KIT, 'clipboard'];
+    G.humans.redress(p);
   }
 
   #place(h, x, z, yaw) {

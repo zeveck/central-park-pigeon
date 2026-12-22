@@ -14,7 +14,7 @@
 // humans.js agent), so no swarm, lure, feeder or replay sees him.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeLoader, floatify } from '../gfx/gltf.js';
 import { L, onStep, bubbleOver } from './_ssf-common.js';
 import { ruleMaterial } from '../gfx/load-model.js';
 
@@ -65,7 +65,7 @@ export function installSayCheese(G) {
   };
   (async () => {
     let g = G.humans?.gltf?.['human-tourist'];
-    if (!g) { try { g = await new GLTFLoader().loadAsync('assets/models/human-tourist.glb'); } catch { return; } }
+    if (!g) { try { g = floatify(await makeLoader().loadAsync('assets/models/human-tourist.glb')); } catch { return; } }
     const root = SkeletonUtils.clone(g.scene);
     root.traverse((o) => {
       if (!o.isMesh) return;

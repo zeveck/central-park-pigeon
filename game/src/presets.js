@@ -1,6 +1,7 @@
 // Quality presets (Tech plan, "Rendering budget"). High and Medium are the
-// desktop targets; Low is for phones and weak laptops. Auto picks Low on touch
-// devices, Medium on integrated GPUs, otherwise High, then probes the first
+// desktop targets; Low is for phones and weak laptops. Auto starts on Low and climbs a level a load after
+// 90 s of smooth play (up to Medium on integrated GPUs, else High; never back to a level that failed; see
+// choosePreset). Older notes: Auto picked Low on touch devices, Medium on integrated GPUs, otherwise High, then probed the first
 // 3 s (below 40 fps → Low) and steps down one level if play stays below
 // 50 fps for 5 s. Land/perf: both are judged on whole windows (the 3 s after a
 // 2 s warm-up; then 1 s windows), not frame by frame: at 45 fps on a 60 Hz
@@ -32,6 +33,7 @@ export const PRESETS = {
 };
 
 const KEY = 'cpp-preset';
+const RAISE_AFTER = 90;   // s of smooth play (every 1 s window at 55 fps or more; a slow one starts it again)
 
 /** Decide the preset at start-up. Returns { preset, auto, reason }. */
 export function choosePreset() {
@@ -42,12 +44,27 @@ export function choosePreset() {
   if (saved && saved !== 'auto' && PRESETS[saved]) return { preset: PRESETS[saved], auto: false, reason: 'chosen in settings' };
   const touch = matchMedia('(pointer: coarse)').matches;
   if (touch) return { preset: PRESETS.low, auto: true, reason: 'touch device' };
-  if (saved === 'auto-low') return { preset: PRESETS.low, auto: true, reason: 'auto stepped down' };
-  if (saved === 'auto-medium') return { preset: PRESETS.medium, auto: true, reason: 'auto stepped down' };
-  const gpu = gpuName();
-  if (/intel|uhd|iris|integrated|mali|adreno|apple gpu|swiftshader|llvmpipe/i.test(gpu)) return { preset: PRESETS.medium, auto: true, reason: 'integrated GPU: ' + gpu };
-  return { preset: PRESETS.high, auto: true, reason: 'desktop GPU: ' + gpu };
+  // The ladder (2026-12-18): Auto starts on Low (a fresh Windows browser on High lost its graphics context while
+  // loading) and climbs one level a load after smooth play (AutoProbe.onRaise), up to autoCeiling(): never past a
+  // level that ran slowly or failed to load, nor past Medium on an integrated GPU.
+  const at = /^auto-(low|medium|high)$/.exec(saved || '')?.[1] || 'low';
+  const top = autoCeiling(), id = ORDER.indexOf(at) > ORDER.indexOf(top) ? top : at;
+  return { preset: PRESETS[id], auto: true, reason: `auto ladder (${id}, up to ${top})` };
 }
+
+const ORDER = ['low', 'medium', 'high'];
+const CEIL = 'cpp-preset-ceiling';
+/** The highest level Auto may climb to. */
+export function autoCeiling() {
+  let c = null;
+  try { c = localStorage.getItem(CEIL); } catch { /* */ }
+  const gpu = /intel|uhd|iris|integrated|mali|adreno|apple gpu|swiftshader|llvmpipe/i.test(gpuName()) ? 'medium' : 'high';
+  return c && ORDER.indexOf(c) >= 0 && ORDER.indexOf(c) < ORDER.indexOf(gpu) ? c : gpu;
+}
+/** A level ran slowly or failed to load: Auto never climbs above `id` again. */
+export function capAuto(id) { try { if (ORDER.indexOf(id) < ORDER.indexOf(autoCeiling())) localStorage.setItem(CEIL, id); } catch { /* */ } }
+/** The next level up, if Auto may climb there; else null. */
+export function autoNextUp(id) { const n = ORDER[ORDER.indexOf(id) + 1]; return n && ORDER.indexOf(n) <= ORDER.indexOf(autoCeiling()) ? n : null; }
 
 function gpuName() {
   try {
@@ -62,9 +79,11 @@ export function savePreset(id) { try { localStorage.setItem(KEY, id); } catch { 
 
 /** Auto probe: feed it real frame times; it calls onDrop(nextPresetId) when it decides to step down. */
 export class AutoProbe {
-  constructor(preset, onDrop) {
+  constructor(preset, onDrop, onRaise = null) {
     this.preset = preset;
     this.onDrop = onDrop;
+    this.onRaise = onRaise;   // the ladder: called once after RAISE_AFTER s of smooth play (the next load starts a level up)
+    this.goodFor = 0; this.raised = false;
     this.t = 0; this.frames = 0; this.slowFor = 0; this.done = false;
     this.winT = 0; this.winN = 0;
   }
@@ -72,25 +91,27 @@ export class AutoProbe {
   frame(dt) {
     if (this.done || dt <= 0 || dt > 0.5) return;
     const next = this.preset.id === 'high' ? 'medium' : this.preset.id === 'medium' ? 'low' : null;
-    if (!next) { this.done = true; return; }
+    if (!next && !this.onRaise) { this.done = true; return; }
     this.t += dt;
     if (this.t <= 2) return;   // warm-up: the first frames of play stream models and upload textures
     this.frames++;
     if (this.t >= 5 && this.t - dt < 5) {
       const fps = this.frames / (this.t - 2);
-      if (fps < 40) { this.done = true; this.onDrop(fps < 25 ? 'low' : next, fps); return; }
+      if (fps < 40 && next) { this.done = true; this.onDrop(fps < 25 ? 'low' : next, fps); return; }
     }
     if (this.t > 5) {
       this.winT += dt; this.winN++;
       if (this.winT >= 1) {
         const fps = this.winN / this.winT;
         this.slowFor = fps < 50 ? this.slowFor + this.winT : 0;
+        this.goodFor = fps >= 55 ? this.goodFor + this.winT : fps < 50 ? 0 : this.goodFor;
         this.lastFps = fps;
         this.winT = 0; this.winN = 0;
-        if (this.slowFor >= 5) { this.done = true; this.onDrop(next, fps); }
+        if (this.slowFor >= 5 && next) { this.done = true; this.onDrop(next, fps); return; }
+        if (this.onRaise && !this.raised && this.goodFor >= RAISE_AFTER) { this.raised = true; this.onRaise(fps); }
       }
     }
   }
   /** A pause, a menu or a scene breaks the run: the slow count starts again (the warm-up doesn't). */
-  interrupt() { this.winT = 0; this.winN = 0; this.slowFor = 0; }
+  interrupt() { this.winT = 0; this.winN = 0; this.slowFor = 0; }   // (goodFor is kept: smooth play adds up across pauses)
 }

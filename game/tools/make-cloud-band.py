@@ -1,6 +1,6 @@
 """Derive the cloud band's alpha from sky-clouds.jpg: the painted sky gradient
 is removed (per-row median colour), so the clouds can sit over the code sky
-gradient of any phase. Writes game/assets/bg/sky-clouds-band.png (RGBA, 2048 wide).
+gradient of any phase. Writes game/assets/bg/sky-clouds-band.webp (RGBA, 2048 wide; was PNG until 2026-12-19).
 Run: python3 game/tools/make-cloud-band.py  (from the project root)"""
 from PIL import Image, ImageFilter
 import numpy as np
@@ -32,5 +32,5 @@ alpha *= ramp
 col = np.where(alpha[..., None] > 0.05, sky + (a - sky) / np.maximum(alpha[..., None], 0.35), a)
 col = np.clip(col, 0, 1)
 out = np.dstack([col, alpha]) * 255
-Image.fromarray(out.astype(np.uint8), 'RGBA').save(os.path.join(root, 'assets/bg/sky-clouds-band.png'), optimize=True)
+Image.fromarray(out.astype(np.uint8), 'RGBA').save(os.path.join(root, 'assets/bg/sky-clouds-band.webp'), 'WEBP', quality=90, alpha_quality=100, method=6)
 print('ok', out.shape)

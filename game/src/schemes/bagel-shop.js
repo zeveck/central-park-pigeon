@@ -14,7 +14,7 @@
 //                G.jumboAnswer (Mama Mask's answer to a carried bagel, data/crews.js TAKERS.mamamask).
 //   old saves    G.newsCheck(): a save from before gets the one-time "New in the park" notice (flags news.bagels*).
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeLoader, floatify } from '../gfx/gltf.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeHumanClone, makeAccessories, dressClone } from '../entities/humans.js';
 import { ruleMaterial } from '../gfx/load-model.js';
@@ -205,7 +205,7 @@ export function installBagelShop(G) {
   };
   (async () => {
     let g = G.humans?.gltf?.['human-chess-player'];
-    if (!g) { try { g = await new GLTFLoader().loadAsync('assets/models/human-chess-player.glb'); } catch { return; } }
+    if (!g) { try { g = floatify(await makeLoader().loadAsync('assets/models/human-chess-player.glb')); } catch { return; } }
     const c = makeHumanClone(g, 'human-chess-player');
     const acc = makeAccessories();
     const white = ruleMaterial({ color: 0xefe9dc }), whiteDS = ruleMaterial({ color: 0xefe9dc, side: THREE.DoubleSide });

@@ -22,9 +22,10 @@ export const TREES_DROPPED = [];
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { RULE, U } from '../gfx/materials.js';
 import { CELL } from '../gfx/batch.js';
+import { seasonU } from '../gfx/season.js';   // #68
 
 export const SPECIES = ['elm', 'maple', 'oak'];
-const PALETTE = {
+const PALETTE = {   // autumn (and winter, until #69); spring and summer: gfx/season.js
   elm: ['#E8A33D', '#EDB84A', '#D99A2B', '#C9A23A', '#E3B347'],
   maple: ['#C4492D', '#D9582B', '#E07B39', '#B83A2A', '#E8893A'],
   oak: ['#B8862E', '#A86A2C', '#9A7B3A', '#C77B30', '#8A8A3E'],
@@ -373,6 +374,9 @@ export class TreeSystem {
     return out.compose(_p.set(t.x, t.y, t.z), _q, _s.set(sxz, sy, sxz));
   }
 
+  /** #68: the trees' tints changed (the Santa hat's winter coming or going): the next refill writes every colour again. */
+  recolour() { this.recolourAll = true; }
+
   /** Refill the pools from the camera (every 8 updates, or when forced). */
   update(camera, force = false) {
     if (!force && this.tick++ % 8 !== 0) return;
@@ -413,6 +417,7 @@ export class TreeSystem {
     for (const sp of SPECIES) this.pools[sp].caster.mesh.count = 0;
     const sx = this.shadowFocus?.x ?? cx, sz = this.shadowFocus?.z ?? cz, sr = (this.shadowRadius ?? 30) + 6;
     const dirtyCells = new Set();
+    if (this.recolourAll) { this.recolourAll = false; for (let c = 0; c < this.cellMeshes.length; c++) dirtyCells.add(c); }
     for (let i = 0; i < this.trees.length; i++) {
       const w = want[i];
       const t = this.trees[i];
@@ -477,7 +482,7 @@ function glbParts(baked) {
 function glbMaterial(baked) {
   const m = baked.makeMaterial();
   addShaderPatch(m, {
-    key: 'glbtree', uniforms: { uTime: U.uTime }, vertexHeader: 'uniform float uTime;',
+    key: 'glbtree', uniforms: { uTime: U.uTime, ...seasonU }, vertexHeader: 'uniform float uTime; varying vec3 vTreeP;', fragmentHeader: 'uniform vec2 uSeason; varying vec3 vTreeP;',
     vertex: /* glsl */ `
       #ifdef USE_INSTANCING
         float swPh = dot(instanceMatrix[3].xz, vec2(0.13, 0.17));
@@ -485,7 +490,8 @@ function glbMaterial(baked) {
         float swPh = 0.0;
       #endif
       float swK = smoothstep(2.5, 9.0, position.y);
-      transformed.x += sin(uTime * 1.1 + swPh) * 0.14 * swK;`,
+      transformed.x += sin(uTime * 1.1 + swPh) * 0.14 * swK;
+      vTreeP = position;`,
     // the per-instance autumn tint goes on the leaves only: bright, saturated texels; bark stays bark
     fragmentReplace: [['#include <color_fragment>', /* glsl */ `
       // canopies are see-through near the camera (a dithered fade inside ~3.5 m)
@@ -498,7 +504,17 @@ function glbMaterial(baked) {
         float tLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         float sat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         float leafK = smoothstep(0.12, 0.3, tLum) * smoothstep(0.05, 0.18, sat);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * (0.45 + 1.25 * tLum), leafK * 0.85);
+        vec3 leafy = mix(diffuseColor.rgb, vColor.rgb * (0.45 + 1.25 * tLum), leafK * 0.85);
+        // #68: blossom and green cover the whole leaf: the painted leaves are pure reds and golds (nearly no blue in
+        // them), bark is a greyer brown, so a texel's purity tells them apart
+        float green = uSeason.x + uSeason.y;
+        if (green > 0.001) {
+          float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+          float leafS = smoothstep(0.87, 0.95, sat / max(mx, 0.001));
+          leafS *= 1.0 - (1.0 - smoothstep(3.3, 4.0, vTreeP.y)) * (1.0 - smoothstep(1.4, 1.9, length(vTreeP.xz)));   // (slivers of leaf gold run down the elm's bark)
+          leafy = mix(leafy, mix(diffuseColor.rgb, vColor.rgb * (0.55 + 0.6 * smoothstep(0.05, 0.8, mx)), leafS), green);
+        }
+        diffuseColor.rgb = leafy;
       #endif`]],
   });
   return m;

@@ -11,7 +11,8 @@
 // Gameplay never comes from GLBs: collision and perches are code (layout.js).
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { paintSeason, SEASON_PAINT } from './season.js';   // #68
+import { makeLoader, floatify } from './gltf.js';
 import { loadBakedModel, ruleMaterial } from './load-model.js';
 
 const BASE = './assets/models/';
@@ -44,7 +45,7 @@ export const MODEL_TABLE = {
   'zamboni': { size: [2, 2.2, 3.6], fit: 'max', shape: 'box', color: 0xd9dde0, zone: 'south' },
 };
 
-const loader = new GLTFLoader();
+const loader = makeLoader();   // meshopt geometry (gfx/gltf.js)
 
 export class ModelRegistry {
   constructor({ progress = null } = {}) {
@@ -89,7 +90,7 @@ export class ModelRegistry {
     const fit = size || spec.size;
     if (this.has(id)) {
       const key = 'scene:' + id;
-      if (!this.cache.has(key)) this.cache.set(key, this.#track(loader.loadAsync(BASE + id + '.glb').then((g) => prepareScene(g.scene))));
+      if (!this.cache.has(key)) this.cache.set(key, this.#track(loader.loadAsync(BASE + id + '.glb').then((g) => prepareScene(floatify(g.scene), id))));
       const proto = await this.cache.get(key);
       const obj = proto.clone(true);
       fitObject(obj, fit, spec.fit || 'max');
@@ -121,12 +122,13 @@ async function listFolder(url) {
   } catch { return null; }
 }
 
-function prepareScene(scene) {
+function prepareScene(scene, id) {
   scene.traverse((o) => {
     if (!o.isMesh) return;
     const src = o.material;
     o.material = ruleMaterial({ map: src.map || null, color: src.map ? 0xffffff : (src.color || new THREE.Color(0xcccccc)) });
     if (o.material.map) o.material.map.colorSpace = THREE.SRGBColorSpace;
+    if (SEASON_PAINT[id] != null) paintSeason(o, SEASON_PAINT[id]);
     o.castShadow = true;
     o.receiveShadow = true;
   });
