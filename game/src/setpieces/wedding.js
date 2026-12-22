@@ -177,7 +177,7 @@ export async function installWedding(G) {
   };
   /** Gus on top of Bow Bridge's east railing near its south end, facing `look` (the basket or the party). The railing as
    *  drawn: rays straight down onto the streamed bridge model at points across the east side, the highest hit (its top
-   *  rail, ~3.2 m over the deck: the collision rail sits ~2 m under the drawn bridge, so it can't be used); the middle
+   *  rail, ~1.9 m over the deck at the model's squashed height, layout.js modelSy); the middle
    *  of that top rail. World space is mirrored in x (main.js). Without the model: the collision rail's perch edge. */
   const railSpot = (look) => {
     const B = LANDMARKS.find((q) => q.id === 'bow-bridge');
@@ -209,7 +209,7 @@ export async function installWedding(G) {
   const gusShot = () => {
     const a = G.partner?.birds?.gus?.at;
     if (!a) return { pos: [BASKET.x - 2.2, basket.position.y + 0.9, BASKET.z + 2.4], look: [BASKET.x, basket.position.y + 0.2, BASKET.z] };
-    const d = 2.0, yaw = a.yaw;
+    const d = 2.0, yaw = a.yaw - 0.6;   // from his side, clear of the tree by the bridge's end, the rail's curve and the skyline behind him
     return { pos: [a.x + Math.sin(yaw) * d, a.y + 0.45, a.z + Math.cos(yaw) * d], look: [a.x, a.y + 0.14, a.z], fov: 40 };
   };
   /** Dove's own line: as the player, in her portrait as she's dressed now. */

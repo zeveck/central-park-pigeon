@@ -107,6 +107,16 @@ played), so you can keep more than one park going or share the game with
 someone else in your house. After the finale the park is yours to
 roam, with postcards, Summit Perches and golden pretzels to collect.
 
+**Play as Dove.** Once the prologue is done, land on any Nest and meet Dove, a
+white pigeon with a career in weddings, who wants in on Feed the Birds. From
+then on, "Who's going out?" at any Nest swaps the two of them, and the other
+waits there for a chat. Everything you've done carries over, and each keeps
+their own scarf and hat. The story is the same, but the park reacts to who's in
+front of it, and when Bow Bridge needs its dove release, that's you in the
+basket.
+
+![Dove in the Nest, with Gus waiting beside it](media/screenshots/dove-nest.jpg)
+
 **Super Jumbo Bagels.** On 110th Street, across from the North Woods gate,
 Manny's walk-up bagel shop is open 24 hours. Mama Mask has a riddle for an
 order ("The Jumbo Order", with a postcard and an Everything Bagel scarf for
@@ -143,9 +153,10 @@ say about the weather.
 
 **A scarf from Knit Knack.** Play [Knit Knack](https://knitknack.synapticnoise.com)
 in the same browser and its pattern book offers a free pattern, A Scarf for
-Gus. Knit it in any yarns you like, and the next time you play, Gus is wearing
-it, stitch for stitch. It stays in his Nest wardrobe as "Hand-knit in Knit
-Knack"; knit him a new one and he puts that on instead.
+Gus/Dove. Knit it in any yarns you like, and the next time you play, whichever
+of them is out is wearing it, stitch for stitch. It stays in the Nest wardrobe
+as "Hand-knit in Knit Knack" for either of them; knit a new one and it goes on
+instead.
 
 Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L) sends it
 with a screenshot. With a controller, pick what happened from a short list
@@ -312,6 +323,21 @@ That added the eye button that tucks the HUD away, a Settings switch so the
 flock can wait on the ground while Gus flies (it comes to him when he lands),
 tar roofs where some buildings showed windows on top, a picture that fills the
 screen again after turning a tablet, and a fix to the whole-game test script.
+
+Issue #59, from the owner, asked for a second bird:
+
+> You should be able to play as Gus or Dove. Dove also wears a scarf. If we add the Santa hat as another issues suggests, all that should work for Dove too. We're approved to get the new art necessary. When playing as Dove we need to somehow swap Gus into her story so the game works either way. The hope is most quests remain identical and we just swap names and pronouns as needed, but it'd be nice to have some standout moments for each to be their own pigeon.
+
+with notes along the way, such as:
+
+> It should be something either more friendly or more suspicious. Either Dove should want to help change the park and Feed the Birds or else she's 'keeping an eye on this new guy' or something.
+>
+> Btw, the ranger's van often doesn't drive properly. I saw it show up and 'drive' off by just sliding sideways on its wheels. Wheeled vehicles that are going to move should act like they're moving on the wheels.
+
+That gave Dove her own body, walk, voice and portraits (in every scarf, with and
+without the Santa hat), the swap at the Nests, her own turn as the wedding's
+dove release, and a van that brakes, pulls away and turns the corner on its
+wheels.
 
 gamegen planned the game in a design document, had review agents vet it over
 three rounds (86 findings, every must-fix fixed), and shared the design as a
