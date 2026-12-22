@@ -55,7 +55,7 @@ export function installDenTurtles(G) {
     ]);
   });
   G.bus.on('talk', (t, e) => {
-    if (e.who === 'eldest' && onStep(G, 'den-turtles', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('eldest', 'A cart… that size… needs a hauler. Something… with legs. Big legs.')]); }); }
+    if (!e.first && e.who === 'eldest' && onStep(G, 'den-turtles', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('eldest', 'A cart… that size… needs a hauler. Something… with legs. Big legs.')]); }); }
   });
   mechaLine(G, 'eldest', 'turtles', 'A pigeon… of iron. Mmm. We have seen… stranger. In 1911.');
   return {};

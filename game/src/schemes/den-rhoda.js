@@ -49,7 +49,7 @@ export function installDenRhoda(G) {
     ]);
   });
   G.bus.on('talk', (t, e) => {
-    if (e.who === 'bigsal' && onStep(G, 'den-rhoda', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('bigsal', 'She ain\'t raiding today. Get her ledge back and the Mob\'ll talk. Maybe.')]); }); }
+    if (!e.first && e.who === 'bigsal' && onStep(G, 'den-rhoda', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('bigsal', 'She ain\'t raiding today. Get her ledge back and the Mob\'ll talk. Maybe.')]); }); }
   });
   mechaLine(G, 'rhoda', 'rhoda', 'A metal pigeon. Heavy? I could lift its head. Probably. Don\'t make it heavier.');
   return {};

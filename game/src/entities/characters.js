@@ -229,7 +229,9 @@ export class Characters {
       lines = T[i].map((t) => (typeof t === 'string' ? { who: id, text: t } : { who: id, ...t }));   // #43: a regular's line may carry a sound ({ text, voice })
     } else lines = [{ who: id, text: '…' }];
     if (c) c.yaw = Math.atan2(G.gus.position.x - c.x, G.gus.position.z - c.z);
-    const ev = { who: id };
+    // first: this session's first talk with them, when their own lines say who they are: a scheme step's hint waits for the next
+    // talk (it then sets quiet and is said instead of these: timers due together run last-set first, so these got in before it)
+    const ev = { who: id, first: !snowy && !this.talkIdx[id] };
     G.bus.emit('talk', ev);
     if (ev.quiet) return;   // fix-19: a listener answered with a bubble of its own (Pickles giving way on a retry)
     // a scheme may have its own lines for this talk (the engine's step does): show the generic ones only if nothing else spoke

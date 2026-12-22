@@ -89,8 +89,8 @@ export function installPartTalons(G) {
   });
   G.bus.on('given', (t, e) => { if ((e.to === 'rigby' || e.to === 'mamamask') && G.state.flags['union.paid']) G.later(1.4, () => bubbleOver(G, 'ringo', 'Ooh, she\'s fed. NOW we\'re cooking.', 2.4)); });
   G.bus.on('talk', (t, e) => {
-    if (e.who === 'mamamask' && onStep(G, 'part-talons', 2) && !G.state.flags['union.paid']) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('mamamask', 'Nobody touches that machine on an empty stomach, sweetie. One slice. Any slice. Union rules.')]); }); }
-    if (e.who === 'ringo' && onStep(G, 'part-talons', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('ringo', 'She\'d FLY off a big enough bump, boss. Frozen. In the KEEP CLEAR bit. Then floor it, straight north!')]); }); }
+    if (!e.first && e.who === 'mamamask' && onStep(G, 'part-talons', 2) && !G.state.flags['union.paid']) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('mamamask', 'Nobody touches that machine on an empty stomach, sweetie. One slice. Any slice. Union rules.')]); }); }
+    if (!e.first && e.who === 'ringo' && onStep(G, 'part-talons', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('ringo', 'She\'d FLY off a big enough bump, boss. Frozen. In the KEEP CLEAR bit. Then floor it, straight north!')]); }); }
   });
 
   // step 3: Ringo rides on the back; his comments on the misses
