@@ -139,8 +139,8 @@ export class Hud {
     // current goal
     const g = v.goal;
     const gk = g ? g.key : '';
-    if (L.goal !== gk) {
-      L.goal = gk;
+    if (L.goal !== gk || L.goalWho !== this.G.state?.player) {   // (#59: a swap at the Nest rewrites it: the text may name the bird)
+      L.goal = gk; L.goalWho = this.G.state?.player;
       if (g && this.goalHidden !== gk) {
         $.goalT.textContent = g.goal;
         $.goalO.textContent = g.obstacle || '';

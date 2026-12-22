@@ -202,6 +202,7 @@ export class BigFlock {
 
 // ------------------------------------------------------------------ the orchestrator (a mod in G.mods)
 export class Finale {
+  riders = {};   // #59: the birds' bodies for the Mecha's head, by id
   constructor(G) {
     this.G = G;
     this.group = new THREE.Group();
@@ -227,12 +228,14 @@ export class Finale {
     // the cave's doors (the park side of the sealed Workshop)
     this.#buildDoors();
     // Gus, standing on the Mecha's head (his own size: 0.32 m, whatever the Mecha's scale)
-    const stand = await G.registry.baked('gus-stand');
-    if (stand) {
-      this.gusMesh = new THREE.Mesh(stand.geometry, stand.makeMaterial());
-      this.gusMesh.castShadow = true;
-      this.gusMesh.visible = false;
-      this.mecha.seat.add(this.gusMesh);
+    // (#59: or Dove, when she's the one out: gusMesh below is whichever bird is playing)
+    for (const k of ['gus', 'dove']) {
+      const stand = await G.registry.baked(k + '-stand').catch((e) => { if (k === 'gus') throw e; return null; });
+      if (!stand) continue;
+      const m = this.riders[k] = new THREE.Mesh(stand.geometry, stand.makeMaterial());
+      m.castShadow = true;
+      m.visible = false;
+      this.mecha.seat.add(m);
     }
     // the stages
     this.parts = { biggify: new Biggify(this), stomp: new Stomp(this), climb: new Climb(this), shout: new Shout(this) };
@@ -304,8 +307,10 @@ export class Finale {
   flash(secs = 0.25) { this.$.flash.className = 'flash on'; this.flashT = secs; }
   black(on, text = '') { this.$.black.textContent = text; this.$.black.className = 'black' + (on ? ' on' : ''); }
   pressed(a) { return this.G.input.pressed(a); }
+  /** The bird on the Mecha's head: who's out (Gus if Dove's body didn't load). */
+  get gusMesh() { return this.riders[this.G.state?.player] || this.riders.gus; }
   /** Sets the Mecha's scale (and keeps Gus his own size on its head). */
-  setScale(s) { this.mecha.root.scale.setScalar(s); if (this.gusMesh) this.gusMesh.scale.setScalar(1.5 / s); }   // Gus a touch larger than life up there, so he reads
+  setScale(s) { this.mecha.root.scale.setScalar(s); for (const m of Object.values(this.riders)) m.scale.setScalar(1.5 / s); }   // Gus a touch larger than life up there, so he reads
   /** Moves the Mecha out of the Workshop scaffold and into the park (or another parent). */
   takeMecha(parent = this.group) {
     const m = this.mecha;
@@ -334,7 +339,7 @@ export class Finale {
       G.workshop.restore();
       this.monumentOn = false;
     }
-    if (this.gusMesh) this.gusMesh.visible = false;
+    for (const m of Object.values(this.riders)) m.visible = false;
   }
   /** Where the Mecha stands after the finale: the Great Lawn, facing south. */
   monument() { const x = -8, z = 472; return { x, z, y: this.G.terrain.heightAt(x, z), yaw: Math.PI * 0.92 }; }

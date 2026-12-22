@@ -59,7 +59,7 @@ export async function installDenGeese(G) {
   });
   // Gertrude watches the Great Lawn from the north path at Afternoon in step 2
   G.bus.on('talk', (t, e) => {
-    if (e.who === 'gertrude' && onStep(G, 'den-geese', 2)) G.later(0, () => { if (!G.dialogue.open) G.say([L('gertrude', 'Those picnickers on the Great Lawn eat SANDWICHES. If the signs let them share… HONK.')]); });
+    if (e.who === 'gertrude' && onStep(G, 'den-geese', 2)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('gertrude', 'Those picnickers on the Great Lawn eat SANDWICHES. If the signs let them share… HONK.')]); }); }
   });
   mechaLine(G, 'gertrude', 'geese', 'A giant pigeon? Does it HONK? It should honk. Put a honk in it.');
   const N1 = SIGNS.find((s) => s.id === 'N1');

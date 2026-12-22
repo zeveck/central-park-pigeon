@@ -70,6 +70,7 @@ export class Street {
       const s = PROLOGUE.vanStop;
       this.van.pos = { ...s }; this.van.arrived = true; this.van.drive = null;
       this.#place(this.vanMesh, s.x, s.z, s.yaw + VAN_FWD);
+      this.vanMesh.rotation.x = 0;   // (level, if a drive was cut off as it braked)
     }
     if (this.prickett) {
       this.prickett.out = vanHere && phase === 'morning';

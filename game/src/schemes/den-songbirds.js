@@ -101,7 +101,7 @@ export async function installDenSongbirds(G) {
   });
   // talking to the Racket during the scheme
   G.bus.on('talk', (tp, e) => {
-    if (e.who === 'mimi' && onStep(G, 'den-songbirds', 3)) G.later(0, () => { if (!G.dialogue.open) G.say([L('mimi', 'Something NOBODY does, sweetie. I\'ll be by the ice-cream truck all afternoon. Watching.')]); });
+    if (e.who === 'mimi' && onStep(G, 'den-songbirds', 3)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('mimi', 'Something NOBODY does, sweetie. I\'ll be by the ice-cream truck all afternoon. Watching.')]); }); }
   });
   mechaLine(G, 'mimi', 'songbirds', 'A giant pigeon made of junk? Darling, I can do its VOICE already. Listen: *CLANK*.');
 

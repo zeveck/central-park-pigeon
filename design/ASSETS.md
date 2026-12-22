@@ -433,6 +433,7 @@ Code-built, no generation: the peas tub, the wire shopping cart, the gold cuffli
 | Dove without a scarf (her character portrait) | portraits/dove.webp | imagegen2 medium edit, then saturation 0.55 (it drifted pink) | | 1 | ≈ $0.06 |
 | The Santa hat on all 13 | portraits/*-santa.webp | nanogen 2.1 edits, gus-santa.webp as the hat reference | | 1 each | ≈ $0.65 |
 | Dove's voice (5 lines) | audio/voice/dove-{greeting,frenzy,nest,born-for-this,places-darling}.mp3 | audiogen eleven_v4, library voice "Barb - Proper and Natural" (aUh2Y1PwveGIMtMehG38), stability 0.4 | levelled to the Duchess (mean ≈ -21.5 dB); words not machine-checked (no speech-to-text) | 1 each | ≈ $0.05 |
-| **Total** | | | | | **≈ $1.91** |
+| Dove asleep (her nap screen) | ui/nap-dove.jpg | imagegen2 medium, edit of ui/nap-gus.jpg + her portrait, resized to 512 | same lamppost, sky and framing as his | 1 | ≈ $0.07 |
+| **Total** | | | | | **≈ $1.98** |
 
-**Running total: ≈ $125.94** (previous $124.03 + $1.91; the meshgen models were paid in Meshy credits).
+**Running total: ≈ $126.01** (previous $124.03 + $1.98; the meshgen models were paid in Meshy credits).

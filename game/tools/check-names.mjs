@@ -17,6 +17,7 @@ export const ALLOW = [
   ['systems/partner.js', 'Gus'],            // the waiting partner's own lines
   ['setpieces/wedding.js', "name: 'Gus'"],  // #59: the wedding as Dove: Gus on the bridge rail
   ['world/water.js', 'the ice is solid for Gus'],   // a comment inside the water shader's GLSL (never shown)
+  ['data/credits.js', 'Starring'],          // the credits name both birds, whoever is out
   ['ui/screens.js', "Who's going out"],
   ['ui/screens.js', 'is out'],              // the save slot says which bird is out: names each bird
   ['ui/screens.js', 'starts again on his lamppost'],   // a replaced save starts a new game, always as Gus

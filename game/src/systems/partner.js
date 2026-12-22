@@ -175,6 +175,7 @@ export class Partner {
     const G = this.G;
     this.scene = null;
     this.stage = null;
+    if (!this.promised) this.told = false;   // (a New Game after a finished Prologue: say it again when its turn comes)
     for (const b of Object.values(this.birds)) { b.at = null; b.arrive = null; b.scarfId = null; b.hatCrowns = null; }
     G.gus.setLook(this.st.player === 'dove' && this.birds.dove ? 'dove' : 'gus');
     this.refresh();
@@ -196,7 +197,7 @@ export class Partner {
     const G = this.G;
     if (!this.promised || this.scripted || this.scene) return false;
     if (G.screen !== 'play' || G.midScene() || G.menus?.open || G.dialogue.open || G.finale?.running || G.vehicles?.driving) return false;
-    if (G.gus.mode === 'fly' || G.gus.mode === 'drive') return false;
+    if (G.gus.mode === 'fly' || G.gus.mode === 'drive' || G.napBlocked()) return false;   // (nor mid-race, mid-fight…: the nap's rules; she'll be at the next Nest visit)
     const st = this.st, d = G.chars.find('duchess'), dove = this.birds.dove;
     const n = NESTS.find((q) => q.id === nestId);
     if (!n || !dove) return false;
@@ -314,7 +315,7 @@ export class Partner {
     const say = () => G.say(lines.map((t) => ({ ...who, text: t })));
     if (k !== 'dove') { say(); return; }
     // Dove at the Nest answers as she would on the Swells' roof (step 5: what a talk with her unlocks stays reachable while
-    // she's lent): the scenes' 'talk' listeners speak first (part-power's rehearsal and said.dove.after lines), else banter
+    // she's lent): the scenes' 'talk' listeners speak instead (part-power's rehearsal and said.dove.after lines set ev.quiet), else banter
     const ev = { who: 'dove', partner: true };
     G.bus.emit('talk', ev);
     if (ev.quiet) return;

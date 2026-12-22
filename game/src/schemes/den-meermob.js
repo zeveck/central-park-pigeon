@@ -59,7 +59,7 @@ export function installDenMeerMob(G) {
     ]);
   });
   G.bus.on('talk', (t, e) => {
-    if (e.who === 'bigsal' && onStep(G, 'den-meermob', 1)) G.later(0, () => { if (!G.dialogue.open) G.say([L('bigsal', 'Show me your crew, kid. Thirty birds. Through the gap.', 'bigsal-greeting'), L('feathers', `You've got ${derived(G.state).flock}. I counted.`)]); });
+    if (e.who === 'bigsal' && onStep(G, 'den-meermob', 1)) { e.quiet = true; G.later(0, () => { if (!G.dialogue.open) G.say([L('bigsal', 'Show me your crew, kid. Thirty birds. Through the gap.', 'bigsal-greeting'), L('feathers', `You've got ${derived(G.state).flock}. I counted.`)]); }); }
   });
   mechaLine(G, 'bigsal', 'meermob', 'A pigeon the size of a building? Kid. Now THAT\'S a crew.');
   return {

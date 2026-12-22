@@ -145,7 +145,7 @@ export class Rangers {
     const mx = c.x - (c.px ?? c.x), mz = c.z - (c.pz ?? c.z), moved = Math.hypot(mx, mz);
     c.px = c.x; c.pz = c.z;
     const want = moved > 1e-4 ? Math.atan2(mx, mz) : c.yaw;
-    if (c.viewYaw == null || moved > 2) c.viewYaw = want;   // (placed, or a jump)
+    if (c.viewYaw == null || moved > 2) c.viewYaw = c.yaw;   // (placed, or a jump: a phase change parks it as it's meant to stand)
     const dv = Math.atan2(Math.sin(want - c.viewYaw), Math.cos(want - c.viewYaw));
     c.viewYaw += Math.sign(dv) * Math.min(Math.abs(dv), (moved > 1e-4 ? 9 : 3) * dt);
     c.holder.position.set(c.x, c.y, c.z);

@@ -790,8 +790,8 @@ async function boot() {
     Promise.all(['tree-elm', 'tree-maple', 'tree-oak', 'tree-elm-lod', 'tree-maple-lod', 'tree-oak-lod'].map((id) => registry.baked(id).then((b) => [id.replace('tree-', ''), b]))),
     Promise.all(['lamppost', 'bench'].map((id) => registry.baked(id).then((b) => [id, b]))),
     registry.baked('pigeon-plain-fly'),
-    registry.baked('dove-stand'),   // #59: Dove's own body (entities/dove-rig.js)
-    registry.baked('dove-fly'),
+    registry.baked('dove-stand').catch(() => null),   // #59: Dove's own body (entities/dove-rig.js); if it can't load, the game still starts, without her
+    registry.baked('dove-fly').catch(() => null),
   ]);
   if (!stand || !fly) throw new Error('Gus models are missing from assets/models/');
   const textures = { ...tex, clouds: bands[0], skylineDay: bands[1], skylineNight: bands[2] };
@@ -1347,7 +1347,7 @@ async function boot() {
     G.napping = { t: 0, phase, applied: false, notes: [] };
     const fade = document.getElementById('fade');
     fade.className = 'on';
-    fade.querySelector('.msg').innerHTML = `<img class="napimg" src="assets/ui/nap-gus.jpg" alt="">Napping until ${PHASE_LABEL[phase]}…`;   // polish (P18): Gus asleep, not a bare navy screen
+    fade.querySelector('.msg').innerHTML = `<img class="napimg" src="assets/ui/nap-${G.state.player === 'dove' ? 'dove' : 'gus'}.jpg" alt="">Napping until ${PHASE_LABEL[phase]}…`;   // polish (P18): Gus asleep, not a bare navy screen
     fade.classList.add('nap');
     audio.synth('napChime');
     return true;

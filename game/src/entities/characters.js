@@ -72,7 +72,7 @@ export class Characters {
       const c = { id, def, look, model, baked, x: pos.x, y: pos.y, z: pos.z, yaw: def.at.yaw ?? (Math.atan2(-pos.x, 300 - pos.z) % 6.28), home: { ...pos, yaw: def.at.yaw }, here: null, tween: null, bobT: id.length };
       // #59: Dove in her own body (dove-stand / dove-fly, entities/dove-rig.js), standing or flying; the plain pigeon tinted
       // white was "too much like a white Gus". Looks only: where she is, her yaw and her tweens are as before.
-      if (id === 'dove') c.bird = makeBirdBody(G, 'dove', { stand: await G.registry.baked('dove-stand'), fly: await G.registry.baked('dove-fly') });
+      if (id === 'dove') c.bird = makeBirdBody(G, 'dove', { stand: await G.registry.baked('dove-stand').catch(() => null), fly: await G.registry.baked('dove-fly').catch(() => null) });
       c.mesh = c.bird ? c.bird.root : this.#body(c, morphs);
       if (c.bird) c.bird.scarf.wrap.visible = c.bird.scarf.tails.visible = false;
       c.ref = model === sp.model ? baked : await G.registry.baked(sp.model);   // batch-2: the species model the head unit is for

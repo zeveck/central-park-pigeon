@@ -310,7 +310,7 @@ export class Collect {
     const b = this.P.ramble;
     if (this.#ok(b) && this.#near(b)) {
       const birder = G.humans.agents.find((a) => a.out && a.role === 'birder' && Math.hypot(a.x - e.x, a.z - e.z) < 3.5);
-      if (birder) { G.bubbles.add('Oh! A…', { at: () => ({ x: birder.x, y: (birder.y ?? 0) + 2.1, z: birder.z }), ttl: 1.6 }); G.later(1.8, () => { G.bubbles.add('…just a pigeon.', { at: () => ({ x: birder.x, y: (birder.y ?? 0) + 2.1, z: birder.z }), ttl: 2 }); this.award('ramble'); }); }
+      if (birder) { G.bubbles.add('Oh! A…', { at: () => ({ x: birder.x, y: (birder.y ?? 0) + 2.1, z: birder.z }), ttl: 1.6 }); G.later(1.8, () => { G.bubbles.add('{@…just a pigeon.|…a white DOVE!}', { at: () => ({ x: birder.x, y: (birder.y ?? 0) + 2.1, z: birder.z }), ttl: 2 }); this.award('ramble'); }); }
     }
     const m = this.P.mall;
     if (e.type === 'perch' && this.#ok(m) && G.gus.perch?.id === 'dolores-hat') { G.later(0.6, () => this.award('mall')); }
