@@ -111,7 +111,7 @@ roam, with postcards, Summit Perches and golden pretzels to collect.
 white pigeon with a career in weddings, who wants in on Feed the Birds. From
 then on, "Who's going out?" at any Nest swaps the two of them, and the other
 waits there for a chat. Everything you've done carries over, and each keeps
-their own scarf and hat. The story is the same, but the park reacts to who's in
+their own scarf. The story is the same, but the park reacts to who's in
 front of it, and when Bow Bridge needs its dove release, that's you in the
 basket.
 
