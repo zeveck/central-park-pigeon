@@ -908,7 +908,8 @@ export class Gus {
     }
     // #65/#66: afloat he sits in the water to the belly (the waterline ~7.5 cm up a 0.32 m bird), with a gentle bob;
     // the float pose (gus-skin.js) tucks his feet and paddles them (looks only). It looked like walking on the water.
-    const afloat = this.floating && this.mode === 'walk';
+    // (and through the take-off's crouch off the water: standing there for a moment showed his feet on the surface)
+    const afloat = this.floating && (this.mode === 'walk' || this.mode === 'takeoff');
     if (afloat) {
       this.bobT = (this.bobT || 0) + dt;
       const pk = Math.min(1, this.speed / FLOAT.paddle);
