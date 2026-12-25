@@ -310,14 +310,14 @@ body.cine #hud .tl, body.cine #hud .stats, body.cine #hud .meters, body.cine #hu
 
 /* turn your phone */
 #turn { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #26351f; color: #fff8ea; text-align: center; font-family: 'Fredoka', sans-serif; font-size: 22px; }
-@media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
+@media (orientation: portrait) and (pointer: coarse) { html:not(.pc) #turn { display: grid; } }
 #turn img { width: 120px; height: 120px; border-radius: 50%; animation: tilt 2s ease-in-out infinite; display: block; margin: 0 auto 14px; }
 @keyframes tilt { 50% { transform: rotate(-90deg); } }
 
 /* touch HUD tweaks */
 body.touch #hud .portrait .rkey, body.touch .hints, body.touch #map .legend span.hints { display: none; }
 /* polish (P8): a phone (no hover, coarse pointer) never shows keyboard hints, even after a stray key event; a controller does */
-@media (hover: none) and (pointer: coarse) { body:not(.pad) .hints, body:not(.pad) #map .legend span.hints, body:not(.pad) #hud .portrait .rkey { display: none; } }
+@media (hover: none) and (pointer: coarse) { html:not(.pc) body:not(.pad) .hints, html:not(.pc) body:not(.pad) #map .legend span.hints, html:not(.pc) body:not(.pad) #hud .portrait .rkey { display: none; } }
 @media (max-height: 460px) {
   #hud .goal { max-width: 34vw; font-size: 12px; }
   #hud .meters, #hud .stats { max-width: calc(66vw - 48px - var(--safe-l, 0px) - var(--safe-r, 0px)); }
@@ -542,7 +542,7 @@ body.photo > *:not(#game):not(#photo):not(.overlay):not(#fpsbox) { visibility: h
 #photo .phints .key { min-width: 0; }
 #photo .note { position: absolute; left: 50%; top: calc(62px + var(--safe-t)); transform: translateX(-50%); max-width: min(560px, 80vw); text-align: center; background: rgba(20, 24, 34, 0.72); padding: 8px 16px; border-radius: 14px; font-size: 16px; opacity: 0; transition: opacity 0.25s; text-wrap: balance; }
 #photo .note.on { opacity: 1; }
-@media (pointer: coarse) { #photo .phints { display: none; } }
+@media (pointer: coarse) { html:not(.pc) #photo .phints { display: none; } }
 @media (max-height: 480px) {
   #photo .chip { padding: 6px 11px; font-size: 14px; }
   #photo .shutter { width: 78px; height: 78px; right: calc(16px + var(--safe-r)); bottom: calc(14px + var(--safe-b)); }

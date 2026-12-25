@@ -82,7 +82,7 @@ export function createInput(target = window, { canvas = null, bindings = DEFAULT
   const stick = { x: 0, y: 0 };      // touch stick (x right, y forward)
   const autoStick = { x: 0, y: 0 };
   const pad = { x: 0, y: 0, rx: 0, ry: 0, id: null, connected: false, sprintLatch: false, family: 'xbox', standard: true, seen: false };
-  let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';   // Fixes-1: a phone starts on touch (prompts, Controls)
+  let device = !/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';   // Fixes-1: a phone starts on touch (prompts, Controls)
   let lastLookManual = -1e9;           // time (s) of the last manual camera move
   let clock = 0;
   let wantLock = false;

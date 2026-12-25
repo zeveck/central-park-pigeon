@@ -722,7 +722,8 @@ async function boot() {
   try { const sp = localStorage.getItem('cpp-preset'); if (settings.graphics === 'auto' && PRESETS[sp] && sp !== 'high') savePreset('auto-' + sp); } catch { /* */ }
   const { preset, auto, reason } = choosePreset();
   G.preset = preset; G.presetAuto = auto; G.presetReason = reason;
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  // Windows is a computer, whatever its browser says about touch (Chrome there can claim a touchscreen that isn't there, and no mouse); a real touch still counts
+  if (!/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
   // ---------------------------------------------------------------- renderer
   const renderer = new THREE.WebGLRenderer({ antialias: preset.id !== 'low', powerPreference: 'high-performance' });
@@ -2107,7 +2108,7 @@ async function boot() {
   // leaving the page saves where Gus is, unless a scene, the finale or a nap is mid-way
   addEventListener('blur', () => { if (G.screen === 'play' && !G.frozen && !G.reportOpen?.()) G.pause(); });
   addEventListener('pagehide', () => saveOnLeave());
-  matchMedia('(orientation: portrait) and (pointer: coarse)').addEventListener?.('change', (e) => { if (e.matches && G.screen === 'play' && !G.frozen) G.pause(); });   // the "turn your phone" card is up
+  matchMedia('(orientation: portrait) and (pointer: coarse)').addEventListener?.('change', (e) => { if (e.matches && !/Windows NT/.test(navigator.userAgent) && G.screen === 'play' && !G.frozen) G.pause(); });   // the "turn your phone" card is up
   function saveOnLeave() {
     if (G.screen !== 'play' || G.frozen || G.midScene()) return;
     G.autosave('leave', true);

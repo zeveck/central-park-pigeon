@@ -55,7 +55,7 @@ export function titleScreen(G) {
     },
     reopen() { s.drawMenu(); s.updatePress(); },
     updatePress() {
-      const touch = G.input.device === 'touch' || matchMedia('(pointer: coarse)').matches;
+      const touch = G.input.device === 'touch' || (!/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches);
       press.textContent = touch ? 'Tap to start' : 'Press any key or button';
       // Fixes-2: the menu is already up, so "Press any key or button" under it only read as a second, competing step
       // (any key or click still wakes the audio). Kept for a title without a menu (none today).

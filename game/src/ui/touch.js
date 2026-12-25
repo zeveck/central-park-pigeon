@@ -30,7 +30,7 @@ export class TouchControls {
     TouchControls.current = this;
     this.visible = false;
     const show = () => { if (!this.visible) { this.visible = true; this.el.classList.add('on'); } };
-    if (matchMedia('(pointer: coarse)').matches) show();
+    if (!/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches) show();
     window.addEventListener('touchstart', show, { passive: true, once: true });
 
     const stick = this.el.querySelector('.stick'), knob = this.el.querySelector('.knob');

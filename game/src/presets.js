@@ -42,7 +42,7 @@ export function choosePreset() {
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch { /* private mode */ }
   if (saved && saved !== 'auto' && PRESETS[saved]) return { preset: PRESETS[saved], auto: false, reason: 'chosen in settings' };
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const touch = !/Windows NT/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches;
   if (touch) return { preset: PRESETS.low, auto: true, reason: 'touch device' };
   // The ladder (2026-12-18): Auto starts on Low (a fresh Windows browser on High lost its graphics context while
   // loading) and climbs one level a load after smooth play (AutoProbe.onRaise), up to autoCeiling(): never past a
