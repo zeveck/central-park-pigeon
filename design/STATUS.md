@@ -135,11 +135,12 @@
 44. `/gamegen --fix #64 #68 --no-confirm --plans none` (2026-12-20; a clone, not pushed; the person: skip #63 and #59, so #64 is built without #63's hand-off to Sue):
     - #64: Prickett's spikes don't read (https://github.com/zeveck/central-park-pigeon/issues/64)
     - #68: Seasons: spring blossom and summer green (https://github.com/zeveck/central-park-pigeon/issues/68)
+45. `/gamegen --feedback-server` (2026-12-26; waiting on a Cloudflare Workers key and the reports app's name)
 ## Settings
 
 - 3D: yes
 - Gamepad: yes
-- Feedback: on (Report a bug button, GitHub issues)
+- Feedback: on (Report a bug button, GitHub issues); report server wanted (--feedback-server, 2026-12-26), switched on at the next publish once the reports app and Cloudflare key exist
 - Saves: 3
 - Platform: desktop-first (keyboard + mouse, controller); phones best-effort (touch controls, auto Low preset, smoke-tested only)
 - Target: web (three.js, vendored from meshgen)
