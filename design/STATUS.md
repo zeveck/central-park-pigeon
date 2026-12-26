@@ -135,7 +135,7 @@
 44. `/gamegen --fix #64 #68 --no-confirm --plans none` (2026-12-20; a clone, not pushed; the person: skip #63 and #59, so #64 is built without #63's hand-off to Sue):
     - #64: Prickett's spikes don't read (https://github.com/zeveck/central-park-pigeon/issues/64)
     - #68: Seasons: spring blossom and summer green (https://github.com/zeveck/central-park-pigeon/issues/68)
-45. `/gamegen --feedback-server` (2026-12-26; waiting on a Cloudflare Workers key and the reports app's name)
+45. `/gamegen --feedback-server` (2026-12-26; reports app "SynapticNoise Bug Reports" made (synapticnoise-bug-reports, key in .env); installed 2026-12-26; turns on at the next publish)
 ## Settings
 
 - 3D: yes
