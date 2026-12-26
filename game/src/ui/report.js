@@ -16,7 +16,8 @@
 //   tracking the pad but hands its presses to padPress below. ○ / B closes the
 //   form, the D-pad and stick move focus through it, ✕ / A presses the focused
 //   button. A pad can't type, so the form has one-press choices that fill the
-//   title. Sending opens GitHub in a new tab; a controller press isn't a browser
+//   title. With the report server (the endpoint attribute, set at publishing) Send files the report from the
+//   form, screenshot included. Without it (link mode), sending opens GitHub in a new tab; a controller press isn't a browser
 //   "user gesture", so the browser may block that tab: the form then says
 //   plainly that the last step needs a mouse, touch or keyboard.
 
@@ -182,8 +183,11 @@ function installQuickAndPad(G, fb) {
       ps.className = 'pad-send';
       sr.querySelector('.submit-btn')?.after(ps);
     }
-    // honest about what a controller can do: GitHub's page is where the report is finished
-    ps.innerHTML = `Opens GitHub to finish, which needs a mouse, touch or keyboard (and a GitHub account). ${pg('uiBack')} closes this.`;
+    // honest about what a controller can do: with the report server (endpoint) Send files it from here; in link
+    // mode GitHub's page is where the report is finished
+    ps.innerHTML = fb.getAttribute('endpoint')
+      ? `Sends it straight to the developers, with a screenshot. ${pg('uiBack')} closes this.`
+      : `Opens GitHub to finish, which needs a mouse, touch or keyboard (and a GitHub account). ${pg('uiBack')} closes this.`;
     const hint = sr.querySelector('.quick-hint');
     if (hint) hint.hidden = true;
     sr.querySelectorAll('.quick-pill').forEach((b) => b.classList.remove('active'));
