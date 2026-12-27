@@ -131,8 +131,15 @@ frame), call your crew into the shot, and snap. Photos go to an album in your
 browser, where you can download or share them.
 
 **Seasons.** The park follows your calendar: pink and white blossom in spring,
-full green in summer, gold and red in autumn and winter. Add `?month=4` to the
-address to peek at April.
+full green in summer, gold and red in autumn, bare branches in winter. Add
+`?month=4` to the address to peek at April.
+
+**A hat for each season.** Some of the park's statues wear the season's hat: a
+daisy crown in spring, a straw sun hat in summer, an acorn beanie in autumn and
+a Santa hat in December. Land on one, peck to take its hat, and the park keeps
+that hat's season for as long as Gus or Dove wears it, in any month: petals and
+the odd light shower for the daisies, falling leaves for the acorn. Change hats,
+or go bareheaded, at any Nest's wardrobe.
 
 **The Santa hat (a December special).** In December, five of the park's
 statues wear Santa hats: the Sled Dog, the girl on the mushroom, the Bethesda
@@ -156,7 +163,8 @@ in the same browser and its pattern book offers a free pattern, A Scarf for
 Gus/Dove. Knit it in any yarns you like, and the next time you play, whichever
 of them is out is wearing it, stitch for stitch. It stays in the Nest wardrobe
 as "Hand-knit in Knit Knack" for either of them; knit a new one and it goes on
-instead.
+instead. It has four hats too, one for each season: finish one there and it
+turns up on a pigeon's head here, in your yarns, and brings its season with it.
 
 Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L, or hold
 Create on a controller for a second) sends it with a screenshot, no GitHub
