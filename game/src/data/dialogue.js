@@ -91,6 +91,7 @@ export const PROLOGUE_LINES = {
     { who: 'prickett', text: 'Morning, birds! Del Prickett, Prickett Pest-Pro. Lovely park.' },
     { who: 'prickett', text: 'Spikes on the Plaza, the Reservoir, the museum and the Fifth Avenue ledge. Nothing personal, birds. Contract.' },
     { who: 'duchess', text: 'Our LAMPPOSTS! {Gus}, darling, this means war. Several wars.' },
+    { who: 'duchess', text: 'But first, Dove. She\'s waiting at your Nest, darling, and she does NOT like to wait.' },   // #63: where to go next
   ],
   tooBig: 'Too big. Must be for someone important.',
 };

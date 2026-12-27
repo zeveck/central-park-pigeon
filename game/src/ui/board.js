@@ -152,11 +152,11 @@ export function boardScreen(G) {
         const ans = G.schemes.eldersAnswer();
         if (ans.locked) eldersOut.textContent = ans.text;
         else { G.ui.eldersFor = G.state.tracked; render(); G.audio.play('turtle-grumble', { ui: true }); }
-      } else if (a === 'track') { G.state.tracked = b.dataset.id; render(); el.querySelector(`[data-card="${b.dataset.id}"]`)?.focus(); G.guide?.dismiss(); }
+      } else if (a === 'track') { G.state.tracked = b.dataset.id; G.guide?.picked(b.dataset.id); render(); el.querySelector(`[data-card="${b.dataset.id}"]`)?.focus(); G.guide?.dismiss(); }
       else if (a === 'napto' && !b.classList.contains('dis')) { G.closeMenus(); G.nap(b.dataset.phase); }
       return;
     }
-    if (pc && !pc.classList.contains('done') && pc.dataset.card) { G.state.tracked = pc.dataset.card; render(); el.querySelector(`[data-card="${pc.dataset.card}"]`)?.focus(); }
+    if (pc && !pc.classList.contains('done') && pc.dataset.card) { G.state.tracked = pc.dataset.card; G.guide?.picked(pc.dataset.card); render(); el.querySelector(`[data-card="${pc.dataset.card}"]`)?.focus(); }
   });
   el.addEventListener('mouseover', (e) => { const b = e.target.closest('button, [tabindex="0"]'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });
   return s;

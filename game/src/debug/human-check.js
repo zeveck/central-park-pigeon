@@ -27,8 +27,8 @@ export class HumanCheck {
 
   /** What the screen shows right now (for the log and the decisions). */
   screen() {
-    const G = this.G, gl = G.schemes.goal();
-    const tg = G.schemes.targets()[0] || null;   // the HUD compass's target marker (what the goal card points at)
+    const G = this.G, gl = G.guide.goalCard();   // #63: what the card shows (an errand to a Nest included)
+    const tg = G.guide.compassTargets()[0] || null;   // the HUD compass's target marker (what the goal card points at)
     return {
       goal: gl?.goal || null, obstacle: gl?.obstacle || null, key: gl?.key || null,
       target: tg ? { x: tg.x, z: tg.z, label: tg.label } : null,

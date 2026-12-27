@@ -277,7 +277,7 @@ export function mapScreen(G) {
     // Fixes-2 (P2): every open card's target gets a dim ring; the tracked one keeps its bright marker
     const tracked = G.state.tracked;
     for (const id of G.schemes.openList()) if (id !== tracked) for (const t of G.schemes.targets(id)) { const [px, py] = v.toPx(t.x, t.z); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([3, 3]); g.beginPath(); g.arc(px, py, 6, 0, 6.3); g.stroke(); g.setLineDash([]); }
-    for (const t of G.schemes.targets()) dot(t.x, t.z, '#ffffff', 5, '#e07b39');
+    for (const t of G.guide.compassTargets()) dot(t.x, t.z, '#ffffff', 5, '#e07b39');
     if (G.state.waypoint) { const w = G.state.waypoint; dot(w.x, w.z, '#2fa39a', 6, '#ffffff'); }
     labels(v, seenAt);
     // Gus

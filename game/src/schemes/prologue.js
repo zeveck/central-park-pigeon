@@ -262,7 +262,7 @@ export function installPrologue(G) {
       { wait: 0.35 },
       { cam: { pos: [cam2.x, G.surfaceY(cam2.x, cam2.z, 1) + 0.45, cam2.z], look: [post.x + 0.4, 1.75, post.z], fov: 60, secs: 0.8 } },
       { wait: 1.2 },
-      { say: [PROLOGUE_LINES.prickett[2]] },
+      { say: [PROLOGUE_LINES.prickett[2], PROLOGUE_LINES.prickett[3]] },   // #63: …and where to go next: Dove, at your Nest
       { follow: true },
       // fun pass (P2): the Board tracks Sue first, so the swarm (just taught) is learnt cleanly on her slice before the ducks twist it
       { do: () => { G.chars.goHome(d); done(); if (G.schemes.isOpen('den-rats')) G.state.tracked = 'den-rats'; G.later(0.4, () => G.openMenu('board', { intro: 'pending' })); G.later(4, () => { G.tutor('coo', 'to gather your flock, hold it to swarm'); G.cooTutor = true; G.cooTutorT = 0; }); } },

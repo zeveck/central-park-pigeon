@@ -14,11 +14,18 @@
 //                  One line, at most once per few minutes, dismissible. It names where and who, never the answer: steps'
 //                  `where` (data/schemes.js) are locations, and the nudge and the Elders keep the how.
 //
+// #63 (new players were lost after the Prologue; design/changes/fix-63.md):
+//   an errand      stands in for the tracked step on the card, pin, compass, map and "Where to?": Dove waiting at the nearest
+//                  Nest (until she's lent, Sue is met, or Sue is picked on the Board), or a nap at the nearest Nest when the
+//                  step wants another time of day. goalCard() and targets() are what the HUD shows.
+//   early          until two crews are won: the pin always shows, "Where to?" comes up by itself when the goal changes, and
+//                  "Something to do" comes after 40 s.
+//
 // Setting "Guidance": subtle (default) | normal | off (nothing beyond the goal card).
 
 import { SCHEME } from '../data/schemes.js';
 import { CREW, phaseList, PHASE_LABEL, HAULERS } from '../data/crews.js';
-import { PLACES } from '../world/layout.js';
+import { PLACES, NESTS } from '../world/layout.js';
 import { derived } from '../state/gamestate.js';
 import { glyph } from './glyphs.js';
 import { icon } from './icons.js';
@@ -27,6 +34,11 @@ const MODES = {
   subtle: { near: 60, idle: 150, every: 300 },
   normal: { near: Infinity, idle: 75, every: 180 },
 };
+const EARLY = { near: Infinity, idle: 40, every: 100 };   // #63: whatever the setting (but Off), until EARLY_CREWS are won
+const EARLY_CREWS = 2;
+const BY_SUE = 45;         // #63: this near Subway Sue, you've gone straight to her
+const NEST_KEEP = 40;      // m: another Nest must be this much nearer before an errand moves to it
+const WHEN = { morning: 'in the Morning', afternoon: 'in the Afternoon', dusk: 'at Dusk', night: 'at Night' };
 const REVEAL = 6, WHERE_SECS = 6, SUGGEST_SECS = 16;
 const ARRIVE = 3, FADE_FROM = 6.5;
 const PIN_UP = 35, PIN_DOWN = 4, GAP = 8;   // Polish-2: the pin's extent over its point (ui.css: bottom 4px, 26px tall, a 5px bob); the clear gap to the prompt
@@ -69,7 +81,45 @@ export class Guide {
 
   /** 'subtle' | 'normal' | null (off). */
   get modeId() { const m = this.G.settings.guidance; return MODES[m] ? m : m === 'off' ? 'off' : 'subtle'; }
-  get mode() { return MODES[this.modeId] || null; }
+  get mode() { const m = MODES[this.modeId]; return m ? (this.early ? EARLY : m) : null; }
+  /** #63: still finding your feet: fewer than two crews won (the Swells join in the Prologue and don't count). */
+  get early() { return (this.G.state?.crews || []).filter((c) => c !== 'swells').length < EARLY_CREWS; }
+
+  // ------------------------------------------------------------------ #63: errands (what to do before the tracked step)
+  /** { kind: 'dove' | 'nap', key, goal, obstacle, where, nest } or null. Reads only. */
+  errand() {
+    const G = this.G, E = G.schemes, st = G.state;
+    if (!this.mode || !st.flags.prologue || !E.goal()) return null;
+    const id = st.tracked, step = E.step(id);
+    if (id === 'den-rats' && E.stepIndex(id) === 0 && !this.skipNest && G.partner?.promised && !G.partner.scripted) {
+      const n = this.nearNest();
+      return { kind: 'dove', key: 'dove.' + n.id, nest: n, goal: `Meet Dove at the ${n.name}.`, obstacle: 'Nests are for naps, saves and swapping birds. (Or go straight to Subway Sue.)', where: `Dove is waiting at the ${n.name}` };
+    }
+    if (step.auto || E.coldSlice(step)) return null;
+    const r = this.readiness(step);
+    if (r.ok || !r.nap) return null;
+    const n = this.nearNest();
+    return { kind: 'nap', key: `${id}.${E.stepIndex(id)}.nap.${r.nap}.${n.id}`, nest: n, goal: step.goal, obstacle: `${step.when || `Best done ${WHEN[r.nap]}.`} Nap at the ${n.name} until then.`, where: `Nap at the ${n.name} until ${PHASE_LABEL[r.nap]}` };
+  }
+  /** The nearest Nest (the last one named, unless another is clearly nearer: the card mustn't flicker between two). */
+  nearNest() {
+    const g = this.G.gus.position, d = (n) => Math.hypot(n.x - g.x, n.z - g.z);
+    const best = NESTS.reduce((a, b) => (d(b) < d(a) ? b : a));
+    if (!this.nest || d(this.nest) - d(best) > NEST_KEEP) this.nest = best;
+    return this.nest;
+  }
+  nestTarget(n) { return { x: n.x, z: n.z, y: this.G.terrain.heightAt(n.x, n.z) + 1.2, icon: 'target', label: n.name, nest: n.id }; }
+  /** The goal card: the errand, else the tracked step's goal. */
+  goalCard() {
+    const e = this.errand(), g = this.G.schemes.goal();
+    return e ? { key: e.key, goal: e.goal, obstacle: e.obstacle, scheme: g.scheme } : g;
+  }
+  /** What the pin marks: the errand's Nest, else the tracked step's targets. */
+  targets() { const e = this.errand(); return e ? [this.nestTarget(e.nest)] : this.G.schemes.targets(); }
+  /** What the compass and the map mark: as the pin, but a nap keeps the step's own place too. */
+  compassTargets() { const e = this.errand(); return !e ? this.G.schemes.targets() : e.kind === 'nap' ? [this.nestTarget(e.nest), ...this.G.schemes.targets()] : [this.nestTarget(e.nest)]; }
+  /** A card was picked on the Board (or from a suggestion): Sue picked by hand means Sue, not Dove first. */
+  picked(id) { if (id === 'den-rats') this.skipNest = true; }
 
   /** Is the park on screen with nothing scripted, read or picked? (the marker and the cards hide otherwise) */
   free() {
@@ -84,10 +134,16 @@ export class Guide {
     if (this.whereT > 0) this.whereT -= dt;
     if (this.sugg && (this.sugg.t -= dt) <= 0) this.sugg = null;
     const M = this.mode;
-    if (!M || !G.state.flags.prologue || !this.free()) return;
-    // busy on the tracked step (at it, it can be done now, its nudge still to come): that's the nudge's job, not ours
+    if (!M || !this.free()) return;
     const E = G.schemes, id = G.state.tracked;
-    const step = id ? E.step(id) : null;
+    if (!this.skipNest && id === 'den-rats') { const s = G.chars?.find('sue'), g = G.gus.position; if (s && Math.hypot(s.x - g.x, s.z - g.z) < BY_SUE) this.skipNest = true; }
+    // #63: a new goal early on: where it is, without being asked
+    if (this.early) {
+      const key = this.goalCard()?.key;
+      if (key && key !== this.told) { this.told = key; this.revealT = Math.max(this.revealT, REVEAL); this.say(this.whereText()); }
+    }
+    // busy on the tracked step (at it, it can be done now, its nudge still to come): that's the nudge's job, not ours
+    const step = id && id !== 'prologue' ? E.step(id) : null;   // (#63: the Prologue has no nudges: the card may come at any time)
     if (step && !E.nudgeShown(id) && this.atStep(id, step) && this.readiness(step).ok) return;
     this.idleT += dt;
     if (this.idleT >= M.idle && G.state.time - this.lastSuggest >= M.every) {
@@ -103,7 +159,7 @@ export class Guide {
     if (G.screen !== 'play') return;
     if (!this.mode) { this.say('Guidance is off (Settings).'); return; }
     if (this.sugg) {   // the card's own suggestion: track it
-      if (this.sugg.id && SCHEME[this.sugg.id] && G.schemes.isOpen(this.sugg.id)) G.state.tracked = this.sugg.id;
+      if (this.sugg.id && SCHEME[this.sugg.id] && G.schemes.isOpen(this.sugg.id)) { G.state.tracked = this.sugg.id; this.picked(this.sugg.id); }
       this.sugg = null;
     }
     this.revealT = REVEAL;
@@ -120,6 +176,8 @@ export class Guide {
       const p = this.pick();
       return p ? p.text : 'Nothing pinned yet. Have a look round.';
     }
+    const er = this.errand();
+    if (er) return `${er.where} · ${this.distText(this.nestTarget(er.nest))}`;
     const where = step.where || step.goal.replace(/\.$/, '');
     const ts = E.targets(id), t = this.nearestTarget(ts);
     // a sign step: name the signs still to flip (the step's own `where` lists them all)
@@ -192,6 +250,10 @@ export class Guide {
    *  the Board show `title` as a small label of its own. */
   pick() {
     const G = this.G, E = G.schemes, st = G.state, g = G.gus.position;
+    // #63: the Prologue's own signs, then Dove, come before the rest
+    if (E.isOpen('prologue')) return E.goal() || !st.flags['prologue.card'] ? { id: 'prologue', title: '', text: this.whereText() } : null;
+    const er = this.errand();
+    if (er?.kind === 'dove') return { id: null, title: '', text: this.whereText() + '.' };
     const now = [], nap = [], broke = [];
     for (const id of E.openList()) {
       if (id === 'prologue' || id === 'finale' || E.busy.has(id)) continue;
@@ -240,7 +302,7 @@ export class Guide {
     // (the first minute has no card yet, but it has a target: the Prologue's sign)
     if (M && free && (G.schemes.goal() || G.state.tracked === 'prologue')) {
       const g = G.gus.position;
-      for (const t of G.schemes.targets()) {
+      for (const t of this.targets()) {
         if (t.sign && G.bubbles.has(`${t.sign}-clue`)) continue;   // the Prologue's own "!" is already over it
         const d = Math.hypot(t.x - g.x, t.z - g.z);
         if (d > M.near && this.revealT <= 0) continue;
@@ -301,5 +363,5 @@ export class Guide {
   }
 
   /** New Game / Continue: nothing carried over from the last game. */
-  reset() { this.revealT = 0; this.whereT = 0; this.idleT = 0; this.lastSuggest = -1e9; this.sugg = null; }
+  reset() { this.revealT = 0; this.whereT = 0; this.idleT = 0; this.lastSuggest = -1e9; this.sugg = null; this.told = null; this.skipNest = false; this.nest = null; }
 }

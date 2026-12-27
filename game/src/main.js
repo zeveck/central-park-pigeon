@@ -1831,10 +1831,11 @@ async function boot() {
       if (dist < 1.5) return;
       marks.push({ bearing: Math.atan2(dx, dz), dist: Math.round(dist), icon });
     };
-    for (const t of G.schemes.targets()) add(t.x, t.z, 'target');
+    const aims = G.guide.compassTargets();   // #63: the tracked step's, or the Nest to go to first
+    for (const t of aims) add(t.x, t.z, 'target');
     for (const m of G.mods) for (const k of m.compass?.() || []) add(k.x, k.z, k.icon);
     if (st.waypoint) add(st.waypoint.x, st.waypoint.z, 'waypoint');
-    for (const n of NESTS) { const dd = Math.hypot(n.x - gus.position.x, n.z - gus.position.z); if (dd < 160) marks.push({ bearing: Math.atan2(n.x - gus.position.x, n.z - gus.position.z), dist: null, icon: 'nest' }); }
+    for (const n of NESTS) { const dd = Math.hypot(n.x - gus.position.x, n.z - gus.position.z); if (dd < 160 && !aims.some((t) => t.nest === n.id)) marks.push({ bearing: Math.atan2(n.x - gus.position.x, n.z - gus.position.z), dist: null, icon: 'nest' }); }
     for (const it of G.items.world) if (G.items.def(it.id).cls !== 'light') add(it.x, it.z, 'box');
     const sp = project(gus.position.x, gus.position.y + 0.25, gus.position.z);
     const feet = project(gus.position.x, gus.position.y - 0.02, gus.position.z);   // Fixes-1: the prompt goes below these
@@ -1851,7 +1852,7 @@ async function boot() {
       stamina: gus.stamina, boosting: gus.boostT > 0, portrait: G.gusPortrait(),   // polish: the HUD circle is always Gus (it previewed the wheel's selected ally, which read as the player changing; the wheel itself shows the pick)
       device: dev, family: fam, feathers: st.feathers,
       carried: c ? { id: c.id, heat: G.items.heat(c), word: G.items.heatWord(c) } : null,   // fix-19: word = Hot / Cooling, still counts / Cold
-      goal: G.schemes.goal(), crumbs: st.crumbs, flock: d.flock, crews: d.crews, parts: d.parts,
+      goal: G.guide.goalCard(), crumbs: st.crumbs, flock: d.flock, crews: d.crews, parts: d.parts,
       phase: st.phase, phaseLabel: PHASE_LABEL[st.phase], meters: metersFor(st, d), muted: G.settings.muted,
       compass: marks, camYaw, gusScreen: sp.visible ? sp : null, gusFeetY: feet.visible ? feet.y : null,
       prompt, panel, drive: G.vehicles.hud(), tutor, flight,

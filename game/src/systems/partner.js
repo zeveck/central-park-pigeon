@@ -4,8 +4,8 @@
 //   promised   the Prologue is done and Dove isn't lent yet: a toast says she'll meet you at your Nest (once when the
 //              Prologue ends, once a session after a load). The Prologue's own scenes are unchanged (its recorded
 //              playthrough replays button presses at fixed times).
-//   hand-over  the first Nest visit after that (landing on one or pecking it): a short scene there. The Duchess lends
-//              her, Dove introduces herself and stays at the Nest. st.doveLent from then on.
+//   hand-over  the first Nest visit after that (landing on one, pecking it or stopping beside it, #63): a short scene there. The Duchess lends
+//              her, Dove introduces herself, points at the rats, and "Who's going out?" opens. st.doveLent from then on.
 //   switch     the Nest's "Who's going out?" (ui/screens.js whoScreen): G.switchBird(id). The nap's safety rules
 //              (G.napBlocked: no cutscene, nap, trip or timed step) and at a Nest. Looks only: G.gus.setLook() swaps the
 //              body; movement, collision, the carried item and called allies stay as they are. Each bird keeps its own
@@ -188,6 +188,7 @@ export class Partner {
     if (this.told || !this.promised || this.scripted) return;
     if (G.screen !== 'play' || G.menus?.open || G.cutscene.locked || G.dialogue.open || G.schemes.isOpen?.('prologue')) { G.later(4, () => this.#tell()); return; }
     this.told = true;
+    if (G.guide?.errand()?.kind === 'dove') return;   // #63: the goal card and the pin say it already
     G.toast('Dove wants in on Feed the Birds! She\'ll meet you at your Nest: land on any Nest.', { kind: 'stamp', seconds: 6 });
   }
 
@@ -201,6 +202,7 @@ export class Partner {
     const st = this.st, d = G.chars.find('duchess'), dove = this.birds.dove;
     const n = NESTS.find((q) => q.id === nestId);
     if (!n || !dove) return false;
+    st.lastNest = nestId;   // (the switch right after the scene is at this Nest)
     this.scene = { nest: nestId };
     dove.at = this.spotFor(nestId);
     dove.yaw = dove.at.yaw;
@@ -225,6 +227,8 @@ export class Partner {
         { who: 'duchess', text: 'And Dove wants in on your little revolution. Feed the Birds! She says it\'s the best show in the park.' },
         { who: 'dove', text: 'Every \'dove\' you\'ve ever seen at a wedding? Pigeon. Don\'t tell the brides.', voice: 'dove-greeting' },
         { who: 'dove', text: 'I\'ll wait here at the Nest, darling. It\'s where you nap, change your scarf, and send me out instead of you.', voice: 'dove-nest' },
+        // #63: the next thing to do, if it's still to do
+        ...(G.schemes.isOpen('den-rats') && G.schemes.stepIndex('den-rats') === 0 ? [{ who: 'dove', text: 'First, though: friends. Start with the rats, darling. Subway Sue, at Columbus Circle. She knows EVERYONE.' }] : []),
         { who: 'gus', text: 'Coo.' },
       ] },
       { follow: true },
@@ -238,7 +242,7 @@ export class Partner {
         G.bus.emit('doveLent', { nest: nestId });
         G.autosave('dove', true);
       } },
-    ], null, cancel);
+    ], () => { if (G.screen === 'play' && !G.menus.open && !this.switchBlocked()) G.openMenu('who'); }, cancel);   // #63: play her right away, if you like (at once: a moment later he may have flown off)
     return true;
   }
   #otherSide(n, at) {
@@ -334,8 +338,18 @@ export class Partner {
     return HINT[k](p.title, dir);
   }
 
+  /** #63: stopping beside a Nest counts as the visit while Dove is promised (new players land next to it, not on it). */
+  #byNest(dt) {
+    const G = this.G, g = G.gus;
+    if (!this.promised || this.scripted || this.scene || !g.grounded || g.speed > 0.3) { this.nestT = 0; return; }
+    const n = NESTS.find((q) => Math.hypot(q.x - g.position.x, q.z - g.position.z) < 2.2);
+    this.nestT = n ? (this.nestT || 0) + dt : 0;
+    if (this.nestT > 0.5) { this.nestT = 0; this.maybeHandover(n.id); }
+  }
+
   // ------------------------------------------------------------------ each update (looks only)
   update(dt) {
+    this.#byNest(dt);
     const G = this.G, k = this.scene ? 'dove' : this.stage ? this.stage.k : this.waiting;
     if (!k) return;
     const b = this.birds[k];
