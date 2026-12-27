@@ -10,6 +10,8 @@ available in Knit Knack that a user could knit and gain automatically."
 - A new or changed hat goes on by itself once (this month's, if several arrive), as the scarf does. Taking it off sticks.
 - `st.kk.hats` keeps each chart, so a hat stays if the cookie goes.
 
+- A new hat waits for the end of the Prologue and of any scene (it turns the season, and the first snow fades the screen).
+
 ## Known limits
 Portraits show the shop hat of the same kind, not the knitted yarns (as with the Knit Knack scarf).
 

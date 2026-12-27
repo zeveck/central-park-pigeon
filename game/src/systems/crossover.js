@@ -178,6 +178,7 @@ export class Crossover {
       let h = null;
       try { h = parseKnitHat(readCookie(HAT_COOKIE(H.kind))); } catch { /* cookies off */ }
       if (!h || st.kk?.hats?.[H.kind] === h.key) continue;
+      if (!this.#hatTime(quiet)) return;
       if (!st.kk || typeof st.kk !== 'object') st.kk = {};
       st.kk.hats = { ...(st.kk.hats || {}), [H.kind]: h.key };
       fresh.push(H);
@@ -196,6 +197,17 @@ export class Crossover {
       G.toast(`${G.playerName()} is wearing the ${on.kind === 'santa' ? 'Santa hat' : on.kind === 'daisy' ? 'daisy band' : on.kind === 'straw' ? 'sun hat' : 'acorn beanie'} you knit in Knit Knack! It ${on.snow ? 'snows' : 'brings ' + on.brings} while it's on.${rest}`, { kind: 'stamp' });
     };
     G.later(quiet ? 5 : 1, say);
+  }
+  /** Not in the Prologue or mid-scene (a hat turns the season, and the first snow of a session fades the screen):
+   *  the hats are looked for again every few seconds until then. */
+  #hatTime(quiet) {
+    const G = this.G, st = this.st;
+    if (st.flags?.prologue && (quiet || !G.midScene?.())) return true;
+    if (quiet || this.waiting !== st) {
+      this.waiting = st;
+      G.later(3, () => { if (this.waiting !== st || this.st !== st) return; this.waiting = null; this.check(); });
+    }
+    return false;
   }
   /** The wardrobe's picture of a knitted hat: its stitches. */
   hatThumb(kind) {
