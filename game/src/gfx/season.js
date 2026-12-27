@@ -119,8 +119,12 @@ export class Season {
   turn(id) {
     const look = LOOK[id] ? id : this.id;
     if (look === this.look) return;
-    this.shed = LEAVES[this.now[0] > 0.5 ? 'spring' : this.now[1] > 0.5 ? 'summer' : ''] || null;
-    this.look = look; this.from = this.now; this.t = 0; this.k = 0;
+    const [sp, su] = this.now;
+    this.shed = LEAVES[Math.max(sp, su) < 0.2 ? '' : sp > su ? 'spring' : 'summer'] || null;
+    // turned back halfway: back the way it came, in the time it took (so the trees stay with the Santa hat's snow)
+    const back = this.t < 1 && this.from === LOOK[look];
+    this.from = back ? LOOK[this.look] : this.now;
+    this.look = look; this.t = back ? 1 - this.t : 0; this.k = back ? 1 - this.k : 0;
   }
   step(dt) {
     if (this.t >= 1) return;
