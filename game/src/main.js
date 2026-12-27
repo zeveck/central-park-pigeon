@@ -655,6 +655,7 @@ import { fill, setBirdSource } from './data/bird.js';
 import { patchMorphArray, loadMorphArray } from './gfx/morphs.js';
 import { installReport } from './ui/report.js';
 import { Santa } from './systems/santa.js';   // #57
+import { hatPortrait } from './data/hats.js';   // #70
 import { Season } from './gfx/season.js';   // #68
 import { Crossover } from './systems/crossover.js';   // #58
 import { StatueLand } from './systems/statue-land.js';   // statue landing: the ring on the statue top a tapped Land swoops to
@@ -1446,7 +1447,7 @@ async function boot() {
   G.gusPortrait = () => {
     if (G.state?.player === 'dove') return G.birdPortrait('dove', { scarf: G.state.scarf, hat: G.state.hat });   // #59: Dove out, in her scarf and hat
     const p = G.state?.scarf && G.state.scarf !== 'slice-orange' && (SCARF_PORTRAITS.has(G.state.scarf) || G.state.scarf === 'rose-mohair') ? 'gus-' + G.state.scarf : 'gus';
-    return G.state?.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;   // #57: and the Santa hat when he wears it
+    return hatPortrait(p, G.state?.hat);   // #57, #70: and the hat he wears
   };
   /** #59: who's out: 'Gus' or 'Dove'. */
   G.playerName = (id = G.state?.player) => (id === 'dove' ? 'Dove' : 'Gus');

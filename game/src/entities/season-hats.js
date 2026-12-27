@@ -76,6 +76,11 @@ const GEO = {};
 let MAT = null;
 export const SEASON_HATS = ['daisy', 'straw', 'acorn'];
 
+/** How they sit on Gus (systems/santa.js poseGusHat; Dove's: dove-rig.js DOVE_SEASON_HAT). Sized to the head measured where
+ *  the band sits: his is 0.036 m from the middle to the side there, standing and flying (the Santa hat's 0.045 stood out all
+ *  round), and its middle is 0.012 m ahead of the crown's highest point. */
+export const GUS_SEASON_HAT = { s: 0.036, sink: 0.026, back: -0.012, tilt: -0.12, yaw: 0.35, side: 0, flySink: 0.022, flySinkOf: { straw: 0.015 }, flyBack: 0, flyTilt: 0.4, flyLean: -0.28 };
+
 export function makeSeasonHat(id) {
   if (!GEO[id]) { const parts = BUILD[id](); GEO[id] = mergeGeometries(parts, false); }
   if (!MAT) { MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }); MAT.userData.noSnow = true; }

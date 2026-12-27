@@ -31,14 +31,14 @@ export function freshState() {
     seenTalents: [],
     scarves: ['slice-orange'],
     scarf: 'slice-orange',
-    hats: [],               // #57: hats Gus has ('santa': taken from a statue in December)
-    hat: null,              // #57: the hat he wears (null | 'santa'); it snows while he wears the Santa hat
-    hatFrom: null,          // #57: the statue his hat came from (it stays bare)
+    hats: [],               // #57, #70: hats Gus has (data/hats.js ids: 'santa', 'daisy', …), each taken from a statue in its season
+    hat: null,              // #57: the hat he wears (null or an id); the park turns to its season
+    hatFrom: null,          // #57: the statue his Santa hat came from (before #70; since then hatsFrom: { hat: statue }, once he takes one)
     // #59 Dove: who's out ('gus' | 'dove'), whether the Duchess has lent Dove (the hand-over at a Nest, after the
     // Prologue), where the bird you're not flying waits (a Nest id) and what each bird wears. scarf and hat above are
     // always the bird who's out; outfits keeps the other one's ({ scarf, hat }; a bird missing here wears its default:
-    // Gus slice-orange, Dove rose-mohair). The wardrobe is shared; there's one Santa hat (it snows while the bird who's
-    // out wears it).
+    // Gus slice-orange, Dove rose-mohair). The wardrobe is shared; there's one of each hat (the park
+    // follows the one the bird who's out wears).
     player: 'gus',
     doveLent: false,
     partnerAt: null,

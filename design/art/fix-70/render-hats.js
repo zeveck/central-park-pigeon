@@ -1,0 +1,7 @@
+window.__hatart = async (id, o) => { const THREE = await import('three'); const { makeSeasonHat } = await import('/src/entities/season-hats.js');
+  const n = 1024, r = window.__har ||= new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(n, n, false); r.setClearColor(0, 0); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xfff6ec, 0x9a8f96, 1.75)); const k = new THREE.DirectionalLight(0xfff0dc, 1.7); k.position.set(-3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); k.shadow.radius = 6; k.shadow.normalBias = 0.03; s.add(k);
+  const h = makeSeasonHat(id); h.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } });
+  const p = new THREE.Group(); p.add(h); h.rotation.y = o.yaw || 0; p.rotation.set(o.pitch || 0, 0, o.roll || 0); s.add(p);
+  if (o.head) { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshBasicMaterial({ colorWrite: false })); e.scale.set(...o.head); e.position.set(0, o.headY ?? -0.5, 0); e.renderOrder = -1; p.add(e); }
+  const c = new THREE.OrthographicCamera(-o.w, o.w, o.w, -o.w, 0.1, 50); c.position.set(0, o.cy || 0, 20); s.add(c); r.render(s, c); return r.domElement.toDataURL('image/png'); };

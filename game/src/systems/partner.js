@@ -21,7 +21,8 @@
 
 import * as THREE from 'three';
 import { makeBirdBody, poseBird } from '../entities/bird-body.js';
-import { poseGusHat } from './santa.js';
+import { poseGusHat, setBirdHat } from './santa.js';
+import { hatPortrait, hatWorn } from '../data/hats.js';
 import { NESTS } from '../world/layout.js';
 
 const BIRDS = ['gus', 'dove'];
@@ -117,7 +118,7 @@ export class Partner {
     let p;
     if (k === 'dove') p = 'dove-' + (sc === 'slice-orange' || sc === 'rose-mohair' || this.G.scarfPortraits?.has(sc) ? sc : 'rose-mohair');
     else p = sc === 'rose-mohair' || (sc && sc !== 'slice-orange' && sc !== 'knit-knack' && this.G.scarfPortraits?.has(sc)) ? 'gus-' + sc : 'gus';
-    return o.hat === 'santa' ? (p === 'gus' ? 'gus-santa' : p + '-santa') : p;
+    return hatPortrait(p, o.hat);
   }
 
   /** Where the waiting bird stands: beside the Nest, on dry level ground, facing it. */
@@ -378,7 +379,7 @@ export class Partner {
     r.updateMatrixWorld(true);
     b.scarf.lod = Math.hypot(b.at.x - cam.x, b.at.z - cam.z) > 12 ? 1 : 0;
     b.scarf.update(dt, this._v.set(0, b.arrive ? -2 : 0, 0));
-    b.hat.visible = !b.arrive && this.outfit(k).hat === 'santa' && (this.st.hats || []).includes('santa');
+    setBirdHat(b.hat, b.arrive ? null : hatWorn(this.outfit(k).hat, this.st.hats));
     if (b.hat.visible) poseGusHat(b, b.hat);
   }
 

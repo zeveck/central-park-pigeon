@@ -95,3 +95,6 @@ export const DOVE_FLY = {
 // The Santa hat on her head (systems/santa.js GUS_HAT's fields): her head is about two thirds as wide as his
 // (0.064 m to 0.096), so a smaller brim, set a little less deep. Re-checked by eye in game screenshots.
 export const DOVE_HAT = { s: 0.032, sink: 0.022, back: -0.01, tilt: -0.28, yaw: 0.35, side: 0, flySink: 0.016, flyBack: 0, flyTilt: 0.4 };
+// #70: the season hats (entities/season-hats.js GUS_SEASON_HAT): her head is 0.027 m from the middle to the side where the
+// band sits, and wider on the flying model, whose crown is further back than its highest point.
+export const DOVE_SEASON_HAT = { s: 0.0275, sink: 0.018, back: 0, tilt: -0.1, yaw: 0.35, side: 0, flyS: 0.033, flySink: 0.012, flySinkOf: { straw: 0.006 }, flyBack: 0.022, flyTilt: 0.4, flyLean: -0.28 };

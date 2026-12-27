@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { GusSkin } from './gus-skin.js';
 import { Wingbeat } from '../anim/wingbeat.js';
 import { Scarf } from './scarf.js';
-import { makeHat } from '../systems/santa.js';
+import { makeBirdHat } from '../systems/santa.js';
 
 /** k: 'gus' | 'dove'; models: the baked stand and fly models. The root is counter-mirrored (as Gus's, main.js). */
 export function makeBirdBody(G, k, { stand: st, fly: fl }) {
@@ -37,10 +37,7 @@ export function makeBirdBody(G, k, { stand: st, fly: fl }) {
   flyPose.visible = false;
   const scarf = new Scarf();
   scarf.attach(skin.standMesh, R.STAND.scarf, skin.stand);
-  const hat = makeHat(G.store);
-  hat.matrixAutoUpdate = false;
-  hat.visible = false;
-  for (const o of hat.children) o.castShadow = false;
+  const hat = makeBirdHat(G.store);   // (which one shows: santa.js setBirdHat)
   // (the fields poseGusHat reads: flyPose, standMesh, flyMesh, skin, R, hatCrowns)
   return { id: k, root, standPose, flyPose, skin, wings, scarf, hat, R, standMesh: skin.standMesh, flyMesh: skin.flyMesh, hatCrowns: null, flyT: 0, stepPhase: 0 };
 }

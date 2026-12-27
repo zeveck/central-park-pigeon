@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import { ruleMaterial } from '../gfx/load-model.js';
 import { L, bubbleOver, bubbleHuman, onStep, face, birds } from '../schemes/_sf-common.js';
 import { LANDMARKS } from '../world/layout.js';
+import { hatWorn } from '../data/hats.js';
 import { beakTipWorld } from '../entities/bird-body.js';
 
 const BATTERY = { x: -28, z: 312 };
@@ -172,7 +173,7 @@ export async function installWedding(G) {
     const dv = G.chars.find('dove');
     if (on) {
       R.standIn = true; G.gus.root.visible = false;
-      if (dv) dv.wear = { scarf: G.state.scarf, hat: G.state.hat === 'santa' && (G.state.hats || []).includes('santa') ? 'santa' : null };
+      if (dv) dv.wear = { scarf: G.state.scarf, hat: hatWorn(G.state.hat, G.state.hats) };
     } else if (R.standIn) { R.standIn = false; G.gus.root.visible = true; if (dv) dv.wear = null; }
   };
   /** Gus on top of Bow Bridge's east railing near its south end, facing `look` (the basket or the party). The railing as

@@ -18,7 +18,7 @@ import { headPoint, crownPoint, seatY } from './crowds.js';
 import { pointInPoly } from '../core/geo.js';
 import { patch as dogGait, instanceAttr as dogGaitAttr, DogGait } from '../anim/dog-gait.js';   // batch-3 (#11)
 import { makeBirdBody, poseBird } from './bird-body.js';   // #59: NPC Dove in her own body
-import { poseGusHat } from '../systems/santa.js';
+import { poseGusHat, setBirdHat } from '../systems/santa.js';
 
 const DRAW_DIST = { high: 70, medium: 50, low: 22 };
 const MAX_DRAWN = { high: 24, medium: 14, low: 5 };
@@ -362,7 +362,7 @@ export class Characters {
     }
     c.root.updateMatrixWorld(true);
     if (scarfOn) { b.scarf.lod = 0; b.scarf.update(dt, _bv.set(0, fly ? vy : 0, 0)); }
-    b.hat.visible = w?.hat === 'santa';
+    setBirdHat(b.hat, w?.hat || null);
     if (b.hat.visible) poseGusHat(b, b.hat);
   }
 

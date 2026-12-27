@@ -1,13 +1,12 @@
 // #68 Seasons: the park follows the real month (?month=N to test): spring Mar-May, summer Jun-Aug, autumn Sep-Nov,
-// winter Dec-Feb. The Santa hat brings winter in any month (systems/santa.js sends how far its snow has come in, and
-// the season's colours give way with it). Looks only: nothing in play reads any of this, and no random stream is drawn
+// winter Dec-Feb. A hat brings its own season in any month (#57, #70: systems/santa.js turns the season to it). Looks only: nothing in play reads any of this, and no random stream is drawn
 // from (each tree's spring and summer colours come from a hash of its place).
 //
 //   spring   pink and white blossom (and some fresh new green) on the trees, petals in the grass under them, on the
 //            water and in the burst when Gus flies through a tree
 //   summer   full green, leafy green ground under the trees, green leaves
 //   autumn   the park's first look, untouched: both weights of uSeason are 0
-//   winter   the autumn colours, and bare trees (#69): uBare, 1 in a winter month, else how far the hat's snow has come in
+//   winter   the autumn colours, and bare trees (#69): uBare
 
 import * as THREE from 'three';
 import { addShaderPatch } from '../anim/shader-patch.js';
@@ -70,48 +69,75 @@ const SNOW_PUFF = [[0.95, 0.97, 1], [0.88, 0.93, 1], [1, 1, 1], [0.92, 0.95, 0.9
 const hash = (a, b, k) => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const _hsl = {};
 
+/** What each season looks like: [spring's colours, summer's colours, bare trees]. Autumn is all zeros: the park's first look. */
+const LOOK = { spring: [1, 0, 0], summer: [0, 1, 0], autumn: [0, 0, 0], winter: [0, 0, 1] };
+const STEPS = 12;   // the colours change in small steps (each one recolours every tree and the far ground)
+const ease = (t) => t * t * (3 - 2 * t);
+
 export class Season {
   constructor() {
-    this.id = seasonOf(monthNow());   // the month's (a hat's winter only covers it)
-    this.k = 1;                       // how much of it shows (the Santa hat's snow takes it to 0)
+    this.id = seasonOf(monthNow());   // the month's (the map picture is drawn in it: ui/map.js)
+    this.look = this.id;              // the one showing or coming in: the month's, or the worn hat's (#70)
+    this.from = this.now = LOOK[this.id];
+    this.t = 1; this.k = 1;           // how far `look` has come in
+    this.shed = null;                 // #69: the leaves the trees drop as they go bare (null: the autumn ones)
     this.trees = null; this.onColours = [];
-    this.bare = bareU.uBare.value = this.id === 'winter' ? 1 : 0;   // #69
-    this.#uniform();
+    this.#uniforms();
   }
 
-  get weight() { return this.id === 'spring' || this.id === 'summer' ? this.k : 0; }
   /** Full green or blossom underfoot: what the far ground's woods take. */
-  #uniform() { const w = this.weight; seasonU.uSeason.value.set(this.id === 'spring' ? w : 0, this.id === 'summer' ? w : 0); }
+  get weight() { return this.now[0] + this.now[1]; }
+  get bare() { return this.now[2]; }
+  #uniforms() { seasonU.uSeason.value.set(this.now[0], this.now[1]); bareU.uBare.value = this.now[2]; }
 
-  /** The planted trees: each keeps its autumn colour and gets this season's; t.tint is the one drawn. */
+  /** The planted trees: each keeps its autumn colour and gets the other seasons' when they're first wanted; t.tint is the one drawn. */
   plant(trees) {
     this.trees = trees;
-    const pal = PALETTE[this.id];
-    if (!pal) return;
-    for (const t of trees) {
-      const p = pal[t.species];
-      t.tintAutumn = t.tint.clone();
-      t.tintSeason = new THREE.Color(p[Math.floor(hash(t.x, t.z, 1) * p.length)]);
-      t.tintSeason.getHSL(_hsl);
-      t.tintSeason.setHSL(_hsl.h + (hash(t.x, t.z, 2) - 0.5) * 0.02, _hsl.s, Math.min(0.97, _hsl.l + (hash(t.x, t.z, 3) - 0.5) * 0.05));
-    }
+    for (const t of trees) t.tintAutumn = t.tint.clone();
     this.#tint();
   }
-  #tint() { if (PALETTE[this.id]) for (const t of this.trees || []) t.tint.copy(t.tintAutumn).lerp(t.tintSeason, this.k); }
+  #colours(id) {
+    const key = id === 'spring' ? 'tintSpring' : 'tintSummer', pal = PALETTE[id];
+    if (!this.trees?.length || this.trees[0][key]) return key;
+    for (const t of this.trees) {
+      const p = pal[t.species], c = t[key] = new THREE.Color(p[Math.floor(hash(t.x, t.z, 1) * p.length)]);
+      c.getHSL(_hsl);
+      c.setHSL(_hsl.h + (hash(t.x, t.z, 2) - 0.5) * 0.02, _hsl.s, Math.min(0.97, _hsl.l + (hash(t.x, t.z, 3) - 0.5) * 0.05));
+    }
+    return key;
+  }
+  #tint() {
+    const [sp, su] = this.now, a = sp > 0 && this.#colours('spring'), b = su > 0 && this.#colours('summer');
+    for (const t of this.trees || []) {
+      const c = t.tint.copy(t.tintAutumn);
+      if (a && su < 1) c.lerp(t[a], Math.min(1, sp / (1 - su)));   // (spring to summer passes straight from one to the other)
+      if (b) c.lerp(t[b], su);
+    }
+  }
 
-  /** snow: 0..1, the Santa hat's winter (santa.js). Recolours in small steps, as it fades in or out. */
-  winter(snow) {
-    const k = 1 - Math.round(snow * 12) / 12;
+  /** The season to show: a hat's, or null for the month's. Comes in over step()'s time, from whatever shows now. */
+  turn(id) {
+    const look = LOOK[id] ? id : this.id;
+    if (look === this.look) return;
+    this.shed = LEAVES[this.now[0] > 0.5 ? 'spring' : this.now[1] > 0.5 ? 'summer' : ''] || null;
+    this.look = look; this.from = this.now; this.t = 0; this.k = 0;
+  }
+  step(dt) {
+    if (this.t >= 1) return;
+    this.t = Math.min(1, this.t + dt);
+    this.#show(Math.round(ease(this.t) * STEPS) / STEPS);
+  }
+  /** Straight there (a load). */
+  settle() { if (this.t < 1) { this.t = 1; this.#show(1); } }
+  #show(k) {
     if (k === this.k) return;
     this.k = k;
-    this.bare = bareU.uBare.value = this.id === 'winter' ? 1 : 1 - k;   // #69
-    if (PALETTE[this.id]) { this.#uniform(); this.#tint(); }
+    const to = LOOK[this.look];
+    this.now = k >= 1 ? to : this.from.map((v, i) => v + (to[i] - v) * k);
+    this.#uniforms(); this.#tint();
     for (const f of this.onColours) f();
   }
 
-  /** #69: the leaves the trees drop as they go bare (null: the autumn ones). */
-  get shed() { return LEAVES[this.id] || null; }
-
   /** The leaf burst's colours now (null: the autumn ones). */
-  get leaves() { return this.bare > 0.5 ? SNOW_PUFF : this.weight > 0.5 ? LEAVES[this.id] : null; }
+  get leaves() { return this.bare > 0.5 ? SNOW_PUFF : this.now[0] > 0.5 ? LEAVES.spring : this.now[1] > 0.5 ? LEAVES.summer : null; }
 }

@@ -24,7 +24,7 @@ import { GusSkin } from './gus-skin.js';   // Gus rig
 import { Wingbeat } from '../anim/wingbeat.js';
 import { Scarf } from './scarf.js';
 import { GUS_STAND, GUS_FLY } from './gus-rig.js';
-import { DOVE_STAND, DOVE_FLY, DOVE_HAT } from './dove-rig.js';   // #59
+import { DOVE_STAND, DOVE_FLY, DOVE_HAT, DOVE_SEASON_HAT } from './dove-rig.js';   // #59
 
 const WALK_SPEED = 1.2;         // m/s (design)
 const SPRINT_SPEED = 2.5;       // m/s waddle-sprint
@@ -119,7 +119,7 @@ export class Gus {
       return { R, wings, skin };
     };
     this.bodies = { gus: body(stand, fly, { STAND: GUS_STAND, FLY: GUS_FLY }, 'gus') };
-    if (doveStand && doveFly) this.bodies.dove = body(doveStand, doveFly, { STAND: DOVE_STAND, FLY: DOVE_FLY, HAT: DOVE_HAT }, 'dove');
+    if (doveStand && doveFly) this.bodies.dove = body(doveStand, doveFly, { STAND: DOVE_STAND, FLY: DOVE_FLY, HAT: DOVE_HAT, SEASON_HAT: DOVE_SEASON_HAT }, 'dove');
     this.look = null;
     this.#useBody('gus');
 

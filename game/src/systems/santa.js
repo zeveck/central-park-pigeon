@@ -8,7 +8,10 @@
 //             st.hatFrom: that statue is bare from then on). One hat is all he needs; once he has it the others
 //             aren't offered. Never in a replay or a goal-script run (a recorded Peck on a statue top stays a Peck).
 //   wear      the Nest's wardrobe (ui/screens.js) has a hat row: Santa hat / No hat. The hat stays his after December.
-//   snow      while he wears it, it snows and the park goes white, in any month (over the month's season, gfx/season.js) (gfx/snow.js, the terrain's own snow, the
+//   seasons   #70: each other season has a hat too (data/hats.js: daisy crown, straw sun hat, acorn beanie), worn by the
+//             same statues in its months and taken the same way. The hat worn turns the park to its season in any month
+//             (gfx/season.js), with its weather (gfx/season-fall.js: petals and a shower now and then, falling leaves).
+//   snow      while he wears the Santa hat, it snows and the park goes white, in any month (over the month's season, gfx/season.js) (gfx/snow.js, the terrain's own snow, the
 //             winter sky in systems/timeofday.js, a snowy hush for the park's ambience bed). Looks only.
 //
 // The hat is code-built (a soft bent cone, a fur brim, a pompom) with felt and fur textures. Gus's rides his head
@@ -21,8 +24,11 @@ import { compileQuiet } from '../gfx/warm.js';
 import { Footprints } from '../gfx/footprints.js';   // footprints in the snow
 import { LANDMARKS } from '../world/layout.js';
 import { monthNow } from '../gfx/season.js';
+import { SeasonFall } from '../gfx/season-fall.js';
+import { makeSeasonHat, SEASON_HATS, GUS_SEASON_HAT } from '../entities/season-hats.js';
+import { HAT, hatOfMonth } from '../data/hats.js';
 
-/** Statues that wear one in December. perch: the collision perch on its top (where Gus takes it). The hat's spot
+/** Statues that wear the month's hat (the Santa hat in December). perch: the collision perch on its top (where Gus takes it). The hat's spot
  *  is the perch plus `off` (m, data space), `s` its size (the brim's radius), `yaw` where the drooping tip points. */
 export const HAT_STATUES = [
   { id: 'sled-dog', perch: 'sled-dog-top', name: 'the Sled Dog', at: [37.2, 3.42, 173.38], s: 0.17, yaw: 0, tilt: -0.25 },
@@ -38,9 +44,9 @@ const hatSpot = (h, p) => h.at || [p.x + h.off[0], p.y + h.off[1], p.z + h.off[2
 const FADE = 4;   // s: the snow comes in (and thaws) over this long
 
 // ------------------------------------------------------------------ the hat (unit size: brim radius 1, ~1.75 tall)
-let HAT = null;
+let SANTA = null;
 function hatParts(store) {
-  if (HAT) return HAT;
+  if (SANTA) return SANTA;
   const felt = new THREE.MeshStandardMaterial({ color: 0xc41f28, roughness: 0.95, metalness: 0 });
   const fur = new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 1, metalness: 0 });
   felt.side = THREE.DoubleSide;
@@ -74,17 +80,39 @@ function hatParts(store) {
   const brim = new THREE.TorusGeometry(0.96, 0.24, 10, 28).rotateX(Math.PI / 2).translate(0, 0.08, 0);
   const pom = new THREE.IcosahedronGeometry(0.27, 2).translate(tip.x, tip.y, tip.z);
   const top = new THREE.CircleGeometry(0.9, 18).rotateX(Math.PI / 2).translate(0, 0.02, 0);   // a lining, seen from below
-  HAT = { felt, fur, cone, brim, pom, top };
-  return HAT;
+  SANTA = { felt, fur, cone, brim, pom, top };
+  return SANTA;
 }
 
-export function makeHat(store) {
+function makeSantaHat(store) {
   const H = hatParts(store);
   const g = new THREE.Group();
   g.name = 'santa-hat';
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); return m; };
   add(H.cone, H.felt); add(H.top, H.felt); add(H.brim, H.fur); add(H.pom, H.fur);
   return g;
+}
+/** One hat (data/hats.js), unit size. */
+export const makeHat = (id, store) => (SEASON_HATS.includes(id) ? makeSeasonHat(id) : makeSantaHat(store));
+
+/** What a bird can have on its head: every hat, one shown at a time (setBirdHat), placed by poseGusHat. */
+export function makeBirdHat(store) {
+  const g = new THREE.Group();
+  g.name = 'bird-hat';
+  g.matrixAutoUpdate = false;
+  for (const id of Object.keys(HAT)) {
+    const h = makeHat(id, store);
+    h.userData.hat = id;
+    h.traverse((o) => { o.castShadow = false; });   // too small to matter; one fewer caster
+    g.add(h);
+  }
+  setBirdHat(g, null);
+  return g;
+}
+export function setBirdHat(g, id) {
+  g.visible = !!HAT[id];
+  g.userData.hat = g.visible ? id : null;
+  for (const h of g.children) h.visible = h.userData.hat === id;
 }
 
 // ------------------------------------------------------------------ Gus's head
@@ -111,18 +139,20 @@ export function poseGusHat(gus, hat) {
   const C = crowns(gus), flying = gus.flyPose.visible;
   const parent = flying ? gus.flyMesh : gus.standMesh;
   if (hat.parent !== parent) parent.add(hat);
-  const H = gus.R.HAT || GUS_HAT;   // #59: Dove's head is smaller (dove-rig.js DOVE_HAT)
-  let tilt = H.tilt;
+  const own = SEASON_HATS.includes(hat.userData.hat);
+  const H = own ? gus.R.SEASON_HAT || GUS_SEASON_HAT : gus.R.HAT || GUS_HAT;   // #59: Dove's head is smaller (dove-rig.js); #70: the season hats fit closer than the Santa hat
+  const size = flying ? H.flyS ?? H.s : H.s;
+  let tilt = flying ? H.flyLean ?? H.tilt : H.tilt;
   if (flying) {
     // the flight model is upright in its own space; its pitch comes from flyPose. Tip it back the same way.
-    _m.makeTranslation(C.fly.x + H.side, C.fly.y - H.flySink, C.fly.z - H.flyBack);
+    _m.makeTranslation(C.fly.x + H.side, C.fly.y - (H.flySinkOf?.[hat.userData.hat] ?? H.flySink), C.fly.z - H.flyBack);
     tilt -= gus.R.FLY.flightPitch * H.flyTilt;   // his head leans forward with the cruise pitch: the hat leans with it, a little less
   } else {
     const hb = gus.skin.stand.bones.head, h0 = gus.R.STAND.skin.head;
     _m.copy(hb.matrixWorld).multiply(_m2.makeTranslation(C.stand.x + H.side - h0[0], C.stand.y - h0[1] - H.sink, C.stand.z - h0[2] - H.back));
   }
   _q.setFromEuler(_e.set(tilt, H.yaw, 0, 'XYZ'));   // spin it on its own axis (where the tip droops), then tip it back: in 'YXZ' the spin turned the tilt sideways and the hat sat off-centre
-  _m.multiply(_m2.compose(_v.set(0, 0, 0), _q, _s.set(H.s, H.s, H.s)));
+  _m.multiply(_m2.compose(_v.set(0, 0, 0), _q, _s.set(size, size, size)));
   hat.matrix.copy(_m);
   hat.matrixWorldNeedsUpdate = true;
 }
@@ -139,23 +169,28 @@ export class Santa {
     this.gusHat = null;
     this.group = new THREE.Group();
     this.group.name = 'santa';
-    this.december = monthNow() === 12;
+    this.offer = hatOfMonth(monthNow());   // the hat the statues wear this month (null: none)
+    this.weather = null;                   // #70: petals, leaves and the odd shower (gfx/season-fall.js)
     this.lastWinter = -1;
   }
   get st() { return this.G.state; }
-  get wearing() { return this.st.hat === 'santa'; }
-  get owned() { return (this.st.hats || []).includes('santa'); }
+  /** The snow's hat is on. */
+  get wearing() { return !!HAT[this.st.hat]?.snow; }
+  /** The hat worn (data/hats.js), or null. */
+  get hat() { return HAT[this.st.hat] || null; }
+  /** He has the hat the statues wear now. */
+  get owned() { return !!this.offer && (this.st.hats || []).includes(this.offer.id); }
   /** Replays and goal scripts never see the hats (their Pecks stay what they were). */
   get scripted() { const G = this.G; return !!(G.replayer?.active || G.pilot?.active); }
 
   build() {
     const G = this.G;
     G.santa = this;
-    // the statues' hats (December only; data space, like the statues)
+    // the statues' hats (this month's, if it has one; data space, like the statues)
     for (const h of HAT_STATUES) {
       const p = G.collision.perchById(h.perch);
       if (!p) { console.warn('santa: no perch', h.perch); continue; }
-      const hat = makeHat(G.store);
+      const hat = makeHat(this.offer?.id || 'santa', G.store);
       hat.position.set(...hatSpot(h, p));
       hat.rotation.set(h.tilt, h.yaw, 0, 'YXZ');
       hat.scale.setScalar(h.s);
@@ -164,20 +199,21 @@ export class Santa {
       this.statueHats.set(h.id, { def: h, hat, perch: p });
       G.interact.register({
         id: 'santa:' + h.id, kind: 'hat', x: p.x, y: p.y, z: p.z, r: 1.1, dy: 1.3, priority: 3,
-        label: () => (this.#offered(h.id) ? 'Take the Santa hat' : null),
+        label: () => (this.#offered(h.id) ? `Take the ${this.offer.snow ? this.offer.name : this.offer.name.toLowerCase()}` : null),
         act: () => this.take(h.id),
       });
     }
     // Gus's own
-    this.gusHat = makeHat(G.store);
-    this.gusHat.matrixAutoUpdate = false;
-    this.gusHat.visible = false;
-    for (const o of this.gusHat.children) o.castShadow = false;   // too small to matter; one fewer caster
+    this.gusHat = makeBirdHat(G.store);
+    this.group.add(makeBirdHat(G.store));   // a spare, never shown, so the boot warm-up compiles every hat (not his own: gfx/detail-cull.js
+    // takes far meshes in this group off layer 0, and on his head nothing would put them back)
     // the snow (built now, switched on the first time it snows)
     const W = G.world;
     this.cover = new SnowCover([...(G.snowRoots || []), G.far?.scene].filter(Boolean));
     this.fall = new Snowfall(G.preset?.id === 'low' ? 1400 : G.preset?.id === 'medium' ? 2800 : 4200);
     this.group.add(this.fall.points);   // (in the mod's group, so the boot warm-up draws it)
+    this.weather = new SeasonFall(G.preset?.id === 'low' ? 380 : G.preset?.id === 'medium' ? 700 : 1000);
+    this.group.add(this.weather.group);
     // footprints: each foot Gus plants on the snow leaves a print (looks only). In the mod's group, so the boot warm-up draws it.
     this.prints = new Footprints();
     this.group.add(this.prints.mesh);
@@ -197,10 +233,11 @@ export class Santa {
     this.#pixelScale();
   }
 
-  #pixelScale() { const r = this.G.renderer; if (r && this.fall) this.fall.setPixelScale((this.G.view?.h || innerHeight) * r.getPixelRatio()); }
+  #pixelScale() { const r = this.G.renderer; if (r && this.fall) this.setPixelScale((this.G.view?.h || innerHeight) * r.getPixelRatio()); }
+  setPixelScale(s) { this.fall?.setPixelScale(s); this.weather?.setPixelScale(s); }
 
   #offered(id) {
-    if (!this.december || this.owned || this.scripted) return false;
+    if (!this.offer || this.owned || this.scripted) return false;
     const s = this.statueHats.get(id);
     return !!s && s.hat.visible;
   }
@@ -208,64 +245,69 @@ export class Santa {
   /** Peck on a hatted statue: the hat hops onto Gus's head. */
   take(id) {
     const G = this.G, st = this.st, s = this.statueHats.get(id);
-    if (!s || this.owned) return;
-    st.hats = [...(st.hats || []), 'santa'];
-    st.hatFrom = id;
+    if (!s || !this.offer || this.owned) return;
+    const H = this.offer;
+    st.hats = [...(st.hats || []), H.id];
+    st.hatsFrom = { ...(st.hatsFrom || {}), [H.id]: id };
     // the hat hops from the statue to his head
     const from = s.hat.position.clone(), g = G.gus.position;
     const y0 = from.y, sc = s.def.s;
     G.clues.anims.push({ t: 0, secs: 0.45, step: (k) => {
       s.hat.position.set(from.x + (g.x - from.x) * k, y0 + (g.y + 0.3 - y0) * k + Math.sin(Math.PI * k) * 0.5, from.z + (g.z - from.z) * k);
-      s.hat.scale.setScalar(sc + (GUS_HAT.s - sc) * k);
-    }, done: () => { s.hat.visible = false; this.wear('santa'); G.autosave('hat', true); } });
-    G.toast(`The Santa hat is yours! It snows while you wear it. Take it off at any Nest's wardrobe.`, { kind: 'stamp' });
+      s.hat.scale.setScalar(sc + ((H.snow ? GUS_HAT : GUS_SEASON_HAT).s - sc) * k);
+    }, done: () => { s.hat.visible = false; this.wear(H.id); G.autosave('hat', true); } });
+    G.toast(`${H.got} Take it off at any Nest's wardrobe.`, { kind: 'stamp' });
   }
 
-  /** 'santa' or null. The wardrobe and a take call this. */
+  /** A hat's id or null. The wardrobe and a take call this. */
   wear(id, { quiet = false } = {}) {
     const G = this.G, st = this.st;
-    if (id && !(st.hats || []).includes(id)) return;
+    if (id && !(HAT[id] && (st.hats || []).includes(id))) return;
     const changed = (st.hat || null) !== (id || null);
     st.hat = id || null;
-    // #59: there's one Santa hat: put on by the bird who's out, it comes off the one waiting at the Nest
+    // #59: there's one of each hat: put on by the bird who's out, it comes off the one waiting at the Nest
     if (st.hat) for (const o of Object.values(st.outfits || {})) if (o?.hat === st.hat) { o.hat = null; G.partner?.refresh(); }
-    this.gusHat.visible = !!st.hat;
-    if (st.hat && !this.cover.on) this.#firstSnow();
+    setBirdHat(this.gusHat, st.hat);
+    G.season?.turn(this.hat?.season || null);   // #70
+    if (this.wearing && !this.cover.on) this.#firstSnow();
     if (quiet || !changed) return;
     G.gus.twirl();
     G.particles.burst('sparkle', G.gus.position.x, G.gus.position.y + 0.25, G.gus.position.z, 14, { spread: 0.35 });
-    G.audio.play(st.hat ? 'sleigh-jingle' : 'pick-up', { rate: st.hat ? 1 : 0.8, vol: st.hat ? 1.8 : 1, ui: true });
-    if (st.hat) G.bus.emit('scarf', { id: 'santa-hat' });   // the crews' comments (systems/scarves.js)
+    G.audio.play(this.wearing ? 'sleigh-jingle' : 'pick-up', { rate: st.hat ? 1 : 0.8, vol: this.wearing ? 1.8 : 1, ui: true });
+    if (st.hat) G.bus.emit('scarf', { id: st.hat + '-hat' });   // the crews' comments (systems/scarves.js)
   }
 
   /** After a load: the hats and the snow as the save has them (the snow straight in, no fade). */
   restore() {
-    this.december = monthNow() === 12;
     const st = this.st;
-    st.hats ||= []; if (st.hat === undefined) st.hat = null;
+    if (!Array.isArray(st.hats)) st.hats = [];
+    if (st.hat === undefined) st.hat = null;
+    const from = this.offer && (st.hatsFrom?.[this.offer.id] ?? (this.offer.id === 'santa' ? st.hatFrom : null));   // (hatFrom: a save from before #70)
     for (const [id, s] of this.statueHats) {
-      s.hat.visible = this.december && st.hatFrom !== id;
+      s.hat.visible = !!this.offer && from !== id;
       s.hat.position.set(...hatSpot(s.def, s.perch));
       s.hat.scale.setScalar(s.def.s);
     }
-    if (st.hat && !st.hats.includes(st.hat)) st.hat = null;   // a corrupt save: no hat it doesn't have
+    if (st.hat && !(HAT[st.hat] && st.hats.includes(st.hat))) st.hat = null;   // a corrupt save: no hat it doesn't have
     this.wear(st.hat, { quiet: true });
     if (this.wearing && !this.amount) this.spell++;
     if (this.G.chars) this.G.chars.snowSaid = {};   // after a load everything starts identical (like talkIdx, schemes/spikes-feuds.js)
     this.amount = this.wearing ? 1 : 0;
+    this.G.season?.settle();
+    this.weather?.restore(this.hat?.season);
     this.prints?.clear();
     this.#apply();
-    // once a session, in December, until he has one (session-only: nothing is written to the save)
-    if (this.december && !this.owned && !this.told) this.G.later(8, () => this.#tell());
+    // once a session, in a month with a hat, until he has it (session-only: nothing is written to the save)
+    if (this.offer && !this.owned && !this.told) this.G.later(8, () => this.#tell());
   }
 
-  /** "It's December…": once a session, when nothing else is going on (not in a scene, the Prologue or a dialogue). */
+  /** "It's December…" (or the season): once a session, when nothing else is going on (not in a scene, the Prologue or a dialogue). */
   #tell() {
     const G = this.G;
     if (this.told || this.owned || this.scripted) return;
     if (G.screen !== 'play' || G.cutscene.locked || G.dialogue.open || G.schemes.isOpen?.('prologue')) { G.later(20, () => this.#tell()); return; }
     this.told = true;
-    G.toast('It\'s December: some of the park\'s statues are wearing Santa hats.', { kind: 'stamp' });
+    G.toast(this.offer.tell, { kind: 'stamp' });
   }
 
   /** The first snow of a session: every world material gets the snow patch and is compiled, behind a short fade
@@ -286,6 +328,8 @@ export class Santa {
 
   update(dt) {
     if (this.compiling) return;
+    this.G.season?.step(dt / FADE);
+    if (this.weather?.update(dt, this.hat?.season)) this.#sky();
     const want = this.wearing ? 1 : 0;
     if (this.amount !== want) {
       if (!this.amount && want) this.spell++;
@@ -296,19 +340,24 @@ export class Santa {
     this.prints?.update(dt, this.amount);
   }
 
-  /** Once per drawn frame (render()): the flakes round the camera, Gus's hat on his head. */
+  /** Once per drawn frame (render()): the flakes (petals, leaves, rain) round the camera, Gus's hat on his head. */
   pose() {
     const G = this.G, now = performance.now(), dt = Math.min(0.1, (now - (this.lastPose ?? now)) / 1000);
     this.lastPose = now;
-    if (this.fall) this.fall.update(dt, this.amount, G.dataCam.position, G.tod?.phase === 'night' ? 1 : G.tod?.phase === 'dusk' ? 0.4 : 0);
+    const night = G.tod?.phase === 'night' ? 1 : G.tod?.phase === 'dusk' ? 0.4 : 0;
+    this.fall?.update(dt, this.amount, G.dataCam.position, night);
+    this.weather?.pose(dt, G.dataCam.position, night);
     if (this.gusHat?.visible) poseGusHat(G.gus, this.gusHat);
   }
 
   #apply() {
-    const G = this.G, k = this.amount * this.amount * (3 - 2 * this.amount);
+    const k = this.amount * this.amount * (3 - 2 * this.amount);
     snowU.uSnow.value = k;
-    G.season?.winter(k);   // #68: the hat's winter over the month's season
-    const w = Math.round(k * 50) / 50;   // the sky and light, in small steps
+    this.#sky(k);
+  }
+  /** The sky and light, in small steps: the snow's winter grey, or a lighter overcast while a spring shower passes. */
+  #sky(k = snowU.uSnow.value) {
+    const G = this.G, w = Math.round(Math.max(k, 0.4 * (this.weather?.shower || 0)) * 50) / 50;
     if (w !== this.lastWinter && G.tod) { this.lastWinter = w; G.tod.winter = w; G.setPhase(G.tod.phase); }
   }
 
@@ -317,7 +366,8 @@ export class Santa {
 
   debug() {
     return {
-      december: this.december, owned: this.owned, wearing: this.wearing, from: this.st.hatFrom || null, snow: +this.amount.toFixed(2),
+      offer: this.offer?.id || null, owned: this.owned, hat: this.st.hat || null, from: this.st.hatsFrom || this.st.hatFrom || null, snow: +this.amount.toFixed(2),
+      season: this.G.season?.look, look: this.G.season?.now, fall: this.weather && { kind: this.weather.kind, amount: +this.weather.amount.toFixed(2), shower: +this.weather.shower.toFixed(2) },
       statues: [...this.statueHats].map(([id, s]) => ({ id, visible: s.hat.visible, offered: this.#offered(id), x: +s.perch.x.toFixed(2), y: +s.perch.y.toFixed(2), z: +s.perch.z.toFixed(2) })),
     };
   }

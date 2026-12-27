@@ -9,6 +9,7 @@ import { glyph } from './glyphs.js';
 import { PHASE_LABEL } from '../data/crews.js';
 import { GRATES } from '../world/layout.js';
 import { creditsHtml } from '../data/credits.js';
+import { HATS, HAT } from '../data/hats.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const btn = (act, label, ic = null, cls = '') => `<button type="button" class="btn ${cls}" data-act="${act}">${ic ? icon(ic) : ''}<span>${label}</span></button>`;
@@ -468,20 +469,21 @@ export const BIRD_SCARVES = [
   { id: 'rose-mohair', name: "Dove's rose mohair", how: "Dove's own", tex: 'cream-mohair', tint: [1.0, 0.5, 0.62] },
 ];
 export function scarfScreen(G) {
-  // #57: the Santa hat row (shown once Gus has it, or in December, when the statues wear them)
+  // #57, #70: the hat row (data/hats.js)
   const el = overlay('scarf', `<h2>Scarf</h2><p class="muted sub">Ledger's Scarf Stash. Pick one and {Gus} swaps it with a twirl.</p><div class="hats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px"></div><div class="list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px"></div><div class="row" style="margin-top:10px">${btn('back', 'Back', 'back')}</div>${hints()}`);
   const list = el.querySelector('.list'), hats = el.querySelector('.hats'), h2 = el.querySelector('h2');
   const s = {
     id: 'scarf', el,
     open() {
       const st = G.state;
-      const own = (st.hats || []).includes('santa'), show = own || (G.santa?.december && !G.santa.scripted);   // a replay's menu presses never meet the row
+      // the hats he has, and the one the statues wear this month (a replay's menu presses never meet the row)
+      const has = (h) => (st.hats || []).includes(h.id), own = HATS.some(has);
+      const show = HATS.filter((h) => has(h) || (G.santa?.offer === h && !G.santa.scripted));
       h2.textContent = own ? 'Scarf & hat' : 'Scarf';
       el.querySelector('.sub').textContent = `Ledger's Scarf Stash. Pick one and ${G.playerName()} swaps it with a twirl.`;   // #59
-      const dove = st.player === 'dove';
-      hats.style.display = show ? 'grid' : 'none';
-      hats.innerHTML = !show ? '' : `<button type="button" class="btn small${own ? '' : ' dis'}${st.hat === 'santa' ? ' primary' : ''}" data-act="hat" data-id="santa"><img src="assets/textures/hat-santa.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">Santa hat</span><small style="display:block;opacity:.75">${own ? (st.hat === 'santa' ? 'Wearing (it snows)' : 'Owned') : 'Some statues wear one this December'}</small></span></button>`
-        + (own ? `<button type="button" class="btn small${st.hat ? '' : ' primary'}" data-act="hat" data-id=""><span><span style="display:block">No hat</span><small style="display:block;opacity:.75">${st.hat ? 'Take it off (the snow melts)' : 'Wearing'}</small></span></button>` : '');
+      hats.style.display = show.length ? 'grid' : 'none';
+      hats.innerHTML = show.map((h) => `<button type="button" class="btn small${has(h) ? '' : ' dis'}${st.hat === h.id ? ' primary' : ''}" data-act="hat" data-id="${h.id}"><img src="assets/textures/hat-${h.id}.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${h.name}</span><small style="display:block;opacity:.75">${has(h) ? (st.hat === h.id ? `Wearing (${h.brings})` : 'Owned') : h.how}</small></span></button>`).join('')
+        + (own ? `<button type="button" class="btn small${st.hat ? '' : ' primary'}" data-act="hat" data-id=""><span><span style="display:block">No hat</span><small style="display:block;opacity:.75">${st.hat ? `Take it off (${HAT[st.hat]?.off || ''})` : 'Wearing'}</small></span></button>` : '');
       list.innerHTML = SCARVES.map((sc) => {
         const own = st.scarves.includes(sc.id);
         return `<button type="button" class="btn small${own ? '' : ' dis'}${st.scarf === sc.id ? ' primary' : ''}" data-act="pick" data-id="${sc.id}"><img src="assets/textures/scarf-${sc.id}.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${sc.name}</span><small style="display:block;opacity:.75">${own ? (st.scarf === sc.id ? 'Wearing' : 'Owned') : sc.how}</small></span></button>`;
