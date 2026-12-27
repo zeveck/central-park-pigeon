@@ -69,7 +69,7 @@ async function main() {
     log('title up; save present:', await page.evaluate(() => window.__game && !!document.querySelector('#title button[data-act=continue]')));
     // the clock stands still and the random streams start fresh from here, as goToScheme has them: the few live frames
     // between the click and the first step made the Prologue's recording start late, and it drifted
-    await page.evaluate(() => { window.__sfG.frozen = true; window.__sfG.reseed(); });
+    await page.evaluate(() => { window.__sfG.frozen = true; window.__sfG.reseed(); window.__sfG.testRun = true; });   // testRun: Dove's hand-over never starts between two scripts (its menu would wait for an answer)
     // New Game (or, resuming a save this run made, Continue) with a real click
     await page.click(resume ? '#title button[data-act=continue]' : '#title button[data-act=new]', { timeout: 60000 });
     if (resume) { run.continuedFrom = opt('resume'); log('Continue from', opt('resume')); }
