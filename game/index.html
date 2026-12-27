@@ -159,31 +159,18 @@
   <link rel="preload" href="fonts/Nunito.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/ui/key-art.jpg" as="image">
   <link rel="stylesheet" href="src/ui/ui.css">
+  <script src="vendor/report.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Park Pigeon">
   <script>
-    // M4, before the game's code so a broken game can't stop it: the last few errors (for bug
-    // reports), Ctrl+Shift+L opens the report (feedback.md; L because F is Coo), and the offline
-    // service worker (web-target.md: off on localhost unless ?sw=1).
+    // M4, before the game's code so a broken game can't stop it: the offline service worker
+    // (web-target.md: off on localhost unless ?sw=1). "Report a bug"'s own early part is vendor/report.js.
     (function () {
-      var errs = window.__errors = [];
-      var keep = function (m) { errs.push(String(m).replace(/\s+/g, ' ').slice(0, 200)); errs.splice(0, errs.length - 5); };
-      addEventListener('error', function (e) { keep(e.message || (e.target && e.target.src) || 'error'); }, true);
-      addEventListener('unhandledrejection', function (e) { keep((e.reason && e.reason.message) || e.reason); });
-      addEventListener('keydown', function (e) {
-        if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'l') return;
-        var fb = document.getElementById('report');
-        if (!fb || !fb.getAttribute('repo') || document.activeElement === fb || !fb.open) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        try { window.reportShortcut && window.reportShortcut(); } catch (err) { /* the game is stuck: open anyway */ }
-        fb.open();
-      }, true);
       var local = ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0;
       if ('serviceWorker' in navigator && (!local || new URLSearchParams(location.search).has('sw'))) {
-        navigator.serviceWorker.register('sw.js').catch(function (e) { keep('service worker: ' + e.message); });
+        navigator.serviceWorker.register('sw.js').catch(function () { /* the game plays without it */ });
         // Fixes-1 (#7): a new version took over this page (it was already controlled, so this is an update, not the
         // first install). Before the title is up, reload at once; after, ui/offline.js decides (G.onSwUpdate).
         var had = !!navigator.serviceWorker.controller;
@@ -266,6 +253,6 @@
   <script src="./src/saves.js"></script>
   <script type="module" src="./src/main.js"></script>
   <script type="module" src="vendor/gh-feedback.js" data-optional></script>
-  <gh-feedback id="report" trigger="none" repo="zeveck/central-park-pigeon" endpoint="https://gamegen-feedback.royal-firefly-5112.workers.dev/feedback" send-screenshot labels="player-report" template="bug.yml" heading="Report a bug" types="bug,feature" theme="light" color="#E07B39"></gh-feedback>
+  <gh-feedback id="report" trigger="none" repo="zeveck/central-park-pigeon" endpoint="https://gamegen-feedback.royal-firefly-5112.workers.dev/feedback" send-screenshot labels="player-report" template="bug.yml" voice gamepad heading="Report a bug" types="bug,feature" theme="light" color="#E07B39"></gh-feedback>
 </body>
 </html>

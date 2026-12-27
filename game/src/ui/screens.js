@@ -319,6 +319,8 @@ export function controlsScreen(G) {
       if (d === 'touch') grid.innerHTML = TOUCH_CARDS.map((c) => card(c, c.rows.map(([t, l]) => row(`<span class="padpill">${t}</span>`, l)).join(''))).join('');
       else grid.innerHTML = CARDS.map((c) => `<div style="background:#fff;border-radius:12px;padding:10px 14px"><h3 style="margin-top:0">${c.title}</h3>${c.rows.map(([a, l]) => `<div style="display:flex;gap:10px;align-items:center;margin:6px 0">${glyph(a, d, f)}<span>${l}</span></div>`).join('')}</div>`).join('');
       el.querySelector('.pad-note').classList.toggle('hidden', !(G.input.gamepad.connected && !G.input.gamepad.standard));
+      const create = { playstation: 'Create', nintendo: '\u2212' }[f] || 'View';
+      el.querySelector('.report-note').textContent = d === 'gamepad' && G.input.gamepad.standard ? `Hold ${create}: report a bug` : 'Ctrl+Shift+L: report a bug';
       el.querySelector('.report-note').classList.toggle('hidden', !G.reportAvailable?.() || G.input.device === 'touch');
     },
     onDevice() { const c = el.querySelector('.card'), top = c?.scrollTop || 0; s.open(); if (c) c.scrollTop = top; },   // polish (P19): live
