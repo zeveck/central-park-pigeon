@@ -13,6 +13,8 @@ import { RULE, U } from '../gfx/materials.js';
 import { addShaderPatch } from '../anim/shader-patch.js';
 import { buildSky, skyUniforms } from './sky.js';
 import { MASK_RES } from './terrain.js';
+import { bareU } from '../gfx/season.js';   // #69
+import { HAZE_GLSL } from './trees.js';
 
 export const FAR = { near: 100, far: 2000 };
 const RING_R = 1500, TILES = 6, SPIRE_U = 0.4456, SPIRE_V = 1 - 29 / 1024;
@@ -160,11 +162,22 @@ function farWater(bodies) {
   return m;
 }
 
+/** #69: in winter the far canopies thin out to a twig haze. */
+function hazeMat(m) {
+  addShaderPatch(m, {
+    key: 'far-haze', uniforms: { ...bareU },
+    vertexHeader: 'varying vec3 vHazeP;', vertex: 'vHazeP = position;',
+    fragmentHeader: 'uniform float uBare; varying vec3 vHazeP;' + HAZE_GLSL,
+    fragmentReplace: [['#include <color_fragment>', '#include <color_fragment>\n if (uBare > 0.0) diffuseColor.rgb = twigHaze(vHazeP * vec3(0.5, 0.3, 0.5), diffuseColor.rgb, uBare);']],   // (after the tree's own colour)
+  });
+  return m;
+}
+
 function farCanopy(trees, low, detail) {
   const base = low ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, 0);
   const bp = base.attributes.position, bn = base.attributes.normal;
   // perf pass: one mesh per 320 m tile (frustum- and distance-culled), not one for the whole park
-  const group = chunked('far-canopy', trees, { low: 1200, medium: 640 }[detail] ?? 320, bp.count, vcolMat(), (t, pos, nor, col, o) => {
+  const group = chunked('far-canopy', trees, { low: 1200, medium: 640 }[detail] ?? 320, bp.count, hazeMat(vcolMat()), (t, pos, nor, col, o) => {
     const cy = t.y + t.h * 0.66;
     for (let i = 0; i < bp.count; i++) {
       pos[o] = t.x + bp.getX(i) * t.crown; pos[o + 1] = cy + bp.getY(i) * t.crown * 0.85; pos[o + 2] = t.z + bp.getZ(i) * t.crown;

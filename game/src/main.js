@@ -860,6 +860,7 @@ async function boot() {
   const treeSys = new TreeSystem({ trees, textures, caps: { ...preset.trees, casters: preset.casters.trees }, fullModel: preset.fullTreeModel, lodModel: preset.lodTreeModel || 'glb', glb: Object.fromEntries(treeGlbs.filter(([, b]) => b)), lowDetail: preset.blobDetail === 0 });
   G.trees = treeSys;
   season.onColours.push(() => treeSys.recolour());
+  treeSys.onShed = (t) => particles.leafBurst(t.x, t.y + t.h * 0.6, t.z, 5, season.shed);   // #69: as the hat's snow comes in
   G.props = props;
   G.propsData = propsData;
   treeSys.shadowRadius = preset.shadowBox / 2;

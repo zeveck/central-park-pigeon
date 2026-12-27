@@ -6,7 +6,8 @@
 //   spring   pink and white blossom (and some fresh new green) on the trees, petals in the grass under them, on the
 //            water and in the burst when Gus flies through a tree
 //   summer   full green, leafy green ground under the trees, green leaves
-//   autumn, winter   the park's first look, untouched (bare winter trees are #69): both weights of uSeason are 0
+//   autumn   the park's first look, untouched: both weights of uSeason are 0
+//   winter   the autumn colours, and bare trees (#69): uBare, 1 in a winter month, else how far the hat's snow has come in
 
 import * as THREE from 'three';
 import { addShaderPatch } from '../anim/shader-patch.js';
@@ -20,6 +21,8 @@ export const seasonOf = (m) => (m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ?
 
 /** x: how far into spring, y: into summer (0..1; both 0 = the autumn colours). Shared by every season shader. */
 export const seasonU = { uSeason: { value: new THREE.Vector2(0, 0) } };
+/** #69: how bare the trees are (0..1). */
+export const bareU = { uBare: { value: 0 } };
 
 /** Landmark models with autumn leaves painted in their textures (the ivy on Belvedere's rock, the leaves in Bethesda
  *  Fountain's basin, the urns on Bow Bridge), and how far up the model (0..1) the leaves start: Bow Bridge's deck is as
@@ -62,6 +65,8 @@ const LEAVES = {   // the leaf burst (fx/particles.js): four each, like the autu
   summer: [[0.36, 0.6, 0.22], [0.46, 0.68, 0.28], [0.29, 0.5, 0.2], [0.56, 0.72, 0.33]],
 };
 
+const SNOW_PUFF = [[0.95, 0.97, 1], [0.88, 0.93, 1], [1, 1, 1], [0.92, 0.95, 0.98]];   // #69: a crown brushed in winter (four, as above)
+
 const hash = (a, b, k) => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const _hsl = {};
 
@@ -70,6 +75,7 @@ export class Season {
     this.id = seasonOf(monthNow());   // the month's (a hat's winter only covers it)
     this.k = 1;                       // how much of it shows (the Santa hat's snow takes it to 0)
     this.trees = null; this.onColours = [];
+    this.bare = bareU.uBare.value = this.id === 'winter' ? 1 : 0;   // #69
     this.#uniform();
   }
 
@@ -98,12 +104,14 @@ export class Season {
     const k = 1 - Math.round(snow * 12) / 12;
     if (k === this.k) return;
     this.k = k;
-    if (!PALETTE[this.id]) return;
-    this.#uniform();
-    this.#tint();
+    this.bare = bareU.uBare.value = this.id === 'winter' ? 1 : 1 - k;   // #69
+    if (PALETTE[this.id]) { this.#uniform(); this.#tint(); }
     for (const f of this.onColours) f();
   }
 
+  /** #69: the leaves the trees drop as they go bare (null: the autumn ones). */
+  get shed() { return LEAVES[this.id] || null; }
+
   /** The leaf burst's colours now (null: the autumn ones). */
-  get leaves() { return this.weight > 0.5 ? LEAVES[this.id] : null; }
+  get leaves() { return this.bare > 0.5 ? SNOW_PUFF : this.weight > 0.5 ? LEAVES[this.id] : null; }
 }
