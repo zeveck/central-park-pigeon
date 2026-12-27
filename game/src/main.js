@@ -138,9 +138,9 @@
 //     "Offline play: …". Deploys stamp sw.js with tools/stamp-sw.mjs (.github/workflows/pages.yml): each file's
 //     hash and size, so unchanged files are reused from the old cache and the worker checks storage first.
 //   - Report a bug (feedback.md, on): <gh-feedback id="report"> (vendor/gh-feedback.js) at the end of index.html;
-//     repo="" until publishing, so no button and no shortcut until then. ui/report.js: G.openReport(),
-//     G.reportAvailable(), G.reportOpen(); the button is in Pause and Settings; Ctrl+Shift+L (index.html's early
-//     script, L because F is Coo). G.openMenu takes the picture (G.takePauseShot) before the pause screen goes up;
+//     its plumbing is vendor/report.js (the shortcut, Ctrl+Shift+L, L because F is Coo; holding Create; the picture and
+//     details). ui/report.js: G.openReport(), G.reportAvailable(), G.reportOpen(); the button is in Pause and Settings.
+//     G.openMenu takes the picture (gameReport.snapshot()) before the pause screen goes up;
 //     createInput's ignore() and touch.js drop all game input while the form is open.
 //   - Focus: window blur pauses (not while G.frozen); a hidden tab or pagehide autosaves (not mid-scene, finale,
 //     nap, Ruffled or grate travel) and audio.setHidden() suspends the context; any input resumes a suspended
@@ -585,7 +585,7 @@ import { buildFarLayer, FAR, FAR_CULL } from './world/farlayer.js';
 import { skyUniforms } from './world/sky.js';
 import { createLights, followShadow } from './world/lights.js';
 import { SUMMIT_PERCHES, VIEWS, zoneAt, LANDMARKS, NESTS, GRATES, PROLOGUE, PLACES, WATER } from './world/layout.js';
-import { createInput } from './input.js';
+import { createInput, activePad } from './input.js';
 import { CameraRig } from './camera-rig.js';
 import { Gus } from './entities/gus.js';
 import { Scarf, KNIT_TILE_TINT } from './entities/scarf.js';
@@ -1523,13 +1523,13 @@ async function boot() {
   G.laneIntro = (thread) => { G.ui.introQueue.push(thread); };
   G.rumble = (strong, weak, ms) => {
     if (!G.settings.vibration || input.device !== 'gamepad') return;
-    try { const pad = [...navigator.getGamepads()].find((p) => p && p.connected); pad?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch { /* none */ }
+    try { activePad()?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch { /* none */ }
   };
 
   // ---------------------------------------------------------------- menus, pause
   G.openMenu = (id, arg) => {
     if (G.screen !== 'play') { G.menus.push(id, arg); return; }
-    if (!G.paused) G.takePauseShot?.();   // M4: the bug report's picture, before the menu goes up
+    if (!G.paused) window.gameReport?.snapshot();   // M4: the bug report's picture, before the menu goes up
     G.paused = true;
     audio.setPaused(true);
     input.enablePointerLock(false);
@@ -1542,7 +1542,7 @@ async function boot() {
   G.onMenusChanged = () => {
     if (G.screen === 'play' && !G.menus.open) {
       G.paused = false;
-      G.clearPauseShot?.();
+      window.gameReport?.resumed();
       audio.setPaused(false);
       input.enablePointerLock(true);
       input.reset();

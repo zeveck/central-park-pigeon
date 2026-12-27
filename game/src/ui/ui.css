@@ -400,7 +400,6 @@ body.touch #hud .portrait .rkey, body.touch .hints, body.touch #map .legend span
 #credits .credits-body .crewlist p.crew { margin: 2px 0; }
 #credits .credits-body .crewlist p.crew:not(:last-child)::after { content: '·'; margin: 0 8px; color: #b9a283; }
 #credits .row, #settings .row.more { justify-content: center; }
-gh-feedback { -webkit-user-select: text; user-select: text; touch-action: auto; }
 /* the form in the game's own look: its fonts and the cream card (vendored copy stays unchanged) */
 gh-feedback { --gh-feedback-bg: var(--cream); --gh-feedback-text: var(--ink); --gh-feedback-input-bg: var(--paper); --gh-feedback-border: #d9cbb2; }
 gh-feedback::part(popup) { font-family: 'Nunito', system-ui, sans-serif; font-size: 15px; border-radius: 18px; }

@@ -158,9 +158,10 @@ of them is out is wearing it, stitch for stitch. It stays in the Nest wardrobe
 as "Hand-knit in Knit Knack" for either of them; knit a new one and it goes on
 instead.
 
-Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L) sends it
-with a screenshot, no GitHub account needed. With a controller, pick what
-happened from a short list (a controller can't type), then Send.
+Found a bug? **Report a bug** in the pause menu (or Ctrl+Shift+L, or hold
+Create on a controller for a second) sends it with a screenshot, no GitHub
+account needed. With a controller, pick what happened from a short list (a
+controller can't type), then Send.
 
 ## How it was made
 
