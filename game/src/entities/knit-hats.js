@@ -7,10 +7,10 @@ import * as THREE from 'three';
 const lerp = (a, b, t) => a + (b - a) * t, ss = THREE.MathUtils.smoothstep;
 // v (0..1) → [radius, height]; `brim` is the share of the rounds before the crown's body starts
 const PROFILE = {
-  daisy: (t) => [1.03 + 0.06 * Math.sin(Math.PI * t), 0.52 * t],
+  daisy: (t) => [1.03 + 0.06 * Math.sin(Math.PI * t), 0.86 * t],
   straw: (t) => (t < 0.31 ? [lerp(1.95, 1.02, t / 0.31), lerp(-0.2, 0.02, Math.sqrt(t / 0.31))] : dome((t - 0.31) / 0.69, 1.02, 0.02, 0.98)),
   acorn: (t) => (t < 0.25 ? [1.0 + 0.14 * Math.sin((Math.PI * t) / 0.25), 0.42 * (t / 0.25)] : dome((t - 0.25) / 0.75, 1.0, 0.42, 0.95)),
-  santa: (t) => (t < 0.22 ? [1.0 + 0.2 * Math.sin((Math.PI * t) / 0.22), 0.36 * (t / 0.22)] : [lerp(0.98, 0.05, ((t - 0.22) / 0.78) ** 0.95), 0.36 + 1.5 * ((t - 0.22) / 0.78)]),
+  santa: (t) => (t < 0.22 ? [1.0 + 0.2 * Math.sin((Math.PI * t) / 0.22), 0.36 * (t / 0.22)] : [lerp(0.98, 0.05, ((t - 0.22) / 0.78) ** 0.95), 0.36 + 1.85 * ((t - 0.22) / 0.78)]),
 };
 function dome(k, r, y, h) { const a = k * Math.PI * 0.5; return [Math.max(0.02, r * Math.cos(a) ** 0.8), y + h * Math.sin(a)]; }
 
@@ -22,7 +22,7 @@ function kit(kind) {
   if (kind === 'straw' || kind === 'santa') {   // the sun hat's wavy brim, the Santa hat's drooping point
     const p = body.attributes.position, v = new THREE.Vector3(), bend = (q) => {
       if (kind === 'straw') { const r = Math.hypot(q.x, q.z), a = Math.atan2(q.z, q.x); q.y += Math.max(0, r - 1.05) * (Math.sin(a * 3 + 0.6) * 0.11 + Math.sin(a * 5) * 0.05); return q; }
-      const h = 0.75, r = q.y - h, k = ss(q.y, h, 1.86), a = k * k * 1.9;
+      const h = 0.75, r = q.y - h, k = ss(q.y, h, 2.21), a = k * k * 1.7;
       if (r > 0) { q.x += Math.sin(a) * r; q.y = h + Math.cos(a) * r; q.z -= k * k * 0.2; }
       return q;
     };
@@ -30,7 +30,10 @@ function kit(kind) {
     body.computeVertexNormals();
     bend(tip);
   }
-  const tex = new THREE.CanvasTexture(document.createElement('canvas'));
+  // (full size from the start: the boot warm-up uploads it, and a texture on the graphics card can't change size)
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = 512;
+  const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
   const wool = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, side: THREE.DoubleSide });
   const trim = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
@@ -52,9 +55,7 @@ export function dressKnitHat(kind, h, draw) {
   const K = kit(kind);
   if (K.key === h.key) return;
   K.key = h.key;
-  const c = K.tex.image, w = 1024, hh = 512;
-  if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; }
-  draw(c, h);
+  draw(K.tex.image, h);
   K.tex.needsUpdate = true;
   K.trim.color.set('#' + h.trim);
 }
