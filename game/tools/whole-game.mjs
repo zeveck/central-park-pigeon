@@ -11,7 +11,7 @@
 // bridge to the solution's starting spot), but the default is the goal scripts.
 // Bridges (all autopilot inputs, recorded as their own segments): getting out
 // of a vehicle a scheme ended in, finding strays when the scheme's fixture had
-// more birds in the flock (sab-north needs 15), napping to the phase a Spikes /
+// more birds in the flock (sab-north needs 15), eating at a flipped sign when short of the crows' fee, napping to the phase a Spikes /
 // Feuds script starts in, flying to the cave before the finale. A goal script
 // that gets stuck (a walk blocked by a bank or a fountain rim, the stock flyTo
 // circling) is picked up again from where Gus is, skipping steps already done.
@@ -95,7 +95,7 @@ async function main() {
         P.stickToward(T.x, T.z, out, 0.4);
         return false;
       });
-      window.__wg = { GOALS: a.GOALS, SSF: b.SSF, SF: c.GOALS_SF, FIN: d.GOALS_FINALE, NESTS: (await import('/src/world/layout.js')).NESTS };
+      window.__wg = { GOALS: a.GOALS, SSF: b.SSF, SF: c.GOALS_SF, FIN: d.GOALS_FINALE, NESTS: (await import('/src/world/layout.js')).NESTS, SIGNS: (await import('/src/world/layout.js')).SIGNS };
     });
     const t0 = Date.now();
 
@@ -187,6 +187,23 @@ async function main() {
           before = await st();
           log('bridge strays: needed', need, 'flock now', before.flock, 'tried', tried.join(' '));
         }
+      }
+      // bridge: short of Vesper's 10-crumb fee (the crows' trades): flip a sign and eat what's dropped, as a player would
+      const FEE = 12;
+      for (let k = 0, tried = []; id !== 'prologue' && before.crumbs < FEE && before.phase !== 'night' && k < 4; k++) {
+        const pick = await page.evaluate((tried) => {
+          const G = window.__sfG, p = G.gus.position;
+          return window.__wg.SIGNS.filter((s) => s.x != null && !tried.includes(s.id) && !G.signs.live(s.id)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]?.id || null;
+        }, tried);
+        if (!pick) break;
+        tried.push(pick);
+        const b = await pilot((G, W, id) => {
+          const s = W.SIGNS.find((q) => q.id === id), at = (d) => ({ x: s.x + Math.sin(s.yaw || 0) * d, z: s.z + Math.cos(s.yaw || 0) * d });
+          return [{ sfIdle: true, frames: 10, timeout: 60 }, { landNear: at(2.2), alt: 8, r: 2.5, timeout: 120 }, { walkTo: at(0.9), r: 0.8, timeout: 20 }, { peck: 'sign:' + id, timeout: 20 }, { eatPile: id, timeout: 25 }, { sfIdle: true, frames: 20, timeout: 30 }];
+        }, pick);
+        run.segments.push({ id, kind: 'bridge-crumbs', sign: pick, ok: b.ok, failed: b.failed, inputs: b.inputs });
+        before = await st();
+        log('bridge crumbs: sign', pick, b.ok ? 'ok' : 'FAILED ' + b.failed, 'crumbs now', before.crumbs);
       }
       const entry = { id, start: { t: before.t, phase: before.phase, crumbs: before.crumbs, flock: before.flock } };
       run.schemes.push(entry);
