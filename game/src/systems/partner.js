@@ -174,6 +174,7 @@ export class Partner {
   restore() {
     const G = this.G;
     this.scene = null;
+    this.cameHere = false;
     this.stage = null;
     if (!this.promised) this.told = false;   // (a New Game after a finished Prologue: say it again when its turn comes)
     for (const b of Object.values(this.birds)) { b.at = null; b.arrive = null; b.scarfId = null; b.hatCrowns = null; }
@@ -342,8 +343,9 @@ export class Partner {
   #byNest(dt) {
     const G = this.G, g = G.gus;
     if (!this.promised || this.scripted || this.scene || !g.grounded || g.speed > 0.3) { this.nestT = 0; return; }
-    const n = NESTS.find((q) => Math.hypot(q.x - g.position.x, q.z - g.position.z) < 2.2);
-    this.nestT = n ? (this.nestT || 0) + dt : 0;
+    const n = NESTS.find((q) => Math.hypot(q.x - g.position.x, q.z - g.position.z) < 2.2 && Math.abs(G.terrain.heightAt(q.x, q.z) - g.position.y) < 1.2);
+    if (!n) this.cameHere = true;   // (a save made at a Nest: not the moment it loads, only once he's been away and come back)
+    this.nestT = n && this.cameHere ? (this.nestT || 0) + dt : 0;
     if (this.nestT > 0.5) { this.nestT = 0; this.maybeHandover(n.id); }
   }
 

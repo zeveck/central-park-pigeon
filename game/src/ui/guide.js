@@ -93,13 +93,20 @@ export class Guide {
     const id = st.tracked, step = E.step(id);
     if (id === 'den-rats' && E.stepIndex(id) === 0 && !this.skipNest && G.partner?.promised && !G.partner.scripted) {
       const n = this.nearNest();
-      return { kind: 'dove', key: 'dove.' + n.id, nest: n, goal: `Meet Dove at the ${n.name}.`, obstacle: 'Nests are for naps, saves and swapping birds. (Or go straight to Subway Sue.)', where: `Dove is waiting at the ${n.name}` };
+      return { kind: 'dove', key: 'dove.' + n.id, nest: n, goal: `Meet Dove at the ${n.name}.`, obstacle: 'Nests are for naps, saves and swapping birds. (Or go straight to Subway Sue at Columbus Circle.)', where: `Dove is waiting at the ${n.name}` };
     }
     if (step.auto || E.coldSlice(step)) return null;
     const r = this.readiness(step);
     if (r.ok || !r.nap) return null;
-    const n = this.nearNest();
-    return { kind: 'nap', key: `${id}.${E.stepIndex(id)}.nap.${r.nap}.${n.id}`, nest: n, goal: step.goal, obstacle: `${step.when || `Best done ${WHEN[r.nap]}.`} Nap at the ${n.name} until then.`, where: `Nap at the ${n.name} until ${PHASE_LABEL[r.nap]}` };
+    const n = this.nearNest(), hide = `${id}.${E.stepIndex(id)}.nap.${r.nap}`;
+    return { kind: 'nap', key: `${hide}.${n.id}`, hide, nest: n, goal: step.goal, obstacle: `${this.whenText(step) || `Best done ${WHEN[r.nap]}.`} Nap at the ${n.name} until then.`, where: `Nap at the ${n.name} until ${PHASE_LABEL[r.nap]}` };
+  }
+  /** The step's time of day in words, when now isn't it (null: any option's fine now). */
+  whenText(step) {
+    const now = this.G.state.phase, opts = (step.alts || [step]).map((o) => (o.needs?.phase ? phaseList(o.needs.phase) : ORDER));
+    if (opts.some((l) => l.includes(now))) return null;
+    const all = [...new Set(opts.flat())];
+    return step.when || (all.length === 1 ? `Only ${WHEN[all[0]]}.` : `Not ${WHEN[now]}.`);
   }
   /** The nearest Nest (the last one named, unless another is clearly nearer: the card mustn't flicker between two). */
   nearNest() {
@@ -112,14 +119,19 @@ export class Guide {
   /** The goal card: the errand, else the tracked step's goal. */
   goalCard() {
     const e = this.errand(), g = this.G.schemes.goal();
-    return e ? { key: e.key, goal: e.goal, obstacle: e.obstacle, scheme: g.scheme } : g;
+    if (e) return { key: e.key, hide: e.hide, goal: e.goal, obstacle: e.obstacle, scheme: g.scheme };
+    // more than the time of day is missing (crumbs, a crew, a bigger flock): no nap yet, but the card still says when
+    const step = g && this.mode && this.G.state.flags.prologue ? this.G.schemes.step(g.scheme) : null;
+    const when = step && !step.auto && !this.G.schemes.coldSlice(step) ? this.whenText(step) : null;
+    return when ? { ...g, key: `${g.key}.when.${this.G.state.phase}`, obstacle: `${when} ${g.obstacle || ''}`.trim() } : g;
   }
   /** What the pin marks: the errand's Nest, else the tracked step's targets. */
   targets() { const e = this.errand(); return e ? [this.nestTarget(e.nest)] : this.G.schemes.targets(); }
   /** What the compass and the map mark: as the pin, but a nap keeps the step's own place too. */
   compassTargets() { const e = this.errand(); return !e ? this.G.schemes.targets() : e.kind === 'nap' ? [this.nestTarget(e.nest), ...this.G.schemes.targets()] : [this.nestTarget(e.nest)]; }
-  /** A card was picked on the Board (or from a suggestion): Sue picked by hand means Sue, not Dove first. */
-  picked(id) { if (id === 'den-rats') this.skipNest = true; }
+  /** A card is being picked on the Board (or from a suggestion): switching to Sue by hand means Sue, not Dove first. (Her card
+   *  is tracked and focused when the Board opens after the Prologue: pressing OK to get past it is no choice.) */
+  picked(id) { if (id === 'den-rats' && this.G.state.tracked !== id) this.skipNest = true; }
 
   /** Is the park on screen with nothing scripted, read or picked? (the marker and the cards hide otherwise) */
   free() {
@@ -139,7 +151,7 @@ export class Guide {
     if (!this.skipNest && id === 'den-rats') { const s = G.chars?.find('sue'), g = G.gus.position; if (s && Math.hypot(s.x - g.x, s.z - g.z) < BY_SUE) this.skipNest = true; }
     // #63: a new goal early on: where it is, without being asked
     if (this.early) {
-      const key = this.goalCard()?.key;
+      const c = this.goalCard(), key = c?.hide || c?.key;
       if (key && key !== this.told) { this.told = key; this.revealT = Math.max(this.revealT, REVEAL); this.say(this.whereText()); }
     }
     // busy on the tracked step (at it, it can be done now, its nudge still to come): that's the nudge's job, not ours
@@ -159,7 +171,7 @@ export class Guide {
     if (G.screen !== 'play') return;
     if (!this.mode) { this.say('Guidance is off (Settings).'); return; }
     if (this.sugg) {   // the card's own suggestion: track it
-      if (this.sugg.id && SCHEME[this.sugg.id] && G.schemes.isOpen(this.sugg.id)) { G.state.tracked = this.sugg.id; this.picked(this.sugg.id); }
+      if (this.sugg.id && SCHEME[this.sugg.id] && G.schemes.isOpen(this.sugg.id)) { this.picked(this.sugg.id); G.state.tracked = this.sugg.id; }
       this.sugg = null;
     }
     this.revealT = REVEAL;

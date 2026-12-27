@@ -141,7 +141,8 @@ export class Hud {
     const gk = g ? g.key : '';
     if (L.goal !== gk || L.goalWho !== this.G.state?.player) {   // (#59: a swap at the Nest rewrites it: the text may name the bird)
       L.goal = gk; L.goalWho = this.G.state?.player;
-      if (g && this.goalHidden !== gk) {
+      this.goalKey = g ? g.hide || gk : '';   // (#63: a dismissed card stays away when only the Nest it names changes)
+      if (g && this.goalHidden !== this.goalKey) {
         $.goalT.textContent = g.goal;
         $.goalO.textContent = g.obstacle || '';
         $.goal.classList.remove('off');

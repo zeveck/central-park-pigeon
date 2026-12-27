@@ -30,3 +30,14 @@ next she can talk about talking to the rats as a way to start making friends or 
 | The bird's name | check-names; the hand-over always has Gus out, the other lines name nobody |
 | Cards too long on a phone | screenshots on Low at 1280x720 and 844x390 |
 Done when the same playthrough has no long stall.
+
+## Result (2026-12-27)
+- An inattentive player (follows only pins and lines that come up by themselves): first directions 0.4 s after the Board closes
+  (was 150 s), Dove met 15 s later, the rats won 85 s after the Prologue. Before: no pin at all in 190 s.
+- Also played: Dove picked at once (she wins the rats), the Nest skipped, guidance off, the ducks' "in the Afternoon" nap.
+- Every step's card at every time of day, before and after two crews (712 cards): none broken.
+- prologue.json re-recorded and replayed; den-rats, den-ducks and den-racers end on their recorded spots.
+- Fresh review: pressing OK through the Board after the Prologue dropped Dove (fixed); cards also short of crumbs or birds
+  didn't say when (fixed); a save made at a Nest started the hand-over on load (fixed); a dismissed card came back (fixed).
+- **Still to do:** whole-game.json. It takes hours and holds the one browser, so it's recorded once, on the version with
+  #69-#71 in, before publishing.
