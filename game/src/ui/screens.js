@@ -482,7 +482,7 @@ export function scarfScreen(G) {
       h2.textContent = own ? 'Scarf & hat' : 'Scarf';
       el.querySelector('.sub').textContent = `Ledger's Scarf Stash. Pick one and ${G.playerName()} swaps it with a twirl.`;   // #59
       hats.style.display = show.length ? 'grid' : 'none';
-      hats.innerHTML = show.map((h) => `<button type="button" class="btn small${has(h) ? '' : ' dis'}${st.hat === h.id ? ' primary' : ''}" data-act="hat" data-id="${h.id}"><img src="assets/textures/hat-${h.id}.jpg" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${h.name}</span><small style="display:block;opacity:.75">${has(h) ? (st.hat === h.id ? `Wearing (${h.brings})` : 'Owned') : h.how}</small></span></button>`).join('')
+      hats.innerHTML = show.map((h) => `<button type="button" class="btn small${has(h) ? '' : ' dis'}${st.hat === h.id ? ' primary' : ''}" data-act="hat" data-id="${h.id}"><img src="${h.knit ? G.crossover?.hatThumb(h.kind) : `assets/textures/hat-${h.id}.jpg`}" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover"><span><span style="display:block">${h.name}</span><small style="display:block;opacity:.75">${has(h) ? (st.hat === h.id ? `Wearing (${h.brings})` : h.knit ? 'Knit in Knit Knack' : 'Owned') : h.how}</small></span></button>`).join('')
         + (own ? `<button type="button" class="btn small${st.hat ? '' : ' primary'}" data-act="hat" data-id=""><span><span style="display:block">No hat</span><small style="display:block;opacity:.75">${st.hat ? `Take it off (${HAT[st.hat]?.off || ''})` : 'Wearing'}</small></span></button>` : '');
       list.innerHTML = SCARVES.map((sc) => {
         const own = st.scarves.includes(sc.id);

@@ -15,6 +15,9 @@ export const HATS = [
   { id: 'santa', name: 'Santa hat', season: 'winter', months: [12], snow: true,
     brings: 'it snows', off: 'the snow melts', how: 'Some statues wear one this December',
     got: 'The Santa hat is yours! It snows while you wear it.', tell: 'It\'s December: some of the park\'s statues are wearing Santa hats.' },
+  // #71: the same four, knitted in Knit Knack (systems/crossover.js). No statue has one; each comes from its cookie.
+  ...[['daisy', 'Daisy band', 'spring', 'spring'], ['straw', 'Knitted sun hat', 'summer', 'summer'], ['acorn', 'Knitted acorn beanie', 'autumn', 'autumn'], ['santa', 'Knitted Santa hat', 'winter', 'it snows']]
+    .map(([kind, name, season, brings]) => ({ id: 'knit-' + kind, kind, knit: true, name, season, months: [], snow: kind === 'santa', brings, off: kind === 'santa' ? 'the snow melts' : 'back to the park\'s own season' })),
 ];
 export const HAT = Object.fromEntries(HATS.map((h) => [h.id, h]));
 
@@ -23,4 +26,4 @@ export const hatWorn = (id, owned) => (id && HAT[id] && (owned || []).includes(i
 /** The hat the statues wear in a month (1-12), or null (January and February). */
 export const hatOfMonth = (m) => HATS.find((h) => h.months.includes(m)) || null;
 /** A bird's portrait file with its hat on: 'gus' → 'gus-santa', 'dove-rose-mohair' → 'dove-rose-mohair-daisy'. */
-export const hatPortrait = (p, id) => (id && HAT[id] ? `${p}-${id}` : p);
+export const hatPortrait = (p, id) => (id && HAT[id] ? `${p}-${HAT[id].kind || id}` : p);   // (a knitted hat: its kind's)

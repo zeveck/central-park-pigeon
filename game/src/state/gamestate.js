@@ -43,7 +43,7 @@ export function freshState() {
     doveLent: false,
     partnerAt: null,
     outfits: {},
-    kk: null,               // #58: { scarf: the Knit Knack chart last seen (systems/crossover.js) }
+    kk: null,               // #58: { scarf, hats: { kind: … } }: the Knit Knack charts last seen (systems/crossover.js)
     flockFrom: {},          // gang id → birds (strays: 'stray:<id>' → 1)
     carried: null,          // { id, kind, born (game time a slice left the oven), uid, origin }
     items: [],              // { uid, id, x, y, z, born?, origin? }  dropped and world items

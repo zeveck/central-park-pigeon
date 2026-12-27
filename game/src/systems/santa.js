@@ -27,6 +27,7 @@ import { monthNow } from '../gfx/season.js';
 import { SeasonFall } from '../gfx/season-fall.js';
 import { makeSeasonHat, SEASON_HATS, GUS_SEASON_HAT } from '../entities/season-hats.js';
 import { HAT, hatOfMonth } from '../data/hats.js';
+import { makeKnitHat } from '../entities/knit-hats.js';   // #71
 
 /** Statues that wear the month's hat (the Santa hat in December). perch: the collision perch on its top (where Gus takes it). The hat's spot
  *  is the perch plus `off` (m, data space), `s` its size (the brim's radius), `yaw` where the drooping tip points. */
@@ -93,7 +94,7 @@ function makeSantaHat(store) {
   return g;
 }
 /** One hat (data/hats.js), unit size. */
-export const makeHat = (id, store) => (SEASON_HATS.includes(id) ? makeSeasonHat(id) : makeSantaHat(store));
+export const makeHat = (id, store) => (HAT[id]?.knit ? makeKnitHat(HAT[id].kind) : SEASON_HATS.includes(id) ? makeSeasonHat(id) : makeSantaHat(store));
 
 /** What a bird can have on its head: every hat, one shown at a time (setBirdHat), placed by poseGusHat. */
 export function makeBirdHat(store) {
@@ -139,13 +140,13 @@ export function poseGusHat(gus, hat) {
   const C = crowns(gus), flying = gus.flyPose.visible;
   const parent = flying ? gus.flyMesh : gus.standMesh;
   if (hat.parent !== parent) parent.add(hat);
-  const own = SEASON_HATS.includes(hat.userData.hat);
+  const id = hat.userData.hat, own = SEASON_HATS.includes(id) || !!HAT[id]?.knit;
   const H = own ? gus.R.SEASON_HAT || GUS_SEASON_HAT : gus.R.HAT || GUS_HAT;   // #59: Dove's head is smaller (dove-rig.js); #70: the season hats fit closer than the Santa hat
   const size = flying ? H.flyS ?? H.s : H.s;
   let tilt = flying ? H.flyLean ?? H.tilt : H.tilt;
   if (flying) {
     // the flight model is upright in its own space; its pitch comes from flyPose. Tip it back the same way.
-    _m.makeTranslation(C.fly.x + H.side, C.fly.y - (H.flySinkOf?.[hat.userData.hat] ?? H.flySink), C.fly.z - H.flyBack);
+    _m.makeTranslation(C.fly.x + H.side, C.fly.y - (H.flySinkOf?.[HAT[id]?.kind || id] ?? H.flySink), C.fly.z - H.flyBack);
     tilt -= gus.R.FLY.flightPitch * H.flyTilt;   // his head leans forward with the cruise pitch: the hat leans with it, a little less
   } else {
     const hb = gus.skin.stand.bones.head, h0 = gus.R.STAND.skin.head;
